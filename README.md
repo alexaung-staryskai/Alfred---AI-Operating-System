@@ -21,14 +21,15 @@ Get it from the [v0.3.0 release](https://github.com/alexaung-staryskai/Alfred---
 | Mac with Apple Silicon (M1 to M5) | `agent-os-0.3.0-ubuntu-arm64.iso` |
 | Windows or Linux PC, Intel Mac | `agent-os-0.3.0-ubuntu-amd64.iso` |
 
-Check the download against its `.sha256` file before you use it.
+Each ISO comes in three parts. Download the three parts for your computer, join them
+as [JOIN-THE-ISO.txt](docs/JOIN-THE-ISO.txt) shows, and check the result against its `.sha256` file.
 
 ## Manuals
 
 - [Try it in a virtual machine](docs/VM-HOWTO.md): UTM, VirtualBox, VMware and QEMU settings, first start, install to disk, troubleshooting
 - [Connect Google, Microsoft 365 and Zoom](docs/CONNECTORS.md)
 - [v0.3 test results](docs/TEST-RESULTS.md): what was tested, bugs fixed, and what wasn't tested yet
-- [Join the ISO parts](docs/JOIN-THE-ISO.txt), if you downloaded the split files
+- [Join the ISO parts](docs/JOIN-THE-ISO.txt)
 
 ## What's in v0.3
 

@@ -12,9 +12,9 @@ There are two ISOs. Pick the one that matches the computer the VM runs on:
 | Mac with Apple Silicon (M1 to M5) | `agent-os-0.3.0-ubuntu-arm64.iso` | UTM **Virtualize** (full speed, no emulation) |
 | Windows or Linux PC, Intel Mac | `agent-os-0.3.0-ubuntu-amd64.iso` | VirtualBox, VMware, UTM Virtualize or QEMU |
 
-Download the whole ISO from the [v0.3.0 release](https://github.com/alexaung-staryskai/Alfred---AI-Operating-System/releases/tag/v0.3.0)
-and check it against its `.sha256` file. If you have the three `.part` files instead,
-join them first, as [JOIN-THE-ISO.txt](JOIN-THE-ISO.txt) shows: one command on Windows, Mac or Linux.
+Download the three `.part` files of your ISO from the [v0.3.0 release](https://github.com/alexaung-staryskai/Alfred---AI-Operating-System/releases/tag/v0.3.0),
+join them as [JOIN-THE-ISO.txt](JOIN-THE-ISO.txt) shows (one command on Windows, Mac or Linux),
+and check the result against its `.sha256` file.
 
 ## What the VM needs
 
