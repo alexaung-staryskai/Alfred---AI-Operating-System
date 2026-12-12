@@ -1,0 +1,83 @@
+# Try Agent-OS v0.3 in a virtual machine
+
+The ISO is a live system: it starts from the ISO each time and changes nothing on
+your real computer. You can also install it to the VM's disk. Plan on about 15
+minutes for the first start if you use the on-device AI, because it downloads its
+model (about 3 GB, or 0.5 GB for the small one) on first use.
+
+There are two ISOs. Pick the one that matches the computer the VM runs on:
+
+| Your computer | ISO | VM mode |
+|---|---|---|
+| Mac with Apple Silicon (M1 to M5) | `agent-os-0.3.0-ubuntu-arm64.iso` | UTM **Virtualize** (full speed, no emulation) |
+| Windows or Linux PC, Intel Mac | `agent-os-0.3.0-ubuntu-amd64.iso` | VirtualBox, VMware, UTM Virtualize or QEMU |
+
+Download the whole ISO from the [v0.3.0 release](https://github.com/alexaung-staryskai/Alfred---AI-Operating-System/releases/tag/v0.3.0)
+and check it against its `.sha256` file. If you have the three `.part` files instead,
+join them first, as [JOIN-THE-ISO.txt](JOIN-THE-ISO.txt) shows: one command on Windows, Mac or Linux.
+
+## What the VM needs
+
+| Setting | Value |
+|---|---|
+| Memory | 8 GB (8192 MB). 6 GB works with the small 0.8B model only |
+| Processors | 4 virtual CPUs or more (the on-device AI runs on the processor) |
+| Disk | Recommended: one empty virtual disk of 20 GB or more, to install to |
+| Boot | UEFI (ARM64 ISO: UEFI only). The x86 ISO also boots with BIOS. Secure Boot off |
+| Graphics | Default adapter. No 3D acceleration needed |
+| Network | NAT. On UTM, use **Emulated VLAN** (see below) |
+
+## UTM on a Mac with Apple Silicon (ARM64 ISO, no emulation)
+
+1. Open UTM, click **+**, choose **Virtualize**, then **Linux**.
+2. **Boot ISO Image**: browse to `agent-os-0.3.0-ubuntu-arm64.iso`. Leave "Use Apple Virtualization" off (UTM's own QEMU works best).
+3. **Memory** 8192 MB, **CPU cores** 4 or more. Leave hardware OpenGL off.
+4. **Storage**: 20 GB or more.
+5. Shared directory: skip. On the summary page tick **Open VM Settings**, then **Save**.
+6. In the settings:
+   - **Network**: set **Network Mode** to **Emulated VLAN**. On some Macs, Shared Network gives the VM no internet; Emulated VLAN works.
+   - **Display**: keep the default (`virtio-ramfb` or `virtio-gpu-pci`). If the screen stays black after the boot menu, pick **virtio-gpu-pci** and turn GPU acceleration off.
+7. Save and press **Play**. Pick "Agent-OS 0.3.0 (live)" in the boot menu, or wait 5 seconds.
+
+Remove the old x86 VM's settings (Emulate, Q35, Force Multicore): they are not needed with the ARM64 ISO.
+
+## UTM on an Intel Mac, VirtualBox, VMware (x86 ISO)
+
+- **UTM (Intel Mac):** New > **Virtualize** > Linux, pick the amd64 ISO, 8192 MB, 4 cores, 20 GB disk. Network: **Emulated VLAN** if Shared Network gives no internet.
+- **VirtualBox 7:** New, pick the amd64 ISO, type Linux, Ubuntu (64-bit), tick **Skip unattended installation**. 8192 MB, 4 processors, 20 GB disk. Display: VMSVGA, 64 MB video memory.
+- **VMware Workstation or Fusion:** New VM, Typical, select the ISO, Linux > Ubuntu 64-bit, 20 GB disk, then Customize Hardware: 8 GB, 4 processors.
+
+VirtualBox on Apple Silicon cannot run the x86 ISO. Use UTM with the ARM64 ISO there.
+
+## QEMU (Linux)
+
+```
+qemu-img create -f qcow2 aios.qcow2 20G
+# x86, UEFI
+qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 8G -bios /usr/share/ovmf/OVMF.fd \
+  -cdrom agent-os-0.3.0-ubuntu-amd64.iso -drive file=aios.qcow2,if=virtio \
+  -vga virtio -nic user,model=virtio-net-pci
+# ARM64 on an ARM Linux host
+qemu-system-aarch64 -M virt -enable-kvm -cpu host -smp 4 -m 8G -bios /usr/share/AAVMF/AAVMF_CODE.fd \
+  -cdrom agent-os-0.3.0-ubuntu-arm64.iso -drive file=aios.qcow2,if=virtio \
+  -device virtio-gpu-pci -device qemu-xhci -device usb-kbd -device usb-tablet -nic user,model=virtio-net-pci
+```
+
+## After it starts
+
+1. You land on the **desk**. The **Agent-OS** menu at the top left holds the pages (Desk, Calendar, Files, Apps, Memory, Models, Access, Settings), **Themes**, and Lock, Log out, Restart and Shut down. The power button at the top right has the same four.
+2. **Network:** a wired network joins by itself at start-up when a cable is in and it answers. If not, Agent-OS starts offline. Settings > **Network** has Connect and Disconnect and the start-up switch. On a real PC with Wi-Fi, the Wi-Fi button left of the clock lists networks.
+3. **Pick where the AI runs.** With no model yet, a welcome screen offers the default model (Qwen3.5 4B, 3 GB) and the small 0.8B one. Or open Settings > **AI and models** and choose **In the cloud, with your own key**, paste a Claude or ChatGPT API key, and press **Check and save**. Local stays the default.
+4. **Install (recommended):** Settings > **Storage** > **Install here**. An amber card names the disk; press **Erase and install**. The desk shows the progress: percent, step and time left. When it says done, press **Shut down now**, remove the ISO from the VM's drive, and start again.
+5. Type a request in the box at the bottom and press **Go**. Each task shows its times and its share of processor, memory and graphics card. **Details** opens a small window with the steps, the answer, and a 60-second load graph. Switch between **List** and **Board** at the top of the desk.
+6. An amber **Needs you** card appears on the right before a task reads a file, runs a command or changes anything.
+
+Keys: **Super+Enter** opens a terminal (type `ai <question>` there too), **Alt+Tab** switches windows. Minimized apps go to the stack button right of **Go**; click it to fan them out. The user is `aios`, password `aios` (also for Lock).
+
+## If something goes wrong
+
+- **No internet in the VM (UTM):** set Network Mode to **Emulated VLAN**, then in Settings > Network press **Connect**.
+- **Black screen after the boot menu:** restart and pick **Agent-OS (live, safe graphics)**. On UTM ARM64 try the virtio-gpu-pci display.
+- **Answers are very slow** (under 2 words a second): give the VM more cores, use the 0.8B model on the Models page, or use cloud mode.
+- **Install stopped part way:** the disk is not usable yet. Start from the ISO again and run the install again; it erases and starts over.
+- **Boot test without a screen:** the boot entry **self-test** runs the built-in checks and prints `AIOS-SELFTEST` lines to the first serial port.

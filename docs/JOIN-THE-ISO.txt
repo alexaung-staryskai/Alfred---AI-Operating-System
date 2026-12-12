@@ -1,0 +1,32 @@
+Each ISO is in three parts because each file here can be at most 500 MB.
+Download only the ISO you need. On a Mac with Apple Silicon (M1 to M5), that is arm64.
+On an Intel or AMD PC or an Intel Mac, that is amd64.
+Put all three .part files of that ISO in one folder, then join them.
+
+=== arm64 ===
+
+Mac or Linux (Terminal, in that folder):
+  cat agent-os-0.3.0-ubuntu-arm64.iso.part0 agent-os-0.3.0-ubuntu-arm64.iso.part1 agent-os-0.3.0-ubuntu-arm64.iso.part2 > agent-os-0.3.0-ubuntu-arm64.iso
+  shasum -a 256 agent-os-0.3.0-ubuntu-arm64.iso
+
+Windows (Command Prompt, in that folder):
+  copy /b agent-os-0.3.0-ubuntu-arm64.iso.part0 + agent-os-0.3.0-ubuntu-arm64.iso.part1 + agent-os-0.3.0-ubuntu-arm64.iso.part2 agent-os-0.3.0-ubuntu-arm64.iso
+  certutil -hashfile agent-os-0.3.0-ubuntu-arm64.iso SHA256
+
+The result should be 1171984384 bytes with this SHA-256:
+  22b118b1cfa8cfef9eef68c580fba0653714588d6c166d9d79b33517bd0a596f
+
+=== amd64 ===
+
+Mac or Linux (Terminal, in that folder):
+  cat agent-os-0.3.0-ubuntu-amd64.iso.part0 agent-os-0.3.0-ubuntu-amd64.iso.part1 agent-os-0.3.0-ubuntu-amd64.iso.part2 > agent-os-0.3.0-ubuntu-amd64.iso
+  shasum -a 256 agent-os-0.3.0-ubuntu-amd64.iso
+
+Windows (Command Prompt, in that folder):
+  copy /b agent-os-0.3.0-ubuntu-amd64.iso.part0 + agent-os-0.3.0-ubuntu-amd64.iso.part1 + agent-os-0.3.0-ubuntu-amd64.iso.part2 agent-os-0.3.0-ubuntu-amd64.iso
+  certutil -hashfile agent-os-0.3.0-ubuntu-amd64.iso SHA256
+
+The result should be 1200969728 bytes with this SHA-256:
+  ab361715d00927f3cf37e4014f657dafc8c60503d6690d5d8ba8ffdf5dce92c3
+
+Then follow docs/VM-HOWTO.md in the source folder.
