@@ -1,0 +1,35 @@
+Agent-OS 0.4.0: join the ISO parts
+
+Each ISO is split into parts of at most 95 MB so they fit on GitHub.
+Download only the ISO you need:
+  arm64 = Mac with Apple Silicon (M1 to M5) in UTM, or ARM Linux
+  amd64 = Intel or AMD PC, Intel Mac, VirtualBox, VMware
+Put every .part file of that ISO in one folder, then join them.
+
+=== arm64 (12 parts) ===
+
+Mac or Linux (Terminal, in that folder):
+  cat agent-os-0.4.0-ubuntu-arm64.iso.part-* > agent-os-0.4.0-ubuntu-arm64.iso
+  shasum -a 256 -c agent-os-0.4.0-ubuntu-arm64.iso.sha256      (on Linux: sha256sum -c agent-os-0.4.0-ubuntu-arm64.iso.sha256)
+
+Windows (Command Prompt, in that folder):
+  copy /b agent-os-0.4.0-ubuntu-arm64.iso.part-00 + agent-os-0.4.0-ubuntu-arm64.iso.part-01 + agent-os-0.4.0-ubuntu-arm64.iso.part-02 + agent-os-0.4.0-ubuntu-arm64.iso.part-03 + agent-os-0.4.0-ubuntu-arm64.iso.part-04 + agent-os-0.4.0-ubuntu-arm64.iso.part-05 + agent-os-0.4.0-ubuntu-arm64.iso.part-06 + agent-os-0.4.0-ubuntu-arm64.iso.part-07 + agent-os-0.4.0-ubuntu-arm64.iso.part-08 + agent-os-0.4.0-ubuntu-arm64.iso.part-09 + agent-os-0.4.0-ubuntu-arm64.iso.part-10 + agent-os-0.4.0-ubuntu-arm64.iso.part-11 agent-os-0.4.0-ubuntu-arm64.iso
+  certutil -hashfile agent-os-0.4.0-ubuntu-arm64.iso SHA256
+
+The result should be 1185386496 bytes with this SHA-256:
+  f515d1b9381fdd336308d35a0b69a105400b1c48a38a3abe6d35efb76ec7a179
+
+=== amd64 (13 parts) ===
+
+Mac or Linux (Terminal, in that folder):
+  cat agent-os-0.4.0-ubuntu-amd64.iso.part-* > agent-os-0.4.0-ubuntu-amd64.iso
+  shasum -a 256 -c agent-os-0.4.0-ubuntu-amd64.iso.sha256      (on Linux: sha256sum -c agent-os-0.4.0-ubuntu-amd64.iso.sha256)
+
+Windows (Command Prompt, in that folder):
+  copy /b agent-os-0.4.0-ubuntu-amd64.iso.part-00 + agent-os-0.4.0-ubuntu-amd64.iso.part-01 + agent-os-0.4.0-ubuntu-amd64.iso.part-02 + agent-os-0.4.0-ubuntu-amd64.iso.part-03 + agent-os-0.4.0-ubuntu-amd64.iso.part-04 + agent-os-0.4.0-ubuntu-amd64.iso.part-05 + agent-os-0.4.0-ubuntu-amd64.iso.part-06 + agent-os-0.4.0-ubuntu-amd64.iso.part-07 + agent-os-0.4.0-ubuntu-amd64.iso.part-08 + agent-os-0.4.0-ubuntu-amd64.iso.part-09 + agent-os-0.4.0-ubuntu-amd64.iso.part-10 + agent-os-0.4.0-ubuntu-amd64.iso.part-11 + agent-os-0.4.0-ubuntu-amd64.iso.part-12 agent-os-0.4.0-ubuntu-amd64.iso
+  certutil -hashfile agent-os-0.4.0-ubuntu-amd64.iso SHA256
+
+The result should be 1214365696 bytes with this SHA-256:
+  685c0c7403020f55e1aaf5686a6893fdf0d254203eba03e8ef24f8580d482940
+
+To check single parts after download, compare them with parts.sha256.
