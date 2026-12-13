@@ -77,7 +77,7 @@ PKGS="systemd-sysv udev dbus dbus-user-session sudo locales tzdata ca-certificat
   brightnessctl wl-clipboard slurp qrencode python3-cryptography openssl
   libgl1-mesa-dri libegl-mesa0 libegl1 libgles2 $EXTRA_PKGS"
 # Voice (whisper.cpp, espeak-ng, ffmpeg) and screen reading (tesseract) are not in the ISO:
-# Settings > Voice installs them with /opt/aios/bin/aios-addon. The whisper.cpp program is a
+# Settings > AI vision and voice installs them with /opt/aios/bin/aios-addon. The whisper.cpp program is a
 # signed Agent-OS pack built by the "whisper" stage (packs/ next to the ISO).
 
 log() { printf '\n==> %s\n' "$*"; }
@@ -177,7 +177,7 @@ stage_llama() {
 
 stage_whisper() {
   # whisper.cpp (MIT): speech to text for voice requests and meeting notes. CPU only.
-  # Speech models (Whisper, MIT) are downloaded from Settings > Voice, not shipped.
+  # Speech models (Whisper, MIT) are downloaded from Settings > AI vision and voice, not shipped.
   log "build whisper.cpp for $ARCH"
   local xflags="" src="${WHISPER_SRC:-$WORK/whisper.cpp}"
   if [ "$ARCH" = arm64 ] && [ "$(uname -m)" != aarch64 ]; then
@@ -241,7 +241,7 @@ stage_install() {
   if find "$ROOTFS/opt/aios" -name '*.key' | grep -q .; then echo "a private key got into the image" >&2; exit 1; fi
   find "$ROOTFS/opt/aios" -name __pycache__ -prune -exec rm -rf {} +
   cp -a "$WORK/llama-install" "$ROOTFS/opt/aios/llama"
-  rm -rf "$ROOTFS/opt/aios/whisper"   # an add-on now (Settings > Voice), see stage_pack
+  rm -rf "$ROOTFS/opt/aios/whisper"   # an add-on now (Settings > AI vision and voice), see stage_pack
   sed -i "s/@VERSION@/$VERSION/" "$ROOTFS/etc/aios/addons.conf"
   chown -R 0:0 "$ROOTFS/opt/aios"
   stage_vec

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Settings, Voice (v0.5). Voice and screen reading come as add-ons (the ISO doesn't carry their programs):
+// Settings, AI vision and voice (v0.5). Voice and screen reading come as add-ons (the ISO doesn't carry their programs):
 // when one is missing, its card says what it brings and gets it. After that come the separate downloads: the speech
 // model (pick or download), spoken answers, meeting notes, and the small vision model that describes pictures.
 // GET /api/addons, POST /api/addons/install|remove {name}, GET /api/voice/models, POST /api/voice/model {name},
@@ -64,7 +64,7 @@ ColumnLayout {
         property string brings: ""
         readonly property var a: vc.addon(name) || ({ parts: [], size_mb: 0, state: "idle" })
         readonly property bool working: a.state === "installing"
-        Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.alignment: Qt.AlignTop; stripe: app.th.amber
+        Layout.fillWidth: true; stripe: app.th.amber
         ColumnLayout {
             width: parent.width; spacing: 8
             Lab { text: app.th.up(ac.what + " add-on") }
@@ -105,9 +105,9 @@ ColumnLayout {
     }
 
     // ---------------------------------------------------------------- add-ons that are missing
-    GridLayout {
+    ColumnLayout {
         visible: !vc.voiceOn || !vc.ocrOn
-        Layout.fillWidth: true; columns: width > 760 ? 2 : 1; columnSpacing: 14; rowSpacing: 14
+        Layout.fillWidth: true; spacing: 14
         AddonCard { visible: !vc.voiceOn; name: "voice"; what: "Voice"
                     brings: "Speak requests instead of typing, take meeting notes, hear short answers read aloud, and send voice notes from your phone or Telegram." }
         AddonCard { visible: !vc.ocrOn; name: "ocr"; what: "Screen reading"
@@ -115,11 +115,11 @@ ColumnLayout {
     }
 
     // ---------------------------------------------------------------- voice: speech model, answers, meetings
-    GridLayout {
+    ColumnLayout {
         visible: vc.voiceOn
-        Layout.fillWidth: true; columns: width > 760 ? 2 : 1; columnSpacing: 14; rowSpacing: 14
+        Layout.fillWidth: true; spacing: 14
         Panel {
-            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.alignment: Qt.AlignTop; stripe: app.th.c1
+            Layout.fillWidth: true; stripe: app.th.c1
             ColumnLayout {
                 width: parent.width; spacing: 8
                 Lab { text: app.th.up("Speech model") }
@@ -157,7 +157,7 @@ ColumnLayout {
             }
         }
         ColumnLayout {
-            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.alignment: Qt.AlignTop; spacing: 14
+            Layout.fillWidth: true; spacing: 14
             Panel {
                 Layout.fillWidth: true; stripe: app.th.c4
                 ColumnLayout {
@@ -199,13 +199,13 @@ ColumnLayout {
     }
 
     // ---------------------------------------------------------------- screen reading: describing pictures, add-ons
-    GridLayout {
+    ColumnLayout {
         visible: vc.voiceOn || vc.ocrOn
-        Layout.fillWidth: true; columns: width > 760 ? 2 : 1; columnSpacing: 14; rowSpacing: 14
+        Layout.fillWidth: true; spacing: 14
         Panel {
             id: visPanel
             visible: vc.ocrOn
-            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.alignment: Qt.AlignTop; stripe: app.th.c3
+            Layout.fillWidth: true; stripe: app.th.c3
             readonly property bool getting: !!vc.visDl && (vc.visDl.state === "downloading" || vc.visDl.state === "starting")
             ColumnLayout {
                 width: parent.width; spacing: 8
@@ -230,7 +230,7 @@ ColumnLayout {
             }
         }
         Panel {
-            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.alignment: Qt.AlignTop; stripe: app.th.c5
+            Layout.fillWidth: true; stripe: app.th.c5
             ColumnLayout {
                 width: parent.width; spacing: 8
                 Lab { text: app.th.up("Add-ons on this computer") }

@@ -2,7 +2,7 @@
 
 ISOs: `agent-os-0.5.0-ubuntu-amd64.iso` and `agent-os-0.5.0-ubuntu-arm64.iso`,
 split into parts of at most 95 MB (see `JOIN-THE-ISO.txt`). SHA-256 sums are in the `.sha256` files.
-Voice and screen reading are not in the ISO: they download from **Settings > Voice** (packs in `packs/v0.5.0/`, signed).
+Voice and screen reading are not in the ISO: they download from **Settings > AI vision and voice** (packs in `packs/v0.5.0/`, signed).
 
 ## How v0.5 was tested
 
@@ -22,6 +22,8 @@ As for v0.4: the build was reviewed by four people, then fixed, then checked aga
 | Apps inventory (`run-inventory-test.sh`) | **101 of 101** |
 | Time zone (`run-timezone-test.sh`) | **55 of 55** |
 | Model comparison (`run-model-compare-test.sh`) | **30 of 30** |
+| Routines (`run-routines-test.sh`) | **72 of 72** |
+| Command rules and Allow from Safety (`run-cmdrules-test.sh`) | **99 of 99** |
 | v0.4 checks | **408 of 408** |
 | Agent checks | **50 of 50** |
 | v0.3 checks | **87 of 87** |

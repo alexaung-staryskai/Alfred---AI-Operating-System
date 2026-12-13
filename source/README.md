@@ -39,10 +39,11 @@ See `docs/VM-HOWTO.md` for UTM and VirtualBox settings.
 | 5 | **Mail and invites**: switch them on per connector in Settings > Privacy and connectors (off by default). A mail goes only after you press Send, with 10 seconds to undo on the desk. An unknown address, a changed bank account or a calendar overlap shows as a warning on the card, and then there is no one-click Send | Real; tested against a stand-in mail service, not Google or Microsoft |
 | 6 | **Contacts**, so the AI knows which addresses are yours to trust | Real, tested |
 | 7 | **Model loading card** with steps, a percentage and time left, and Use the small model now | Real, tested |
-| 8 | **Voice** (speak a request, meeting notes, spoken answers) and **Screen reading** (text from the screen or a picture) as add-ons from Settings > Voice; the button shows the whole download | Real; tested with stand-ins for Whisper and Tesseract |
+| 8 | **Voice** (speak a request, meeting notes, spoken answers) and **Screen reading** (text from the screen or a picture) as add-ons from Settings > AI vision and voice; the button shows the whole download | Real; tested with stand-ins for Whisper and Tesseract |
 | 9 | **Phone**: pair with a 6-digit code, then use the phone's browser on the same Wi-Fi at the address shown next to the code. Approving a mail, invite or system card needs your authenticator code each time; any card can be declined; Stop works always | Real, tested. Same Wi-Fi uses plain http (see below) |
 | 10 | **Telegram**: a bot that runs on this computer and answers only your account. It shows the mail text on mail cards, asks for an authenticator code to approve, and /stop freezes everything | Real; tested against a stand-in for Telegram |
 | 11 | **Authenticator app** (6-digit codes), set up once in Settings > Phone or Settings > Telegram and shared by both. Wrong codes lock only the way they came in; Clear lock in Settings > Phone | Real, tested |
+| 12 | **Routines** skill (signed, one of the 27 default skills): ask in plain words, like "every weekday at 8 summarize my mail", and a card shows when it runs and what it will do before anything is saved. List, pause, turn back on, change or delete routines by asking; each run still asks before it uses files, commands, the web, mail or your calendar | Real, tested |
 
 ## Known limits in v0.5
 

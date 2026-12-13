@@ -301,6 +301,16 @@ def script(body):
         if not after:
             return call("run_command", {"command": rest})
         return {"content": f"Check: {last[:200]}"}
+    if name == "routine":
+        # tests/routines_test.py: rest is base64 of a JSON list of [tool, args] calls, made one after the other
+        # (base64, so words like "every weekday" or a path in them don't turn the test task itself into a routine).
+        import base64
+        seq = json.loads(base64.b64decode(rest).decode())
+        if ntool < len(seq):
+            out = call(*seq[ntool])
+            out["tool_calls"][0]["id"] = f"c{ntool + 1}"
+            return out
+        return {"content": "Routine: " + " || ".join(x["content"][:400] for x in msgs if x["role"] == "tool")}
     return {"content": "Unknown scenario."}
 
 

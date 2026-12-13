@@ -35,8 +35,8 @@ sys.path.insert(0, os.path.join(SRC, "tests"))
 import totp  # noqa: E402
 from fake_telegram import FakeTelegram  # noqa: E402
 
-VOICE_MISSING = "Voice isn't on this computer yet. Get it in Settings, Voice."
-OCR_MISSING = "Screen reading isn't on this computer yet. Get it in Settings, Voice, under Screen reading."
+VOICE_MISSING = "Voice isn't on this computer yet. Get it in Settings, AI vision and voice."
+OCR_MISSING = "Screen reading isn't on this computer yet. Get it in Settings, AI vision and voice, under Screen reading."
 BOT_KEY = "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghij"
 res = []
 
@@ -244,7 +244,7 @@ print("== voice works", flush=True)
 r = call("POST", "/api/voice/listen", {"action": "start"})
 check("listen starts", r.get("listening") is True, r)
 check("the listening line names the model", "base" in (r.get("line") or "").lower() or r.get("line"), r)
-time.sleep(1.2)
+time.sleep(1.2 * SCALE)
 r = call("POST", "/api/voice/listen", {"action": "stop"})
 check("listen stops and gives the words (fake whisper)", "water the plants" in (r.get("text") or ""), r)
 vm = call("GET", "/api/voice/models")

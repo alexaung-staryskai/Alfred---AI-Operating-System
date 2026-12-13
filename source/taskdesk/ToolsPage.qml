@@ -31,6 +31,7 @@ Item {
         ["Connected services", "Reads mail, calendar and files from services you signed in to", ["connector_read"]],
         ["Your APIs", "Calls the APIs you add on the right", ["call_api"]],
         ["Memory and skills", "Saves notes about you and new skills, after your OK", ["remember", "create_skill"]],
+        ["Your tasks and routines", "Lists your tasks; sets up, pauses and changes routines that run on their own, each saved after your OK", ["my_tasks", "routine_list", "routine_create", "routine_change"]],
         ["Ask you a question", "A small form for a choice, date or short text", ["ask_user"]]]
     function tool(name) { var b = d.builtin || []; for (var i = 0; i < b.length; i++) if (b[i].name === name) return b[i]; return null }
     function groupTools(g) { return g[2].map(function(n) { return tp.tool(n) }).filter(function(t) { return t !== null }) }

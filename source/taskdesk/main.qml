@@ -43,7 +43,13 @@ ApplicationWindow {
                                   ["access", "Access", "permissions grants allowed"], ["actions", "Action log", "undo audit what happened"], ["safety", "Safety", "stop blocked permissions today"],
                                   ["apps", "Apps inventory", "inventory permissions apps installed remove sbom get install flathub"],
                                   ["skills", "Skills", "skill"], ["tools", "Tools and connections", "connectors mcp gmail google microsoft"],
-                                  ["browser", "Light browser", "web"], ["settings", "Settings", "preferences phone telegram voice display time zone folders"]]
+                                  ["browser", "Light browser", "web"], ["settings", "Settings", "preferences phone telegram voice vision ocr screen reading display time zone folders"],
+                                  ["settings/commands", "Command rules", "terminal commands rules allow block sandbox settings"]]
+    // a menu row's page: "settings/<tab>" opens that settings tab
+    function goPage(id) { if (id.indexOf("settings/") === 0) openSettings(id.substring(9)); else page = id }
+    function pageOn(id) { return id.indexOf("settings/") === 0 ? page === "settings" && settingsTab === id.substring(9) : page === id && !(id === "settings" && settingsTab === "commands") }
+    // the Action log, showing one group (and one row, when an id is given)
+    function openActions(group, id) { actionLogPage.group = group || "all"; actionLogPage.q = ""; if (id) actionLogPage.sel = id; page = "actions" }
     property string menuQ: ""
     function menuMatch(row) {
         var q = menuQ.trim().toLowerCase()
@@ -85,8 +91,8 @@ ApplicationWindow {
     function resumeAll() { api("POST", "/api/safety/resume", {}, function() { refresh() }) }
     function startListening() {
         if (frozen) { say("AI is stopped. Press Resume all to send requests."); return }
-        if (st.voice && voice.addon === false) { say(voice.why_not || "Voice isn't on this computer yet. Get it in Settings, Voice."); openSettings("voice"); return }
-        if (st.voice && voice.model === "") { say("No speech model yet. Choose one in Settings, Voice."); openSettings("voice"); return }
+        if (st.voice && voice.addon === false) { say(voice.why_not || "Voice isn't on this computer yet. Get it in Settings, AI vision and voice."); openSettings("voice"); return }
+        if (st.voice && voice.model === "") { say("No speech model yet. Choose one in Settings, AI vision and voice."); openSettings("voice"); return }
         listenText = ""; listening = true
         api("POST", "/api/voice/listen", { action: "start" }, function(o, code) {
             if (code === 404) say("Speaking requests needs a newer Agent-OS service.")
@@ -105,12 +111,12 @@ ApplicationWindow {
         })
     }
     function readScreen() {
-        if (st.ocr && st.ocr.addon === false) { say(st.ocr.why_not || "Screen reading isn't on this computer yet. Get it in Settings, Voice."); openSettings("voice"); return }
+        if (st.ocr && st.ocr.addon === false) { say(st.ocr.why_not || "Screen reading isn't on this computer yet. Get it in Settings, AI vision and voice."); openSettings("voice"); return }
         ocrPop.open()
     }
     function openApprovals() { if (richPending.length) apprPop.open(); else needMenu.open() }
     readonly property var richPending: (st.pending || []).filter(function(p) {
-        return !!p.card && ["mail", "invite", "system"].indexOf(p.card.type) >= 0 })
+        return !!p.card && ["mail", "invite", "system", "routine"].indexOf(p.card.type) >= 0 })
     property string mapPick: ""         // the task picked on the map
     property bool dashEdit: false       // the dashboard's Edit tiles mode
     property string useFrom: ""         // the request box starts a task that uses this task's result
@@ -156,8 +162,8 @@ ApplicationWindow {
                   queued: th.muted, later: th.muted, done: th.good })[stateKey(t)]
     }
     function repeats(t) { return !!(t.schedule || t.trigger) || t.ttype === "recurring" }
-    function everyWord(t) { return Words.everyShort(t.schedule, t.trigger) }     // short: Hourly, Daily...
-    function schedText(t) { return Words.everyLong(t.schedule, t.trigger, home) }  // long: Every day at 07:00
+    function everyWord(t) { return (t.routine_paused ? "Paused · " : "") + Words.everyShort(t.schedule, t.trigger) }     // short: Hourly, Daily...
+    function schedText(t) { return (t.routine_paused ? "Paused · " : "") + Words.everyLong(t.schedule, t.trigger, home) }  // long: Every day at 07:00
     function kindWord(t) { return Words.kindOf(t) }                                 // One-off, Project, Repeats
     function when(ts) {         // 07:00 today, Mon 07:00 on another day
         if (!ts) return ""
@@ -381,6 +387,7 @@ ApplicationWindow {
         return ({ "file.read": "read", "file.list": "open folder", "file.write": "write", "command.run": "run",
                   "app.install": "install", "disk.format": "erase disk", "web.read": "read web", "web.search": "search web", "skill.save": "save skill", "weather.read": "weather", "calendar.read": "calendar",
                   "calendar.add": "add event", "calendar.move": "move event", "connector.read": "read service",
+                  "routine.save": "save routine", "routine.change": "change routine",
                   "gpu.install": "install driver", "disk.install": "install OS", "cloud.send": "send to cloud" })[k] || k
     }
     function askLine(p) { return AskWords.line(p, home) }
@@ -415,6 +422,7 @@ ApplicationWindow {
     // open: menu | power | model (the status panel) | wifi | fan | details | power-ask
     //       needs | bell | toast | edit (dashboard tiles) | pick (map: a task that uses another) | use (box uses a result)
     //       sandbox-ask (Settings: turn the sandbox off?) | type-<words> (the request box holds these words)
+    //       cmd-open-<group> | cmd-find-<word> | cmd-reset (Settings > Command rules: a group open, a search, the reset question)
     Component.onCompleted: {
         var a = Qt.application.arguments
         for (var i = 0; i < a.length; i++) {
@@ -460,7 +468,7 @@ ApplicationWindow {
         }
     }
     // v0.5 hooks: stop | seal | loading | acting | meeting | voice | ocr | approvals | approval-mail | approval-invite |
-    //   approval-system | history | safety | phone | telegram | voice-settings | privacy | empty (Home first start) |
+    //   approval-system | approval-routine | approval-routine-change | history | safety | phone | telegram | voice-settings | privacy | empty (Home first start) |
     //   card (Home: the first marker's card) | tip (Home: hover the first marker) | rings-timeline | state-<name> |
     //   speak | read-screen (press the Speak or Read-screen button) | welcome (first start: no model, time zone not
     //   chosen; states/first-start.json) | welcome-tz (its time zone step) | tz-pick (Settings > Display: the list open)
@@ -473,6 +481,10 @@ ApplicationWindow {
             else if (o === "voice") { snapState("voice"); app.listening = true; app.listenText = "" }
             else if (o === "ocr") { ocrPop.open(); ocrPop.read("screen") }
             else if (o === "speak" || o === "read-screen") { pressHook.what = o; pressHook.start() }   // after the state is in
+            else if (o === "approval-routine" || o === "approval-routine-change") {
+                // a routine to save ("every weekday at 8 summarize my mail"), or one to change and one to delete
+                snapState(o === "approval-routine" ? "approvals-routine" : "approvals-routine-change"); apprPop.only = "routine"; apprTimer.start()
+            }
             else if (o === "approvals" || o.indexOf("approval-") === 0) {
                 snapState("approvals"); apprPop.only = o === "approvals" ? "" : o.substring(9); apprTimer.start()
             }
@@ -486,6 +498,7 @@ ApplicationWindow {
             else if (o.indexOf("state-") === 0) snapState(o.substring(6))
             else if (o === "welcome" || o === "welcome-tz") { snapState("first-start"); if (o === "welcome-tz") welcomeHook.start() }
             else if (o.indexOf("tz-") === 0) settingsPage.hook(o)      // tz-pick: Settings > Display, the time zone list open
+            else if (o.indexOf("cmd-") === 0) settingsPage.hook(o)     // cmd-open-<group> | cmd-find-<word> | cmd-reset: Settings > Command rules
             else app.oldHook(o)
     }
     Timer { id: loadTimer; interval: 300; onTriggered: if (app.loading) loadPop.open() }
@@ -1352,15 +1365,15 @@ ApplicationWindow {
                 id: menuSearch; Layout.fillWidth: true; Layout.margins: 4
                 placeholder: "Find a page, e.g. inventory"
                 text: app.menuQ; onTextEdited: app.menuQ = text
-                Keys.onReturnPressed: { for (var i = 0; i < app.pages.length; i++) if (app.menuMatch(app.pages[i])) { app.page = app.pages[i][0]; agentMenu.close(); return } }
+                Keys.onReturnPressed: { for (var i = 0; i < app.pages.length; i++) if (app.menuMatch(app.pages[i])) { app.goPage(app.pages[i][0]); agentMenu.close(); return } }
             }
             Repeater {
                 model: app.pages
                 delegate: MenuRow {
                     visible: app.menuMatch(modelData)
-                    text: modelData[1]; checked: app.page === modelData[0]
+                    text: modelData[1]; checked: app.pageOn(modelData[0])
                     hint: modelData[0] === "desk" && app.st.pending.length ? app.st.pending.length + " need you" : ""
-                    onClicked: { app.page = modelData[0]; agentMenu.close() }
+                    onClicked: { app.goPage(modelData[0]); agentMenu.close() }
                 }
             }
             MenuRow { visible: app.menuQ === ""; text: "New skill…"; onClicked: { agentMenu.close(); app.page = "skills"; skillsPage.openWizard() } }
@@ -1806,7 +1819,7 @@ ApplicationWindow {
                 width: parent.width; implicitHeight: Math.max(apprPop.height, aflow.implicitHeight + 60)
                 Flow {
                     id: aflow
-                    readonly property real rowW: { var w = 0; apprPop.list.forEach(function(p) { w += (p.card.type === "mail" ? 384 : 344) + 18 }); return Math.max(0, w - 18) }
+                    readonly property real rowW: { var w = 0; apprPop.list.forEach(function(p) { w += (p.card.type === "mail" || p.card.type === "routine" ? 384 : 344) + 18 }); return Math.max(0, w - 18) }
                     // cards that don't fit in one row stack in one centred column
                     width: rowW <= parent.width - 40 ? rowW : Math.min(parent.width - 40, 384); spacing: 18
                     anchors.horizontalCenter: parent.horizontalCenter

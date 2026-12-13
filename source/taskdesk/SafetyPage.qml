@@ -59,6 +59,17 @@ Item {
     Timer { interval: 4000; running: sf.visible; repeat: true; triggeredOnStart: true; onTriggered: sf.load() }
 
     function escH(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
+    // A blocked command: Allow once, Always allow <word>, or Keep blocked (POST /api/safety/blocked/<id>/allow {how})
+    property string busyId: ""
+    function allowBlocked(b, how) {
+        sf.busyId = b.id
+        app.api("POST", "/api/safety/blocked/" + b.id + "/allow", { how: how }, function(o, code) {
+            sf.busyId = ""
+            if (code === 200 && o) app.say(o.words || "Done.")
+            else app.say((o && o.error) || "That didn't work.")
+            sf.load()
+        })
+    }
     // Undo asks first, naming what it puts back (as the Action log does).
     property var undoRow: ({})
     Popup {
@@ -274,6 +285,14 @@ Item {
                         ColumnLayout {
                             width: parent.width; spacing: 0
                             Text { text: "Blocked attempts"; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.text; Layout.bottomMargin: 4 }
+                            Text {
+                                Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.StyledText
+                                linkColor: app.th.dark ? app.th.primary : app.th.accent
+                                text: "Which commands need your OK: <a href='x'>Command rules</a>"
+                                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
+                                onLinkActivated: app.openSettings("commands")
+                                MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; cursorShape: parent.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor }
+                            }
                             Text { visible: !(sf.d.blocked || []).length; Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.WordWrap
                                    text: "Nothing was blocked today."; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                             Repeater {
@@ -301,6 +320,30 @@ Item {
                                         Layout.fillWidth: true; Layout.topMargin: 4; implicitHeight: hidden.implicitHeight + 16; radius: app.th.radius; color: app.th.codeBg
                                         Text { id: hidden; x: 8; y: 8; width: parent.width - 16; wrapMode: Text.WrapAnywhere; text: modelData.show_text || ""
                                                font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.text }
+                                    }
+                                    // a blocked command: let it run (once, or always for its word), or keep it blocked
+                                    ColumnLayout {
+                                        visible: !!modelData.offer
+                                        Layout.fillWidth: true; Layout.topMargin: 6; spacing: 6
+                                        Flow {
+                                            Layout.fillWidth: true; spacing: 6
+                                            Btn { small: true; kind: "primary"; text: "Allow once"; enabled2: sf.busyId === ""; onClicked: sf.allowBlocked(modelData, "once") }
+                                            Btn { visible: !!modelData.word && modelData.word_state !== "allow"; small: true; text: "Always allow " + (modelData.word || "")
+                                                  enabled2: sf.busyId === ""; onClicked: sf.allowBlocked(modelData, "always") }
+                                            Btn { small: true; kind: "ghost"; text: "Keep blocked"; enabled2: sf.busyId === ""; onClicked: sf.allowBlocked(modelData, "keep") }
+                                        }
+                                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap
+                                               text: "Allow once: ask again within " + (modelData.once_minutes || 30) + " minutes and it runs once, still in the sandbox."
+                                                     + (modelData.kind === "sandbox" ? " The sandbox still keeps folders and network to what the card allows, so a command that needs them still asks."
+                                                                                       : " Always allow changes your command rules.")
+                                               font.family: app.th.font; font.pixelSize: app.fs(11.5); color: app.th.muted }
+                                    }
+                                    Text {
+                                        visible: !!modelData.handled_label
+                                        Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.Wrap
+                                        text: (modelData.handled_label || "") + (modelData.handled_time ? " · " + modelData.handled_time : "")
+                                        font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold
+                                        color: modelData.handled === "keep" ? app.th.muted : app.th.good
                                     }
                                     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.topMargin: 8; color: app.th.line; visible: index < (sf.d.blocked || []).length - 1 }
                                 }

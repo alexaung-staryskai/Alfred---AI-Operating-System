@@ -64,6 +64,12 @@ function _remote(req) {
     return ""
 }
 
+// A routine card's verb: change, delete or turn back on.
+function _routineAsk(req) {
+    var a = ((req || {}).card || {}).action
+    return ({ "delete": "Delete", resume: "Turn back on" })[a] || "Change"
+}
+
 // The card's heading: one short question.
 function heading(req) {
     req = req || {}
@@ -97,6 +103,8 @@ function heading(req) {
     case "mcp.risky": return mcpAction(sc) ? "Use " + (_server(sc) || "a connected tool") + " to " + mcpAction(sc) + "?"
                                            : "Use the " + (_server(sc) || "connected") + " tool?"
     case "skill.save": return "Save this skill?"
+    case "routine.save": return "Save this routine?"
+    case "routine.change": return _routineAsk(req) + " this routine?"
     case "card": return "The AI asks you"
     }
     return "Allow this?"
@@ -134,6 +142,8 @@ function line(req, home) {
     case "mcp.call": return mcpAction(sc) ? "Use " + _server(sc) + " to " + mcpAction(sc) + "?" : "Use " + sc + "?"
     case "mcp.risky": return (mcpAction(sc) ? "Use " + _server(sc) + " to " + mcpAction(sc) : "Use " + sc) + " (it can change things)?"
     case "skill.save": return "Save the skill “" + sc + "”?"
+    case "routine.save": return "Save the routine “" + sc + "”?"
+    case "routine.change": return _routineAsk(req) + " the routine “" + sc + "”?"
     case "card": return "Asks you a question"
     }
     return "Allow " + sc + "?"
@@ -147,7 +157,8 @@ function grantWords(kind) {
               "weather.read": "Get the weather", "calendar.read": "Look at", "calendar.add": "Add to your calendar",
               "calendar.move": "Move calendar events", "connector.read": "Read from", "cloud.send": "Send to the cloud model",
               "git.commit": "Commit in", "git.push": "Send commits from", "api.call": "Read from", "api.write": "Change things in",
-              "mcp.call": "Use the tool", "mcp.risky": "Use the tool", "skill.save": "Save skills", "app.install": "Install" })[kind] || "Use"
+              "mcp.call": "Use the tool", "mcp.risky": "Use the tool", "skill.save": "Save skills", "app.install": "Install",
+              "routine.save": "Save routines", "routine.change": "Change routines" })[kind] || "Use"
 }
 
 // Activity rows: what was asked (the outcome column says if it was allowed), or what happened.
@@ -164,6 +175,7 @@ function activity(kind) {
               "cloud.send": "Send to the cloud", "cloud.key": "Cloud key changed",
               "git.commit": "Save a commit", "git.push": "Send commits", "api.call": "Read from an API", "api.write": "Change via an API",
               "mcp.call": "Use a tool", "mcp.risky": "Use a tool (changes)", "skill.save": "Save a skill",
+              "routine.save": "Save a routine", "routine.change": "Change a routine",
               "task.start": "Task started", "task.done": "Task finished", "task.reply": "You replied",
               "access.revoke": "Access taken back", "access.restore": "Access brought back", "log.prune": "Old log rows removed",
               "guard.note": "Quoted text kept", "guard.ask": "Bank-detail warning", "guard.block": "Hidden instruction blocked", "model.switch": "Model switched", "model.download": "Model downloaded",

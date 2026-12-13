@@ -131,8 +131,16 @@ def log_lines(path):
         return []
 
 
+SCALE = max(1.0, float(os.environ.get("AIOS_TEST_TIMEOUT_SCALE") or 1))
+voice.MIC_CHECK_S *= SCALE  # a slow test machine starts the fake recorder slowly
+
+
+def nap(s):
+    time.sleep(s * SCALE)
+
+
 def wait_for(fn, secs=10.0):
-    t = time.time() + secs
+    t = time.time() + secs * SCALE
     while time.time() < t:
         if fn():
             return True
@@ -239,7 +247,7 @@ WLOG, RLOG = os.path.join(T, "whisper.log"), os.path.join(T, "rec.log")
 os.environ["FAKE_WHISPER_LOG"], os.environ["FAKE_RECORDER_LOG"] = WLOG, RLOG
 st = v.start()
 check("start listening", st["listening"] and v.state()["listening"] and "Whisper base" in v.state()["line"], st)
-time.sleep(0.5)
+wait_for(lambda: len(wavs(v.tmp)) == 1, 3)
 check("audio is recorded to a private folder in the runtime folder",
       len(wavs(v.tmp)) == 1 and v.tmp.startswith(RUN) and stat.S_IMODE(os.stat(v.tmp).st_mode) == 0o700, wavs(v.tmp))
 r = v.stop()
@@ -256,7 +264,7 @@ check("pw-record records 16 kHz mono 16-bit", ra[0] == "pw-record" and ra[ra.ind
       and ra[ra.index("--channels") + 1] == "1" and ra[ra.index("--format") + 1] == "s16" and ra[-1].endswith(".wav"), ra)
 v.choose("ggml-small.bin")
 v.start()
-time.sleep(0.3)
+nap(0.3)
 v.stop()
 wa = log_lines(WLOG)[-1]
 check("many-language model is run with -l auto", wa[wa.index("-l") + 1] == "auto", wa)
@@ -292,11 +300,11 @@ check("stop after cancel says nothing is recorded", isinstance(raises(v.stop), V
 vc = Voice(MODELS, WHISPER, data_dir=DATA, recorder=PW, cap_s=1)
 n0 = rec_count()
 vc.start()
-time.sleep(0.4)
+time.sleep(0.4)  # must stay under the 1 s cap
 check("listening before the cap", vc.state()["listening"])
 check("cap: recording stops by itself", wait_for(lambda: not vc.state()["listening"], 4) and
       wait_for(lambda: live_recorders() == [], 3), vc.state())
-time.sleep(0.5)
+nap(0.5)
 check("cap: no new recording starts", rec_count() == n0 + 1, (rec_count(), n0))
 r = vc.stop()
 check("cap: the words are still returned, with a note", r["text"] and "stopped at" in r["note"], r)
@@ -419,13 +427,13 @@ ps = vm.pause_meeting()
 check("pause", ps["state"] == "paused" and ps["paused"] and vm.state()["meeting"]["line"].startswith("Paused"), ps)
 check("pause stops the recorder", wait_for(lambda: live_recorders() == [], 3), live_recorders())
 c0 = rec_count()
-time.sleep(1.5)
+nap(1.5)
 check("nothing records while paused", rec_count() == c0 and live_recorders() == [], (rec_count(), c0))
 check("audio is deleted once turned into text, even while paused", wait_for(lambda: wavs(vm.tmp) == [], 5), wavs(vm.tmp))
 vm.resume_meeting()
 check("resume records again", wait_for(lambda: len(live_recorders()) == 1, 3) and
       vm.state()["meeting"]["state"] == "recording")
-time.sleep(1.6)
+nap(1.6)
 before = len(vm._meet["transcript"])
 saved = vm.end_and_save()
 check("end and save writes the notes to ~/Documents/Meetings",
@@ -444,7 +452,7 @@ check("recorder stopped after end", live_recorders() == [], live_recorders())
 check("the last chunks are in the notes too", len(calls) >= 2 and saved["minutes"] > 0, (len(calls), saved))
 check("no meeting after saving", vm.state()["meeting"] is None)
 s2 = vm.start_meeting("Team stand-up")
-time.sleep(1.3)
+nap(1.3)
 saved2 = vm.end_and_save(folder=os.path.join(T, "notes"), include_transcript=False)
 md2 = open(saved2["path"]).read()
 check("a second meeting with the same name gets its own file", saved2["path"] != saved["path"] and
@@ -469,7 +477,7 @@ check("notes failing: the full text is still saved, with a plain warning", "may 
 # ---------------------------------------------------------------- Stop (freeze)
 print("# Stop")
 v.start()
-time.sleep(0.3)
+nap(0.3)
 did = v.freeze()
 check("Stop ends listening at once", not v.state()["listening"] and wavs(v.tmp) == [] and did, did)
 check("Stop: the recorder is gone", wait_for(lambda: live_recorders() == [], 2), live_recorders())
@@ -484,14 +492,14 @@ calls.clear()
 vm2 = Voice(MODELS, WHISPER, data_dir=DATA, recorder=PW, chunk_s=1, summary_every=1, summarise=fake_summary)
 vm2.choose("ggml-base.en.bin")
 vm2.start_meeting("Planning")
-time.sleep(0.4)
+nap(0.4)
 vm2.freeze()
 st = vm2.state()["meeting"]
 check("Stop pauses a meeting", st["state"] == "paused" and st["frozen"] and "Stop is on" in st["line"], st)
 check("Stop: meeting recorder gone", wait_for(lambda: live_recorders() == [], 2), live_recorders())
 wait_for(lambda: vm2.state()["meeting"]["behind"] == 0, 5)
 c0, n_calls = rec_count(), len(calls)
-time.sleep(1.5)
+nap(1.5)
 check("Stop: no new recording and no AI notes", rec_count() == c0 and len(calls) == n_calls, (rec_count(), c0, calls))
 check("Stop: resume is refused until Resume at the top", isinstance(raises(vm2.resume_meeting), VoiceError))
 vm2.unfreeze()
@@ -500,7 +508,7 @@ check("after Resume the meeting can go on", wait_for(lambda: len(live_recorders(
 vm2.discard_meeting()
 check("discard deletes everything", vm2.state()["meeting"] is None and wavs(vm2.tmp) == [] and
       wait_for(lambda: live_recorders() == [], 2))
-os.environ["FAKE_RECORDER_DIE_AFTER"] = "0.8"
+os.environ["FAKE_RECORDER_DIE_AFTER"] = str(voice.MIC_CHECK_S + 0.3)  # just after the microphone check
 vd = Voice(MODELS, WHISPER, data_dir=DATA, recorder=PW, chunk_s=4)
 vd.choose("ggml-base.en.bin")
 vd.start_meeting("Unplugged")
@@ -695,7 +703,7 @@ o.forget(r["shot"])
 check("forget deletes the screenshot", not os.path.exists(sp) and o.shot_path(r["shot"]) is None)
 o.keep_s = 0
 r = o.read_screen("screen")
-time.sleep(0.05)
+nap(0.05)
 check("screenshots expire after a while", o.shot_path(r["shot"]) is None)
 PF = png(os.path.join(T, "file.png"), text_rows("HELLO"), scale=2)
 fr = o.read_screen("file", path=PF)
@@ -767,7 +775,7 @@ for x in (vi, vi2):
 srv.shutdown()
 
 # ---------------------------------------------------------------- end
-time.sleep(0.2)
+nap(0.2)
 check("no recorder left running at the end", live_recorders() == [], live_recorders())
 shutil.rmtree(T, ignore_errors=True)
 print(f"\n{sum(res)} passed, {len(res) - sum(res)} failed, {len(res)} checks")

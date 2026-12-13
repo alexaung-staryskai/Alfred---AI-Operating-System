@@ -1,7 +1,7 @@
 """Add-ons: the voice and screen-reading programs that are not on the install image, got later from Settings.
 
 The image leaves out whisper-cli, espeak-ng and ffmpeg (the voice add-on) and tesseract (the screen-reading add-on)
-to keep it small. A root helper installs them when the user asks in Settings, Voice. It is run as
+to keep it small. A root helper installs them when the user asks in Settings, AI vision and voice. It is run as
 
     $AIOS_ADDON_CMD status            -> one JSON object (see below)
     $AIOS_ADDON_CMD install voice|ocr -> "PROGRESS <0-100> <words>" lines, then "DONE <words>" (exit 0)

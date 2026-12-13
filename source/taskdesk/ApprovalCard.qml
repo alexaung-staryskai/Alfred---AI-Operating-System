@@ -3,8 +3,9 @@ import QtQuick.Layouts
 import QtQuick.Controls.Basic
 
 // A rich OK card for a request that carries a `card` object: an email to send, an invite to answer,
-// or a system setting to change. Nothing happens until a button is pressed.
-//   card.type: mail | invite | system   (fields: see V05-CONTRACT.md)
+// a system setting to change, or a routine to save, change or delete. Nothing happens until a button is pressed.
+//   card.type: mail | invite | system | routine   (fields: see V05-CONTRACT.md; routine: action create|edit|delete|resume,
+//   title, rows [{label, to, from?}], what, note, warning)
 Rectangle {
     id: ac
     property var req: ({})
@@ -16,7 +17,7 @@ Rectangle {
     readonly property string asker: taskTitle !== "" ? taskTitle : (app.taskById(taskId).title || "A task")
     property bool editing: false
     property bool allowMinor: false
-    implicitWidth: type === "mail" || clashing ? 384 : 344
+    implicitWidth: type === "mail" || type === "routine" || clashing ? 384 : 344
     implicitHeight: col.implicitHeight
     width: implicitWidth
     radius: app.th.cardRadius
@@ -33,6 +34,8 @@ Rectangle {
             var t = "“" + (c.title || "the invite") + "”"
             return c.answer === "decline" ? "Decline " + t + "?" : c.answer === "tentative" ? "Answer " + t + " with maybe?" : "Accept " + t + "?"
         }
+        if (type === "routine")
+            return ({ edit: "Change this routine?", "delete": "Delete this routine?", resume: "Turn this routine back on?" })[c.action] || "Save this routine?"
         return ({ display: "Change the display?", volume: "Change the volume?", brightness: "Change the brightness?",
                   wifi: "Change the Wi-Fi?", app: "Change an app's settings?", clipboard: "Read the clipboard?",
                   screenshot: "Take a screenshot?", app_remove: "Remove this app?" })[c.what] || "Change a setting?"
@@ -40,6 +43,8 @@ Rectangle {
     readonly property string lead: type === "mail" ? asker + " wants to send an email"
                                   : type === "invite" ? asker + " wants to answer an invite"
                                   : c.what === "app_remove" ? "You pressed Remove on the Apps page"
+                                  : type === "routine" ? asker + (({ edit: " wants to change a routine", "delete": " wants to delete a routine",
+                                                                     resume: " wants to turn a routine back on" })[c.action] || " wants to set up a routine")
                                   : asker + " wants to change a setting"
     function answer(decision, extra) { app.decide(taskId, req.id, decision, extra) }
     // invite: the proposed answer is the main button, the others come before it.
@@ -192,6 +197,55 @@ Rectangle {
             }
         }
 
+        // ---------------------------------------------------------------- routine
+        ColumnLayout {
+            visible: ac.type === "routine"
+            Layout.fillWidth: true; Layout.margins: 12; Layout.leftMargin: 16; Layout.rightMargin: 16; spacing: 8
+            Text { Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: ac.c.title || ""
+                   font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.DemiBold; color: app.th.text }
+            ColumnLayout {
+                Layout.fillWidth: true; spacing: 4
+                Repeater {
+                    model: ac.list(ac.c.rows)
+                    delegate: Item {
+                        Layout.fillWidth: true; implicitHeight: rrow.implicitHeight
+                        RowLayout {
+                            id: rrow; width: parent.width; spacing: 8
+                            Text { Layout.preferredWidth: 80; Layout.alignment: Qt.AlignTop; elide: Text.ElideRight; text: modelData.label || ""
+                                   font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
+                            Text { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.StyledText
+                                   text: (modelData.from !== undefined && modelData.from !== ""
+                                          ? "<font color=\"" + app.th.muted + "\"><s>" + ac.esc(modelData.from) + "</s></font><br>" : "") +
+                                         "<b>" + ac.esc(modelData.to) + "</b>"
+                                   font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+                        }
+                    }
+                }
+            }
+            // What each run does, in full: the words every run starts with.
+            ColumnLayout {
+                visible: !!ac.c.what && !ac.list(ac.c.rows).some(function(r) { return r.label === "Each run" })
+                Layout.fillWidth: true; spacing: 4
+                Text { text: ac.c.action === "delete" ? "Each time it ran, it would" : "Each time it runs, it will"
+                       font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                Rectangle {
+                    Layout.fillWidth: true; implicitHeight: Math.min(rwhat.implicitHeight + 16, 150); radius: app.th.radius
+                    color: app.th.soft; clip: true
+                    Text { id: rwhat; x: 10; y: 8; width: parent.width - 20; wrapMode: Text.Wrap; text: ac.c.what || ""; lineHeight: 1.15
+                           font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+                }
+            }
+            Rectangle {
+                visible: !!ac.c.warning
+                Layout.fillWidth: true; implicitHeight: rwarn.implicitHeight + 14; radius: app.th.radius
+                color: app.th.amberSoft; border.width: 1; border.color: app.th.amber
+                Text { id: rwarn; x: 10; y: 7; width: parent.width - 20; wrapMode: Text.Wrap; text: ac.c.warning || ""
+                       font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
+            }
+            Text { visible: !!ac.c.note; Layout.fillWidth: true; wrapMode: Text.Wrap; text: ac.c.note || ""
+                   font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+        }
+
         // ---------------------------------------------------------------- buttons
         RowLayout {
             Layout.fillWidth: true; Layout.leftMargin: 16; Layout.rightMargin: 16; Layout.bottomMargin: 16; Layout.topMargin: 2; spacing: 8
@@ -218,6 +272,11 @@ Rectangle {
             Btn { visible: ac.type === "system"; Layout.fillWidth: true; text: "Not now"; onClicked: ac.answer("deny") }
             Btn { visible: ac.type === "system"; Layout.fillWidth: true; kind: "primary"; text: ac.c.what === "app_remove" ? "Remove" : "Allow"
                   onClicked: ac.answer("once", ac.allowMinor ? { allow_minor: true } : undefined) }
+            // routine
+            Btn { visible: ac.type === "routine"; Layout.fillWidth: true; text: "Not now"; onClicked: ac.answer("deny") }
+            Btn { visible: ac.type === "routine"; Layout.fillWidth: true; kind: ac.c.action === "delete" ? "danger" : "primary"
+                  text: ({ edit: "Save changes", "delete": "Delete", resume: "Turn on" })[ac.c.action] || "Save routine"
+                  onClicked: ac.answer("once") }
         }
     }
 }

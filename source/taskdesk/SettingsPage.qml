@@ -33,6 +33,12 @@ Item {
     property int histDaysPicked: 0
     function hook(what) {
         if (what === "phone-pair") { app.settingsTab = "phone"; setPhone.pairing = true; setPhone.newCode() }
+        if (what.indexOf("cmd-") === 0) {     // Settings > Command rules: cmd-open-<group>, cmd-find-<word>, cmd-reset
+            app.page = "settings"; app.settingsTab = "commands"
+            if (what.indexOf("cmd-open-") === 0) { var m = cmdRules.open; m[what.substring(9)] = true; cmdRules.open = m; cmdRules.openChanged() }
+            if (what.indexOf("cmd-find-") === 0) cmdRules.q = what.substring(9)
+            if (what === "cmd-reset") cmdRules.confirmReset = true
+        }
         if (what === "tz-pick" || what.indexOf("tz-pick-") === 0) {   // tz-pick-<words, _ for space>: the list searched
             app.page = "settings"; app.settingsTab = "display"; sp.tzOpen = true
             if (what.length > 8) tzList.search(what.substring(8).replace(/_/g, " "))
@@ -59,9 +65,10 @@ Item {
     readonly property var tabs: [["network", "Network", ""], ["display", "Display", ""], ["ai", "AI and models", ""], ["appearance", "Appearance", ""],
                                  ["storage", "Storage", ""], ["folders", "Folders", "Where Agent-OS keeps your skills, connectors, memory and models on this computer."],
                                  ["privacy", "Privacy and connectors", ""], ["safety", "Safety", ""],
+                                 ["commands", "Command rules", "Which terminal commands the AI may run without asking you first."],
                                  ["phone", "Phone", "Send requests and answer \"needs you\" from your phone. The phone can ask; it can never widen permissions."],
                                  ["telegram", "Telegram", "Reach " + (app.st.hostname || "this computer") + " from Telegram. The bot runs on this computer and only answers your account. Every check happens on your phone, never in the chat."],
-                                 ["voice", "Voice", "Speak requests and take meeting notes. Speech is turned into text on this computer."]]
+                                 ["voice", "AI vision and voice", "Speak requests, take meeting notes, read the text on your screen and describe pictures. All of it runs on this computer."]]
     readonly property string tab: tabs.map(function(t) { return t[0] }).indexOf(app.settingsTab) >= 0 && app.settingsTab !== "safety" ? app.settingsTab : "network"
     readonly property var tabInfo: tabs.filter(function(t) { return t[0] === sp.tab })[0] || tabs[0]
     readonly property var cl: app.st.cloud || ({ providers: [] })
@@ -256,7 +263,7 @@ Item {
                     border.width: cur ? 1 : 0; border.color: app.th.line
                     Rectangle { visible: parent.cur; x: 0; y: 8; width: 3; height: parent.height - 16; radius: 1; color: app.th.accent }
                     Text { x: 12; width: parent.width - 20; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
-                           text: app.th.up(modelData[1].replace(" and connectors", "")); font.family: app.th.font; font.pixelSize: app.fs(14); font.letterSpacing: app.th.caps ? 1 : 0
+                           text: app.th.up(modelData[1].replace(" and connectors", "")); font.family: app.th.font; font.pixelSize: app.fs(14); fontSizeMode: Text.HorizontalFit; minimumPixelSize: app.fs(10); font.letterSpacing: app.th.caps ? 1 : 0
                            font.weight: parent.cur ? Font.Bold : Font.Normal; color: parent.cur ? app.th.text : app.th.muted }
                     MouseArea { id: nvma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: if (modelData[0] === "safety") app.page = "safety"; else app.settingsTab = modelData[0] }
@@ -275,8 +282,9 @@ Item {
             SettingsPhone { id: setPhone; Layout.fillWidth: true; visible: sp.tab === "phone" }
             SettingsTelegram { Layout.fillWidth: true; visible: sp.tab === "telegram" }
             SettingsVoice { Layout.fillWidth: true; visible: sp.tab === "voice" }
+            SettingsCommands { id: cmdRules; Layout.fillWidth: true; visible: sp.tab === "commands" }
             GridLayout {
-                visible: ["phone", "telegram", "voice"].indexOf(sp.tab) < 0
+                visible: ["phone", "telegram", "voice", "commands"].indexOf(sp.tab) < 0
                 Layout.fillWidth: true; columns: width > 900 ? 2 : 1; columnSpacing: 14; rowSpacing: 14
 
 

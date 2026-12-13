@@ -1168,7 +1168,7 @@ class Inventory:
                         "path": {"full": self.display(v["path"]), "short": "…/" + v["file"][:22], "perm": st_["perm"] if st_ else "",
                                  "words": st_["words"] if st_ else "", "files": 1},
                         "file_rule": "read-only to the agent, its file tools never open it",
-                        "removable": False, "why_not": "Remove voice models in Settings, Voice.", "can_open": False})
+                        "removable": False, "why_not": "Remove voice models in Settings, AI vision and voice.", "can_open": False})
         for pv in (cloud or {}).get("providers", []):
             if not pv.get("has_key"):
                 continue

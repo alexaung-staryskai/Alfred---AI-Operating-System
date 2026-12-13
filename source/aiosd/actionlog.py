@@ -24,8 +24,9 @@ import time
 import uuid
 
 GROUPS = {"changes": ("file.write", "file.move", "file.trash", "file.mkdir", "git.commit", "git.failed", "memory.forget",
-                      "skill.save", "undo", "memory.remember", "calendar.add", "calendar.move", "calendar.delete"),
-          "commands": ("command.run", "command.check", "git.push"),
+                      "skill.save", "undo", "memory.remember", "calendar.add", "calendar.move", "calendar.delete",
+                      "routine.create", "routine.change", "routine.pause", "routine.resume", "routine.delete"),
+          "commands": ("command.run", "command.check", "command.blocked", "git.push"),
           # v0.5: things that act outside a file: mail sent, invites answered, system settings, the clipboard, the screen
           "system": ("mail.send", "mail.undo", "calendar.respond", "system.volume", "system.brightness", "system.wifi",
                      "system.display", "system.app", "system.clipboard", "system.screenshot", "safety.stop",
@@ -37,7 +38,7 @@ GROUPS = {"changes": ("file.write", "file.move", "file.trash", "file.mkdir", "gi
                      "mcp.change", "api.add", "api.remove", "api.change", "log.prune", "task.dismiss", "task.stop",
                      "task.done", "task.reopen"),
           "blocked": ("guard.block", "guard.note", "tool.fixed", "tool.stopped", "guard.ask", "access.denied",
-                      "command.denied", "safety.refused")}
+                      "command.denied", "command.blocked", "safety.refused")}
 # Rows that record what you did yourself (not the AI): left out of "Actions today".
 USER_KINDS = ("safety.stop", "safety.resume", "settings.change", "task.stop", "task.done", "task.reopen", "task.dismiss",
               "access.grant", "access.revoke", "access.restore", "history.clear", "log.prune", "contact.add", "contact.delete")
@@ -329,7 +330,8 @@ class ActionLog:
                   "guard": "Guard", "tool": "Checker", "task": "Task", "access": "Access", "skill": "Skill",
                   "cloud": "Cloud", "app": "App", "disk": "Disk", "gpu": "GPU driver", "network": "Network",
                   "display": "Display", "weather": "Weather", "log": "Action log", "undo": "Undo", "settings": "Settings",
-                  "mail": "Mail", "system": "System", "safety": "Safety", "contact": "Contacts", "history": "History"}
+                  "mail": "Mail", "system": "System", "safety": "Safety", "contact": "Contacts", "history": "History",
+                  "routine": "Routine"}
 
     @classmethod
     def kind_words(cls, kind):

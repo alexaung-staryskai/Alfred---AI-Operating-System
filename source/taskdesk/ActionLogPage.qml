@@ -19,20 +19,21 @@ Item {
     readonly property bool narrow: width < 1000   // small screens: tighter filters and a narrower side panel
     // the service's groups (aiosd/actionlog.py GROUPS)
     // (blocked first: a command you said no to counts as blocked here)
-    readonly property var groups: ({ blocked: ["guard.block", "tool.fixed", "tool.stopped", "guard.ask", "guard.note", "access.denied", "command.denied"],
+    readonly property var groups: ({ blocked: ["guard.block", "tool.fixed", "tool.stopped", "guard.ask", "guard.note", "access.denied", "command.denied", "command.blocked"],
                                      changes: ["file.write", "file.move", "file.trash", "file.mkdir", "git.commit", "git.failed", "memory.forget", "skill.save", "undo",
-                                               "memory.remember", "calendar.add", "calendar.move", "calendar.delete"],
+                                               "memory.remember", "calendar.add", "calendar.move", "calendar.delete",
+                                               "routine.create", "routine.change", "routine.pause", "routine.resume", "routine.delete"],
                                      access: ["access.grant", "access.revoke", "access.restore", "settings.change", "mcp.add", "mcp.remove",
                                               "mcp.change", "api.add", "api.remove", "api.change", "log.prune", "task.dismiss", "task.stop",
                                               "task.done", "task.reopen"],
-                                     commands: ["command.run", "command.check", "git.push"],
+                                     commands: ["command.run", "command.check", "command.blocked", "git.push"],
                                      web: ["web.read", "web.search", "api.call", "api.write", "mcp.call", "mcp.risky", "connector.read", "file.read", "file.list", "cloud.send"] })
     // what kind of step a row is, in words
     function kindLabel(k) {
         return ({ "file.write": "Saved a file", "file.move": "Moved a file", "file.trash": "Put in the Trash", "file.mkdir": "Made a folder",
                   "file.read": "Read a file", "file.list": "Opened a folder", "git.commit": "Git commit", "git.push": "Git push",
                   "git.failed": "Git step that failed", "memory.forget": "Forgot a note", "skill.save": "Saved a skill", "undo": "Undo",
-                  "command.run": "Ran a command", "command.check": "Checked with a command", "command.denied": "Command you said no to",
+                  "command.run": "Ran a command", "command.check": "Checked with a command", "command.denied": "Command you said no to", "command.blocked": "Command your rules block",
                   "web.read": "Read a web page", "web.search": "Searched the web", "api.call": "Read from an API", "api.write": "Changed something through an API",
                   "mcp.call": "Used an MCP tool", "mcp.risky": "Used an MCP tool that can change things", "connector.read": "Read from a service",
                   "cloud.send": "Sent to the cloud", "guard.block": "Blocked by Agent-OS", "guard.ask": "Bank-detail warning",
@@ -44,7 +45,8 @@ Item {
                   "access.grant": "Access given", "settings.change": "Changed a setting", "mcp.remove": "Removed an MCP server",
                   "mcp.change": "Changed an MCP server", "api.remove": "Removed an API", "task.dismiss": "Task removed",
                   "memory.remember": "Saved a memory note", "calendar.add": "Added to the calendar", "calendar.move": "Moved an event",
-                  "calendar.delete": "Deleted an event" })[k] || String(k).replace(/[._]/g, " ").replace(/^./, function(c) { return c.toUpperCase() })
+                  "calendar.delete": "Deleted an event", "routine.create": "Made a routine", "routine.change": "Changed a routine",
+                  "routine.pause": "Paused a routine", "routine.resume": "Turned a routine back on", "routine.delete": "Deleted a routine" })[k] || String(k).replace(/[._]/g, " ").replace(/^./, function(c) { return c.toUpperCase() })
     }
     function exportLog() {
         // What you see is what you export: the filter, the search and the dates you typed.
@@ -104,7 +106,8 @@ Item {
                   "memory.forget": "−", "skill.save": "★", "command.run": "›_", "command.check": "›_", "web.read": "◎",
                   "web.search": "◎", "api.call": "⇄", "mcp.call": "⇄", "connector.read": "⇄", "guard.block": "⚠",
                   "guard.ask": "⚠", "guard.note": "❝", "access.revoke": "⊘", "access.restore": "↺", "log.prune": "−", "tool.fixed": "↻", "tool.stopped": "✕", "undo": "↺", "git.failed": "◆", "file.read": "◎",
-                  "file.list": "◎", "cloud.send": "↗", "access.denied": "⊘", "command.denied": "⊘", "api.write": "⇄", "mcp.risky": "⇄" })[r.kind] || "•"
+                  "file.list": "◎", "cloud.send": "↗", "access.denied": "⊘", "command.denied": "⊘", "api.write": "⇄", "mcp.risky": "⇄",
+                  "routine.create": "↻", "routine.change": "↻", "routine.pause": "‖", "routine.resume": "↻", "routine.delete": "✕" })[r.kind] || "•"
     }
     function iconColor(r) {
         var g = groupOf(r.kind)

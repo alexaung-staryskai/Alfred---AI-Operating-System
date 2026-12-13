@@ -127,6 +127,83 @@ writes `/etc/timezone`. The choice is kept in the user's settings and set
 again at start when the computer reads another zone; `aios-install` copies
 it to the installed system. Each change is in the action log.
 
+## Routines
+
+Routines is one of the signed default skills (`skills/routines`). A user
+asks in plain words, for example "every weekday at 8 summarize my mail" or
+"when a file lands in Downloads, sort it", and the agent uses three tools:
+`routine_list`, `routine_create` and `routine_change` (pause, turn back on,
+change, delete). They show in Tools as "Your tasks and routines".
+
+- **Nothing is saved before an OK.** Saving, changing and deleting each show
+  a card with the schedule in plain words, the next run and what each run
+  will do. These cards are asked every time and can't be allowed in advance
+  in Access. Pausing needs no card, because it can be undone. Turning a
+  routine back on shows a card only when a run that started on its own, or
+  one that read mail or web pages, asked for it.
+- **Each run still asks.** A routine gets no OKs of its own, apart from
+  reading the folder that a file trigger watches (the card says so). Files,
+  commands, the web, mail and the calendar ask on a card unless the user
+  already allowed them in Access.
+- **Unclear times are refused.** If no time is named, 08:00 is used and the
+  card says so. Repeats the scheduler can't do, such as "every 2 weeks", or a
+  folder that doesn't exist, get a plain note and nothing is saved. The same
+  routine can't be saved twice.
+- **Saving doesn't run it.** The first run is at the next scheduled time or
+  the next matching file or mail.
+- **Delete** ends the routine like Stop and mark done on its task card, and
+  ends its OKs; Reopen on that card brings it back.
+- **Stop** refuses all three tools while it is on.
+- Every save, change, pause, resume and delete is in the action log under
+  Changes, with how it was allowed.
+
+Test: `tests/run-routines-test.sh` (also part of `aios-selftest`).
+
+## Command rules
+
+Settings > Command rules decides which terminal commands the AI's
+`run_command` tool may run without a card. Every command still runs in the
+command sandbox; the rules only decide whether the user is asked first.
+
+- **Groups and states.** Commands are grouped (Look at the system and files,
+  Network checks, Change files and folders, Programs and scripts, Downloads
+  and web, Admin and system changes, Disks, Power, Everything else). Each
+  group, and any single command, is Allowed, Asks first or Blocked; a rule
+  for one command beats its group. By default everything asks first, except
+  Admin, Disks and Power, which are blocked (they can't work in the sandbox,
+  and Agent-OS has its own power menu and Storage settings).
+- **How a line is decided.** The line is split on `|`, `||`, `&&` and `;`;
+  each part's first word counts (after `VAR=1`, a path or quotes), and so do
+  wrappers such as `env`, `timeout` and `xargs` and the command they start,
+  `find -exec`, and the text of `bash -c '...'`. Any blocked word blocks the
+  line, also inside `$( )` or backticks. A line runs without a card only when
+  every word is allowed, it has no `$`, backticks, `<` `>`, `\`, new lines or
+  background `&`, it asks for no writable folder and no network (a read-only
+  network check such as `ping -c 1` is fine), the sandbox is on, and the task
+  hasn't read outside text (then the card shows anyway). Anything else shows
+  the card as before.
+- **Blocked** commands are not run: the model is told so in a sentence, the
+  action log has "Blocked by your rules", and the Safety page lists the
+  attempt. There, and for commands the sandbox stopped, the user can choose
+  **Allow once** (the exact line runs once without a card if asked again
+  within 30 minutes, still boxed; a line that needs folders or the network
+  still asks), **Always allow <word>** (writes a rule) or **Keep blocked**.
+- **Only the user changes them.** The rules are kept in
+  `<data>/command-rules.json` (the AI's own data folder, which the sandbox
+  hides and the file tools refuse), written atomically, holding only the
+  differences from the defaults. The AI has no tool for them. The API needs
+  the desk key: `GET /api/commands/rules` (groups, rules and the last 50
+  command events), `POST /api/commands/rules` with `{"group", "state"}` or
+  `{"command", "state"}` (`state` is `allow`, `ask`, `block`, or `default`),
+  `POST /api/commands/rules/reset`, and
+  `POST /api/safety/blocked/<id>/allow` with `{"how": "once"|"always"|"keep"}`.
+  Every change is in the action log under Access as a settings change.
+- **Stop** still refuses every command, and routines follow the same rules.
+  If the sandbox is switched off, rules never skip the card for commands
+  that would run outside it.
+
+Test: `tests/run-cmdrules-test.sh` (also part of `aios-selftest`).
+
 ## Testing a model before rollout
 
 `aios-model-eval` (in a terminal) scores the loaded model on 20 cases: does it

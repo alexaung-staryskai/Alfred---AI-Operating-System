@@ -75,7 +75,7 @@ case "${1:-}" in
   install)
     [ "$(id -u)" = 0 ] || fail "Installing add-ons needs administrator rights."
     case "${2:-}" in
-      voice) install_whisper; apt_get 62 98 $VOICE_PKGS; echo "DONE Voice is ready. Pick a speech model in Settings, Voice." ;;
+      voice) install_whisper; apt_get 62 98 $VOICE_PKGS; echo "DONE Voice is ready. Pick a speech model in Settings, AI vision and voice." ;;
       ocr) apt_get 5 98 $OCR_PKGS; echo "DONE Screen reading is ready." ;;
       *) fail "Unknown add-on. Use voice or ocr." ;;
     esac ;;

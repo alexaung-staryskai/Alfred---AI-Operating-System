@@ -1,0 +1,1297 @@
+{
+ "groups": [
+  {
+   "id": "look",
+   "name": "Look at the system and files",
+   "about": "Commands that only read: list files, show a file, disk space, running programs, the system log.",
+   "state": "allow",
+   "default": "ask",
+   "changed": true,
+   "commands": [
+    {
+     "word": "ls",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "cat",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "head",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "tail",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "grep",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "wc",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "sort",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "uniq",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "cut",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "tr",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "column",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "echo",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "find",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "tree",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "stat",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "file",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "which",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "df",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "du",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "free",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "uname",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "uptime",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "whoami",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "id",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "hostname",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "lsblk",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "lscpu",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "lsusb",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "lspci",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "date",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "ps",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "top",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "pgrep",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "journalctl",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "dmesg",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "printenv",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "nproc",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "findmnt",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "lsof",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "timedatectl",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "hostnamectl",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "sensors",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "vmstat",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "iostat",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "md5sum",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "sha256sum",
+     "note": "",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "sleep",
+     "note": "a minute at most",
+     "rule": "",
+     "state": "allow"
+    },
+    {
+     "word": "wpctl",
+     "note": "sound devices: status only",
+     "rule": "",
+     "state": "allow"
+    }
+   ],
+   "allowed": 48,
+   "overrides": 0
+  },
+  {
+   "id": "network",
+   "name": "Network checks",
+   "about": "Check the connection: addresses, ping, name lookups. A lookup can carry words out in the name it asks for, so these ask first unless you choose otherwise.",
+   "state": "ask",
+   "default": "ask",
+   "changed": false,
+   "commands": [
+    {
+     "word": "ping",
+     "note": "",
+     "rule": "allow",
+     "state": "allow"
+    },
+    {
+     "word": "ip",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "ss",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "nmcli",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "resolvectl",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "tracepath",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "traceroute",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "dig",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "host",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "nslookup",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    }
+   ],
+   "allowed": 1,
+   "overrides": 1
+  },
+  {
+   "id": "files",
+   "name": "Change files and folders",
+   "about": "Copy, move, make, delete, pack and unpack. In the sandbox they only reach folders you mark as writable on the card.",
+   "state": "ask",
+   "default": "ask",
+   "changed": false,
+   "commands": [
+    {
+     "word": "cp",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "mv",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "mkdir",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "touch",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "rm",
+     "note": "",
+     "rule": "block",
+     "state": "block"
+    },
+    {
+     "word": "rmdir",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "ln",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "chmod",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "tar",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "zip",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "unzip",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "gzip",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "gunzip",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "xz",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "unxz",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "bzip2",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "bunzip2",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "zstd",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "7z",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "sed",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "tee",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "truncate",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "rsync",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "rename",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "split",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "patch",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "install",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    }
+   ],
+   "allowed": 0,
+   "overrides": 1
+  },
+  {
+   "id": "programs",
+   "name": "Programs and scripts",
+   "about": "Run code: Python, shell scripts, build tools, git. A program can do anything the sandbox lets it, so allowing one is like allowing every command it might start.",
+   "state": "ask",
+   "default": "ask",
+   "changed": false,
+   "commands": [
+    {
+     "word": "python3",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "python",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "bash",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "sh",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "dash",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "zsh",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "node",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "npm",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "npx",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "make",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "cmake",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "gcc",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "g++",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "cc",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "git",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "perl",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "ruby",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "php",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "lua",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "java",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "go",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "cargo",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "rustc",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "pip",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "pip3",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "awk",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "gawk",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "env",
+     "note": "also checks the command it starts",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "xargs",
+     "note": "also checks the command it starts",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "nice",
+     "note": "also checks the command it starts",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "nohup",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "timeout",
+     "note": "also checks the command it starts",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "stdbuf",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "ionice",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "setsid",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "time",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "watch",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    }
+   ],
+   "allowed": 0,
+   "overrides": 0
+  },
+  {
+   "id": "web",
+   "name": "Downloads and web",
+   "about": "Fetch files and pages, or reach other computers. They need the network, which the card shows.",
+   "state": "ask",
+   "default": "ask",
+   "changed": false,
+   "commands": [
+    {
+     "word": "curl",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "wget",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "aria2c",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "ssh",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "scp",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "sftp",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "ftp",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "nc",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "ncat",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "netcat",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "telnet",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "lynx",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    },
+    {
+     "word": "w3m",
+     "note": "",
+     "rule": "",
+     "state": "ask"
+    }
+   ],
+   "allowed": 0,
+   "overrides": 0
+  },
+  {
+   "id": "admin",
+   "name": "Admin and system changes",
+   "about": "Admin rights, installs, services and accounts. They can't work in the sandbox (it has no admin rights), so they are blocked. Install apps from the Apps page instead.",
+   "state": "block",
+   "default": "block",
+   "changed": false,
+   "commands": [
+    {
+     "word": "sudo",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "su",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "pkexec",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "doas",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "systemctl",
+     "note": "status and lists count as looking",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "apt",
+     "note": "list, show and search count as looking",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "apt-get",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "dpkg",
+     "note": "-l and -L count as looking",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "snap",
+     "note": "list, info and find count as looking",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "flatpak",
+     "note": "list, info and search count as looking",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "mount",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "umount",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "chown",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "chgrp",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "useradd",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "userdel",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "usermod",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "passwd",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "visudo",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "modprobe",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "insmod",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "rmmod",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "sysctl",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "ufw",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "iptables",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "nft",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "service",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "update-grub",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "grub-install",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    }
+   ],
+   "allowed": 0,
+   "overrides": 0
+  },
+  {
+   "id": "disks",
+   "name": "Disks",
+   "about": "Erase, format or partition disks. One wrong word loses everything on a disk, so they are blocked. Use the Storage settings instead.",
+   "state": "block",
+   "default": "block",
+   "changed": false,
+   "commands": [
+    {
+     "word": "dd",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "mkfs",
+     "note": "and mkfs.ext4, mkfs.vfat and the rest",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "fdisk",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "cfdisk",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "sfdisk",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "gdisk",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "sgdisk",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "parted",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "wipefs",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "mkswap",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "shred",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "blkdiscard",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    }
+   ],
+   "allowed": 0,
+   "overrides": 0
+  },
+  {
+   "id": "power",
+   "name": "Power",
+   "about": "Shut down or restart the computer. Agent-OS has its own power menu, which asks before tasks stop.",
+   "state": "block",
+   "default": "block",
+   "changed": false,
+   "commands": [
+    {
+     "word": "shutdown",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "reboot",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "poweroff",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "halt",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "init",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    },
+    {
+     "word": "telinit",
+     "note": "",
+     "rule": "",
+     "state": "block"
+    }
+   ],
+   "allowed": 0,
+   "overrides": 0
+  },
+  {
+   "id": "other",
+   "name": "Everything else",
+   "about": "Any command not listed above.",
+   "state": "ask",
+   "default": "ask",
+   "changed": false,
+   "commands": [
+    {
+     "word": "jq",
+     "note": "",
+     "rule": "allow",
+     "state": "allow"
+    }
+   ],
+   "allowed": 1,
+   "overrides": 1
+  }
+ ],
+ "commands": {
+  "jq": "allow",
+  "ping": "allow",
+  "rm": "block"
+ },
+ "states": [
+  [
+   "allow",
+   "Allowed"
+  ],
+  [
+   "ask",
+   "Asks first"
+  ],
+  [
+   "block",
+   "Blocked"
+  ]
+ ],
+ "once_minutes": 30,
+ "error": "",
+ "changed": true,
+ "recent": [
+  {
+   "time": "10:42",
+   "ts": 0,
+   "command": "df -h / | tail -1",
+   "outcome": "Checked",
+   "rule": true,
+   "action_id": "act-101",
+   "task": "Why is my disk full?"
+  },
+  {
+   "time": "10:41",
+   "ts": 0,
+   "command": "du -sh ~/Downloads",
+   "outcome": "Checked",
+   "rule": true,
+   "action_id": "act-100",
+   "task": "Why is my disk full?"
+  },
+  {
+   "time": "10:37",
+   "ts": 0,
+   "command": "sudo apt install htop",
+   "outcome": "Blocked by your rules",
+   "rule": true,
+   "action_id": "act-99",
+   "task": "Install htop"
+  },
+  {
+   "time": "10:30",
+   "ts": 0,
+   "command": "python3 tidy.py --dry-run",
+   "outcome": "Ran",
+   "rule": false,
+   "action_id": "act-95",
+   "task": "Tidy the photos"
+  },
+  {
+   "time": "10:22",
+   "ts": 0,
+   "command": "rm -rf ~/Downloads/old",
+   "outcome": "Not run (you said no)",
+   "rule": false,
+   "action_id": "act-90",
+   "task": "Tidy files"
+  },
+  {
+   "time": "09:58",
+   "ts": 0,
+   "command": "tar -xzf backup.tgz -C /etc",
+   "outcome": "Reached outside its box",
+   "rule": false,
+   "action_id": "act-88",
+   "task": "Restore the backup"
+  },
+  {
+   "time": "09:40",
+   "ts": 0,
+   "command": "grep -c ERROR app.log",
+   "outcome": "Failed",
+   "rule": true,
+   "action_id": "act-80",
+   "task": "Check the app log"
+  }
+ ]
+}

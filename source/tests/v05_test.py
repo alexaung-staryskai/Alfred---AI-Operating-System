@@ -38,6 +38,12 @@ SCALE = max(1.0, float(os.environ.get("AIOS_TEST_TIMEOUT_SCALE") or 1))
 STOPPED = "Stopped by you"
 
 
+
+def helper_path(src, name):
+    """A program from overlay/: in the source tree, or where the ISO installs it (/opt/aios/bin)."""
+    p = os.path.join(src, "overlay", "opt", "aios", "bin", name)
+    return p if os.path.exists(p) else os.path.join(src, "bin", name)
+
 def call(method, path, body=None, base=None):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request((base or B) + path, data=data, method=method,
@@ -260,12 +266,15 @@ check("a task you paused yourself stays paused after Resume all", task(mine)["pa
 call("POST", f"/api/tasks/{mine}/stop")
 # The Super+Esc command.
 env = dict(os.environ, AIOS_URL=B, AIOS_TOKEN=TOKEN)
-out = subprocess.run([sys.executable, os.path.join(a.src, "overlay", "opt", "aios", "bin", "aios-stop")], env=env,
+out = subprocess.run([sys.executable, helper_path(a.src, "aios-stop")], env=env,
                      capture_output=True, text=True, timeout=30 * SCALE)
 check("aios-stop (Super+Esc) stops Agent-OS", out.returncode == 0 and st()["safety"]["frozen"] is True
       and "Stopped." in out.stdout, out.stdout + out.stderr)
 call("POST", "/api/safety/resume", {})
-rc = open(os.path.join(a.src, "overlay", "etc", "skel-aios", ".config", "labwc", "rc.xml")).read()
+rc_path = os.path.join(a.src, "overlay", "etc", "skel-aios", ".config", "labwc", "rc.xml")
+if not os.path.exists(rc_path):  # inside the ISO, overlay/ is the root of the file system
+    rc_path = "/etc/skel-aios/.config/labwc/rc.xml"
+rc = open(rc_path).read()
 check("Super+Esc is bound to aios-stop in labwc", 'key="W-Escape"' in rc and "aios-stop" in rc)
 
 # ---------------------------------------------------------------- 4. system controls behind cards

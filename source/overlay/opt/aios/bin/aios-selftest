@@ -42,8 +42,8 @@ python3 /opt/aios/tests/api_test.py --hold-approval "${AIOS_HOLD:-75}" --model-t
 # the model loading card, the action log's seal.
 /opt/aios/tests/run-v05-test.sh 2>&1 | while IFS= read -r l; do say "v05 $l"; done
 # v0.5 also: phone and Telegram, voice and screen-reading add-ons, file paths, Apps inventory,
-# time zone, and the model comparison (all against stand-ins).
-for t in v05-integration paths inventory timezone model-compare; do
+# time zone, the model comparison, routines and command rules (all against stand-ins).
+for t in v05-integration paths inventory timezone model-compare routines cmdrules; do
   /opt/aios/tests/run-$t-test.sh 2>&1 | while IFS= read -r l; do say "$t $l"; done
 done
 for t in remote media; do
