@@ -220,6 +220,7 @@ Item {
                         Field { id: fDate; Layout.preferredWidth: 118; placeholder: "YYYY-MM-DD"; value: Qt.formatDate(new Date(), "yyyy-MM-dd") }
                         Field { id: fTime; Layout.preferredWidth: 72; placeholder: "HH:MM"; value: "09:00" }
                         Field { id: fMin; Layout.preferredWidth: 60; placeholder: "min"; value: "30" }
+                        Text { text: "minutes"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                     }
                     Btn {
                         text: "Add"; kind: "primary"

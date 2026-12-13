@@ -1,4 +1,4 @@
-# Agent-OS, v0.5 (test build)
+# Agent-OS, v0.6 (test build)
 
 A small Linux system built around an AI assistant. By default it runs on this
 computer's processor, with no cloud; cloud mode with your own Claude or ChatGPT
@@ -6,12 +6,9 @@ key is an option. You work on the **desk**: type what you want in the box at
 the bottom, watch your tasks run side by side, and approve every file read,
 file write, command, calendar change, mail and install on a **Needs you** card.
 
-v0.5 adds a **Stop** button that freezes every AI action at once, a **Safety**
-page and **History** of every task, system controls behind cards, sending mail
-and answering invites (only after you press a button, with 10 seconds to undo a
-mail), contacts, voice and screen reading as add-ons, and reaching the computer
-from your **phone** on the same Wi-Fi or from **Telegram**. It is still a test
-build, meant for a virtual machine.
+v0.6 makes the desk easier to steer and connects the AI to more of your work, with
+the same rule as before: anything that changes something asks you first. It is
+still a test build, meant for a virtual machine.
 
 ## Download
 
@@ -19,14 +16,43 @@ The ISOs are split into parts of at most 95 MB so they fit on GitHub. Download
 every part of the one you need, then join them as `JOIN-THE-ISO.txt` says:
 
 ```
-cat agent-os-0.5.0-ubuntu-amd64.iso.part-* > agent-os-0.5.0-ubuntu-amd64.iso
-sha256sum -c agent-os-0.5.0-ubuntu-amd64.iso.sha256
+cat agent-os-0.6.0-ubuntu-amd64.iso.part-* > agent-os-0.6.0-ubuntu-amd64.iso
+sha256sum -c agent-os-0.6.0-ubuntu-amd64.iso.sha256
 ```
 
 - `amd64`: Intel and AMD PCs, Intel Macs, VirtualBox, VMware
 - `arm64`: Apple Silicon Macs in UTM (Virtualize, no emulation), ARM Linux
 
 See `docs/VM-HOWTO.md` for UTM and VirtualBox settings.
+
+## What's new in v0.6
+
+| # | Change | State |
+|---|---|---|
+| 1 | **Home map**: rings for models, tools, skills, tasks (one-time and routines in different colours), memory and apps, with lines from skills to tasks to memories; app icons on the apps ring; **Remember this?** after a task, before anything is kept | Real, tested |
+| 2 | **Deck**: your own wallpaper and a Clean layout, the request box opens apps, search that also finds finished and closed tasks (words like "yesterday" or "last week" work), an Arrange mode with sticky notes, Hide card, and Review or Don't allow on a card that waits for you | Real, tested |
+| 3 | **Dashboard**: drag cards to arrange them; a tidier menu | Real, tested |
+| 4 | **All apps** page: what the AI may do in each app (Ask first for every app by default) | Real, tested |
+| 5 | **Terminal commands** page: Allowed, Asks first and Blocked lists. A blocked attempt can be allowed once or always (always means that exact command only) | Real, tested |
+| 6 | **Routines** page, and ping and network checks that work inside the sandbox | Real; ping tested on the build machine, not yet in a VM |
+| 7 | **AI vision and voice** page. The picture model needs 16 GB of memory; on smaller computers it is greyed out with the reason | Real, tested |
+| 8 | **Code and git**: GitHub, GitLab or your own git server. The AI reads and clones the repositories you pick; branches (named `ai/…`), pushes, pull requests, comments and workflow runs ask first; pushing to main asks first; nothing is deleted | Real; tested against a stand-in git service |
+| 9 | **Google Workspace**: Gmail, Calendar, Drive, Docs, Sheets, Slides and Contacts. Read only plus email drafts by default; each email asks before it goes; edits show a card with every changed value, and Undo puts a sheet back | Preview; tested against a stand-in for Google. Signing in with one press needs the Agent-OS Google app, which Google hasn't verified yet; until then add your own client ID (Connectors guide) |
+| 10 | **Translate** chips that pick the language, and a review of 60 findings from four testers ([FINDINGS-v0.6](docs/FINDINGS-v0.6.md)) | Real, tested |
+
+## Known limits in v0.6
+
+- **Google sign-in is a preview.** It needs your own Google client ID until the
+  Agent-OS Google app is verified, and only one Google account works at a time.
+  Google's consent page says email can be sent, because `gmail.compose` allows it;
+  Agent-OS still asks before each email. Set Gmail to Read only to rule sending
+  out at Google's end too.
+- **Tokens are kept in a private file, not encrypted.** Use full-disk encryption
+  on a laptop.
+- **There is no administrator lock on settings yet.** That comes with the v0.7
+  policy engine.
+- The real Google, GitHub and GitLab servers and real models weren't reachable
+  where this was built, so those parts were tested against stand-ins only.
 
 ## What's new in v0.5
 
@@ -39,10 +65,11 @@ See `docs/VM-HOWTO.md` for UTM and VirtualBox settings.
 | 5 | **Mail and invites**: switch them on per connector in Settings > Privacy and connectors (off by default). A mail goes only after you press Send, with 10 seconds to undo on the desk. An unknown address, a changed bank account or a calendar overlap shows as a warning on the card, and then there is no one-click Send | Real; tested against a stand-in mail service, not Google or Microsoft |
 | 6 | **Contacts**, so the AI knows which addresses are yours to trust | Real, tested |
 | 7 | **Model loading card** with steps, a percentage and time left, and Use the small model now | Real, tested |
-| 8 | **Voice** (speak a request, meeting notes, spoken answers) and **Screen reading** (text from the screen or a picture) as add-ons from Settings > Voice; the button shows the whole download | Real; tested with stand-ins for Whisper and Tesseract |
+| 8 | **Voice** (speak a request, meeting notes, spoken answers) and **Screen reading** (text from the screen or a picture) as add-ons from Settings > AI vision and voice; the button shows the whole download | Real; tested with stand-ins for Whisper and Tesseract |
 | 9 | **Phone**: pair with a 6-digit code, then use the phone's browser on the same Wi-Fi at the address shown next to the code. Approving a mail, invite or system card needs your authenticator code each time; any card can be declined; Stop works always | Real, tested. Same Wi-Fi uses plain http (see below) |
 | 10 | **Telegram**: a bot that runs on this computer and answers only your account. It shows the mail text on mail cards, asks for an authenticator code to approve, and /stop freezes everything | Real; tested against a stand-in for Telegram |
 | 11 | **Authenticator app** (6-digit codes), set up once in Settings > Phone or Settings > Telegram and shared by both. Wrong codes lock only the way they came in; Clear lock in Settings > Phone | Real, tested |
+| 12 | **Routines** skill (signed, one of the 27 default skills): ask in plain words, like "every weekday at 8 summarize my mail", and a card shows when it runs and what it will do before anything is saved. List, pause, turn back on, change or delete routines by asking; each run still asks before it uses files, commands, the web, mail or your calendar | Real, tested |
 
 ## Known limits in v0.5
 

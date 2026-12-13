@@ -1,0 +1,68 @@
+{
+ "pending": [
+  {
+   "task": "t-routine-edit",
+   "title": "Move my mail summary to Mondays",
+   "id": "r-routine-edit",
+   "kind": "routine.change",
+   "scope": "Summarize my mail",
+   "reason": "Change this routine?",
+   "options": [
+    "once",
+    "deny"
+   ],
+   "asked": 1797158300,
+   "card": {
+    "type": "routine",
+    "action": "edit",
+    "title": "Summarize my mail",
+    "rows": [
+     {
+      "label": "When",
+      "from": "Every weekday at 08:00",
+      "to": "Every Monday at 09:30"
+     },
+     {
+      "label": "Next run",
+      "to": "Mon 14 Dec 2026, 09:30"
+     },
+     {
+      "label": "Each run",
+      "from": "Summarize my new mail",
+      "to": "Summarize my new mail and list the replies I owe"
+     }
+    ],
+    "what": "Summarize my new mail and list the replies I owe",
+    "note": "Each run still asks you before it uses files, commands, the web, mail or your calendar, unless you already allowed that in Access. Ask any time to pause, change or delete it.",
+    "warning": ""
+   }
+  },
+  {
+   "task": "t-routine-del",
+   "title": "Clean up my routines",
+   "id": "r-routine-del",
+   "kind": "routine.change",
+   "scope": "Sort my downloads",
+   "reason": "Delete this routine?",
+   "options": [
+    "once",
+    "deny"
+   ],
+   "asked": 1797158400,
+   "card": {
+    "type": "routine",
+    "action": "delete",
+    "title": "Sort my downloads",
+    "rows": [
+     {
+      "label": "When",
+      "to": "Each time a new file lands in ~/Downloads"
+     }
+    ],
+    "what": "Sort the new file into the right folder in Documents.",
+    "note": "It stops running, and the OKs given for it end. You can bring it back with Reopen on its task card.",
+    "warning": ""
+   }
+  }
+ ]
+}

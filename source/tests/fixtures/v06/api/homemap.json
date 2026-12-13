@@ -1,0 +1,421 @@
+{
+ "rings": [
+  "model",
+  "tools",
+  "skills",
+  "tasks",
+  "memory",
+  "apps"
+ ],
+ "model": "",
+ "tools": [
+  "Files",
+  "Commands",
+  "Web reader",
+  "Web search",
+  "Weather",
+  "Routines",
+  "Calendar",
+  "Memory",
+  "Git",
+  "Mail",
+  "Contacts",
+  "Apps",
+  "Clipboard",
+  "Screen reading"
+ ],
+ "skills": [
+  {
+   "id": "Search the web",
+   "name": "Search the web"
+  },
+  {
+   "id": "Weather",
+   "name": "Weather"
+  },
+  {
+   "id": "Translate",
+   "name": "Translate"
+  },
+  {
+   "id": "Planning",
+   "name": "Planning"
+  },
+  {
+   "id": "Draft an email",
+   "name": "Draft an email"
+  },
+  {
+   "id": "Inbox triage",
+   "name": "Inbox triage"
+  },
+  {
+   "id": "Summarize a document",
+   "name": "Summarize a document"
+  },
+  {
+   "id": "Proofread",
+   "name": "Proofread"
+  },
+  {
+   "id": "Charts",
+   "name": "Charts"
+  },
+  {
+   "id": "Statistics",
+   "name": "Statistics"
+  },
+  {
+   "id": "Data analytics",
+   "name": "Data analytics"
+  },
+  {
+   "id": "Business operations",
+   "name": "Business operations"
+  },
+  {
+   "id": "Research",
+   "name": "Research"
+  },
+  {
+   "id": "Fact finding",
+   "name": "Fact finding"
+  },
+  {
+   "id": "Tidy files",
+   "name": "Tidy files"
+  },
+  {
+   "id": "Linux helper",
+   "name": "Linux helper"
+  },
+  {
+   "id": "Fix my PC",
+   "name": "Fix my PC"
+  },
+  {
+   "id": "Programming",
+   "name": "Programming"
+  },
+  {
+   "id": "Git and projects",
+   "name": "Git and projects"
+  },
+  {
+   "id": "Routines",
+   "name": "Routines"
+  },
+  {
+   "id": "Morning brief",
+   "name": "Morning brief"
+  },
+  {
+   "id": "Make a new skill",
+   "name": "Make a new skill"
+  },
+  {
+   "id": "Public relations",
+   "name": "Public relations"
+  },
+  {
+   "id": "Project management",
+   "name": "Project management"
+  },
+  {
+   "id": "Explain or suggest a command",
+   "name": "Explain or suggest a command"
+  },
+  {
+   "id": "Proactive butler",
+   "name": "Proactive butler"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "hanoi",
+   "title": "Plan a trip to Hanoi",
+   "kind": "one",
+   "st": "run",
+   "status": "Running \u00b7 step 2 of 4",
+   "skills": [
+    "Search the web",
+    "Weather",
+    "Planning",
+    "Translate"
+   ],
+   "mems": [
+    1
+   ],
+   "pend": false,
+   "paused": false
+  },
+  {
+   "id": "mail",
+   "title": "Morning mail summary",
+   "kind": "rout",
+   "st": "need",
+   "status": "Daily 08:00 \u00b7 2 replies need you",
+   "skills": [
+    "Inbox triage",
+    "Summarize a document",
+    "Draft an email"
+   ],
+   "mems": [
+    2,
+    3
+   ],
+   "pend": false,
+   "paused": false
+  },
+  {
+   "id": "prop",
+   "title": "Draft proposal in Writer",
+   "kind": "one",
+   "st": "run",
+   "status": "Running \u00b7 section 3 of 5",
+   "skills": [
+    "Planning",
+    "Proofread",
+    "Summarize a document"
+   ],
+   "mems": [
+    3,
+    4
+   ],
+   "pend": false,
+   "paused": false
+  },
+  {
+   "id": "deck",
+   "title": "Make the kickoff deck",
+   "kind": "one",
+   "st": "run",
+   "status": "Running \u00b7 step 3 of 5",
+   "skills": [
+    "Public relations",
+    "Charts",
+    "Summarize a document"
+   ],
+   "mems": [
+    5
+   ],
+   "pend": false,
+   "paused": false
+  },
+  {
+   "id": "sales",
+   "title": "Weekly sales chart",
+   "kind": "rout",
+   "st": "done",
+   "status": "Mondays 08:00 \u00b7 last run done",
+   "skills": [
+    "Statistics",
+    "Charts",
+    "Data analytics"
+   ],
+   "mems": [
+    6
+   ],
+   "pend": false,
+   "paused": false
+  },
+  {
+   "id": "inv",
+   "title": "Read scanned invoice",
+   "kind": "one",
+   "st": "need",
+   "status": "Done \u00b7 asks to remember",
+   "skills": [
+    "Fact finding",
+    "Business operations"
+   ],
+   "mems": [],
+   "pend": true,
+   "paused": false
+  },
+  {
+   "id": "backup",
+   "title": "Back up Documents",
+   "kind": "rout",
+   "st": "sched",
+   "status": "Nightly 22:00 \u00b7 next tonight",
+   "skills": [
+    "Tidy files",
+    "Linux helper"
+   ],
+   "mems": [
+    7
+   ],
+   "pend": false,
+   "paused": false
+  },
+  {
+   "id": "wifi",
+   "title": "Fix Wi-Fi drop-outs",
+   "kind": "one",
+   "st": "done",
+   "status": "Done \u00b7 remembered",
+   "skills": [
+    "Fix my PC",
+    "Linux helper",
+    "Search the web"
+   ],
+   "mems": [
+    8
+   ],
+   "pend": false,
+   "paused": false
+  }
+ ],
+ "mems": [
+  {
+   "id": 1,
+   "name": "Travel preferences",
+   "tasks": [
+    "hanoi"
+   ]
+  },
+  {
+   "id": 2,
+   "name": "Mail reply style",
+   "tasks": [
+    "mail"
+   ]
+  },
+  {
+   "id": 3,
+   "name": "Harbor Logistics (client)",
+   "tasks": [
+    "mail",
+    "prop"
+   ]
+  },
+  {
+   "id": 4,
+   "name": "Proposal style",
+   "tasks": [
+    "prop"
+   ]
+  },
+  {
+   "id": 5,
+   "name": "Brand colours",
+   "tasks": [
+    "deck"
+   ]
+  },
+  {
+   "id": 6,
+   "name": "Sales chart format",
+   "tasks": [
+    "sales"
+   ]
+  },
+  {
+   "id": 7,
+   "name": "Backup folders",
+   "tasks": [
+    "backup"
+   ]
+  },
+  {
+   "id": 8,
+   "name": "Wi-Fi fix notes",
+   "tasks": [
+    "wifi"
+   ]
+  },
+  {
+   "id": 9,
+   "name": "Meeting notes 9 Dec",
+   "tasks": []
+  },
+  {
+   "id": 10,
+   "name": "Favourite apps",
+   "tasks": []
+  }
+ ],
+ "apps": [
+  {
+   "id": "firefox",
+   "name": "Firefox",
+   "icon": "fox",
+   "running": true,
+   "page": ""
+  },
+  {
+   "id": "writer",
+   "name": "Writer",
+   "icon": "doc",
+   "running": true,
+   "page": ""
+  },
+  {
+   "id": "calc",
+   "name": "Calc",
+   "icon": "sheet",
+   "running": false,
+   "page": ""
+  },
+  {
+   "id": "impress",
+   "name": "Impress",
+   "icon": "slides",
+   "running": false,
+   "page": ""
+  },
+  {
+   "id": "agentfiles",
+   "name": "Files",
+   "icon": "files",
+   "running": false,
+   "page": "agentfiles"
+  },
+  {
+   "id": "calendar",
+   "name": "Calendar",
+   "icon": "cal",
+   "running": false,
+   "page": "calendar"
+  },
+  {
+   "id": "thunderbird",
+   "name": "Mail",
+   "icon": "mailbox",
+   "running": false,
+   "page": ""
+  },
+  {
+   "id": "terminal",
+   "name": "Terminal",
+   "icon": "term",
+   "running": true,
+   "page": ""
+  },
+  {
+   "id": "settings",
+   "name": "Settings",
+   "icon": "gear",
+   "running": false,
+   "page": "settings"
+  },
+  {
+   "id": "memory",
+   "name": "Memory",
+   "icon": "memory",
+   "running": false,
+   "page": "memory"
+  }
+ ],
+ "remember": {
+  "pref": "ask",
+  "ask": {
+   "task": "inv",
+   "title": "Read scanned invoice",
+   "lines": null,
+   "tainted": false
+  },
+  "last": null
+ }
+}

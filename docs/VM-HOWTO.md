@@ -1,4 +1,4 @@
-# Try Agent-OS v0.5 in a virtual machine
+# Try Agent-OS v0.6 in a virtual machine
 
 The ISO is a live system: it starts from the ISO each time and changes nothing on
 your real computer. You can also install it to the VM's disk. Plan on about 15
@@ -9,11 +9,11 @@ There are two ISOs. Pick the one that matches the computer the VM runs on:
 
 | Your computer | ISO | VM mode |
 |---|---|---|
-| Mac with Apple Silicon (M1 to M5) | `agent-os-0.5.0-ubuntu-arm64.iso` | UTM **Virtualize** (full speed, no emulation) |
-| Windows or Linux PC, Intel Mac | `agent-os-0.5.0-ubuntu-amd64.iso` | VirtualBox, VMware, UTM Virtualize or QEMU |
+| Mac with Apple Silicon (M1 to M5) | `agent-os-0.6.0-ubuntu-arm64.iso` | UTM **Virtualize** (full speed, no emulation) |
+| Windows or Linux PC, Intel Mac | `agent-os-0.6.0-ubuntu-amd64.iso` | VirtualBox, VMware, UTM Virtualize or QEMU |
 
 Each ISO comes in parts of at most 95 MB, because GitHub takes files of up to
-100 MB. They are in the `iso/v0.5.0` folder of the GitHub repository. Download
+100 MB. They are in the `iso/v0.6.0` folder of the GitHub repository. Download
 every part of your ISO, then join them as `JOIN-THE-ISO.txt` shows: one command
 on Windows, Mac or Linux, then a checksum to confirm the ISO is complete.
 
@@ -35,15 +35,15 @@ Use **Virtualize**, not Emulate. Emulate runs the whole computer in software and
 which a Virtualize VM doesn't have.
 
 1. Open UTM, click **+**, choose **Virtualize**, then **Linux**.
-2. **Boot ISO Image**: browse to `agent-os-0.5.0-ubuntu-arm64.iso`. Leave "Use Apple Virtualization" off (UTM's own QEMU works best).
+2. **Boot ISO Image**: browse to `agent-os-0.6.0-ubuntu-arm64.iso`. Leave "Use Apple Virtualization" off (UTM's own QEMU works best).
 3. **Memory** 8192 MB, **CPU cores** 4 or more. Leave hardware OpenGL off.
 4. **Storage**: 20 GB or more.
 5. Shared directory: skip. On the summary page tick **Open VM Settings**, then **Save**.
 6. In the settings:
    - **Network**: set **Network Mode** to **Emulated VLAN**. On your Mac, Shared Network gave the VM no internet; Emulated VLAN worked.
-   - **Display**: leave it as UTM sets it. v0.5 shows the desk on every display card UTM offers for ARM64 (see the table below), so there is nothing to change.
+   - **Display**: leave it as UTM sets it. v0.6 shows the desk on every display card UTM offers for ARM64 (see the table below), so there is nothing to change.
    - **Drives**: leave the ISO drive as UTM attaches it.
-7. Save and press **Play**. Pick "Agent-OS 0.5.0 (live)" in the boot menu, or wait 5 seconds.
+7. Save and press **Play**. Pick "Agent-OS 0.6.0 (live)" in the boot menu, or wait 5 seconds.
 
 Remove the old x86 VM's settings (Emulate, Q35, Force Multicore): they are not needed with the ARM64 ISO.
 
@@ -83,11 +83,11 @@ VirtualBox on Apple Silicon cannot run the x86 ISO. Use UTM with the ARM64 ISO t
 qemu-img create -f qcow2 aios.qcow2 20G
 # x86, UEFI
 qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 8G -bios /usr/share/ovmf/OVMF.fd \
-  -cdrom agent-os-0.5.0-ubuntu-amd64.iso -drive file=aios.qcow2,if=virtio \
+  -cdrom agent-os-0.6.0-ubuntu-amd64.iso -drive file=aios.qcow2,if=virtio \
   -vga virtio -nic user,model=virtio-net-pci
 # ARM64 on an ARM Linux host
 qemu-system-aarch64 -M virt -enable-kvm -cpu host -smp 4 -m 8G -bios /usr/share/AAVMF/AAVMF_CODE.fd \
-  -cdrom agent-os-0.5.0-ubuntu-arm64.iso -drive file=aios.qcow2,if=virtio \
+  -cdrom agent-os-0.6.0-ubuntu-arm64.iso -drive file=aios.qcow2,if=virtio \
   -device virtio-gpu-pci -device qemu-xhci -device usb-kbd -device usb-tablet -nic user,model=virtio-net-pci
 ```
 

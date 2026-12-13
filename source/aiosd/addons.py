@@ -1,7 +1,7 @@
 """Add-ons: the voice and screen-reading programs that are not on the install image, got later from Settings.
 
 The image leaves out whisper-cli, espeak-ng and ffmpeg (the voice add-on) and tesseract (the screen-reading add-on)
-to keep it small. A root helper installs them when the user asks in Settings, Voice. It is run as
+to keep it small. A root helper installs them when the user asks in Settings, AI vision and voice. It is run as
 
     $AIOS_ADDON_CMD status            -> one JSON object (see below)
     $AIOS_ADDON_CMD install voice|ocr -> "PROGRESS <0-100> <words>" lines, then "DONE <words>" (exit 0)
@@ -27,8 +27,12 @@ import time
 ADDON_CMD = "sudo -n /opt/aios/bin/aios-addon"
 NAMES = ("voice", "ocr")
 TITLES = {"voice": "Voice", "ocr": "Screen reading"}
-PARTS = {"voice": ["Whisper speech-to-text program", "espeak-ng (spoken answers)", "ffmpeg (voice notes from your phone)"],
+PARTS = {"voice": ["Whisper speech-to-text program", "A voice that reads answers aloud", "A sound converter for voice notes from your phone"],
          "ocr": ["Tesseract text reader (English)"]}
+# v0.6 (A-20): the helper names packages; the desk shows what they are for.
+PLAIN = {"whisper-cli": "Whisper speech-to-text program", "espeak-ng": "A voice that reads answers aloud",
+         "ffmpeg": "A sound converter for voice notes from your phone", "tesseract-ocr": "Tesseract text reader (English)",
+         "tesseract-ocr-eng": "Tesseract text reader (English)"}
 SIZE_MB = {"voice": 190, "ocr": 30}    # about; the helper's own answer wins (see aios-addon status)
 STATUS_TTL = 600                      # seconds before the cached status is read again
 JOB_LIMIT = 3600                      # an install that runs longer than this is stopped
@@ -114,7 +118,8 @@ class Addons:
         st = st if isinstance(st, dict) else {}
         ready = self._is_ready(name)
         parts = [str(p)[:80] for p in (st.get("parts") or PARTS[name])][:8]
-        missing = [str(p)[:80] for p in (st.get("missing") or ([] if ready else parts))][:8]
+        missing = [PLAIN.get(str(p), str(p))[:80] for p in (st.get("missing") or ([] if ready else parts))][:8]
+        missing = list(dict.fromkeys(missing))
         try:
             size = int(st.get("size_mb") or SIZE_MB[name])
         except (TypeError, ValueError):

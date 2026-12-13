@@ -39,6 +39,12 @@ ZI = "/usr/share/zoneinfo"
 res = []
 
 
+
+def helper_path(src, name):
+    """A program from overlay/: in the source tree, or where the ISO installs it (/opt/aios/bin)."""
+    p = os.path.join(src, "overlay", "opt", "aios", "bin", name)
+    return p if os.path.exists(p) else os.path.join(src, "bin", name)
+
 def check(name, ok, detail=""):
     res.append(bool(ok))
     print(f"{'PASS' if ok else 'FAIL'} {name}" + (f" -- {str(detail)[:300]}" if detail and not ok else ""), flush=True)
@@ -245,7 +251,7 @@ if a.base:
     check("http: and the computer reads it", g.get("zone") == "Asia/Singapore" and g.get("chosen"), g.get("zone"))
 
 # ------------------------------------------------------------------ part 3: the real root helper, in a sandbox
-helper = os.path.join(a.src, "overlay/opt/aios/bin/aios-timezone")
+helper = helper_path(a.src, "aios-timezone")
 check("the helper is executable", os.access(helper, os.X_OK))
 if os.geteuid() == 0 and shutil.which("unshare"):
     with tempfile.TemporaryDirectory() as td:

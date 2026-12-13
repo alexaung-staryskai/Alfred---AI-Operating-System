@@ -284,7 +284,7 @@
    },
    "file_rule": "read-only to the agent, its file tools never open it",
    "removable": false,
-   "why_not": "Remove voice models in Settings, Voice.",
+   "why_not": "Remove voice models in Settings, AI vision and voice.",
    "can_open": false
   },
   {

@@ -87,7 +87,7 @@ check("state has machine load", isinstance(st.get("load", {}).get("cpu"), (int, 
 check("state lists downloaded models for the title-bar drop-down", any("4B" in m["name"] for m in st.get("models", [])), str(st.get("models")))
 check("state has counts, cloud and network", set(st.get("counts", {})) == {"queued", "running", "needs_you", "done"}
       and st.get("cloud", {}).get("mode") == "local" and "wired" in st.get("net", {}))
-check("version is 0.5.0", st.get("version") == "0.5.0", st.get("version"))
+check("version is 0.6.0", st.get("version") == "0.6.0", st.get("version"))
 
 # ---- 2. queue: with one task at a time, the second waits as queued
 call("POST", "/api/settings", {"max_tasks": 1})

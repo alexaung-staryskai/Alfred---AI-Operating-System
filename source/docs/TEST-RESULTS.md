@@ -1,8 +1,84 @@
+# v0.6 test results (13 Dec 2026)
+
+ISOs: `agent-os-0.6.0-ubuntu-amd64.iso` and `agent-os-0.6.0-ubuntu-arm64.iso`,
+split into parts of at most 95 MB (see `JOIN-THE-ISO.txt`). SHA-256 sums are in the `.sha256` files.
+v0.6 is signed with a new key. Packs for v0.6 are in `packs/v0.6.0/` and only the v0.6 key checks them.
+
+## How v0.6 was tested
+
+As for v0.5: the build was reviewed by four people, then fixed, then checked again.
+
+- a **developer**, an **IT project manager**, an **accountant** and a **salesperson** found 60 issues, 15 each.
+- Every finding and what was done about it is in `FINDINGS-v0.6.md`. Three are left for Alex to decide (an admin lock, the Home ring as default, and Google sign-in as a preview).
+- Then the ISOs were booted on every common virtual display card (below).
+
+| Suite (on the build machine) | Result |
+|---|---|
+| v0.5 checks (`tests/run-v05-test.sh`) | **192 of 192** |
+| v0.5 together with the service (`run-v05-integration-test.sh`) | **122 of 122** |
+| All apps page and per-app AI permission (`run-allapps-test.sh`) | **68 of 68** |
+| Home ring, Deck search and History (`run-homemap-test.sh`) | **66 of 66** |
+| Routines (`run-routines-test.sh`) | **88 of 88** |
+| Writer and Calc saving, with Undo (`run-writer-test.sh`) | **60 of 60** |
+| Code and git: GitHub, GitLab, own server (`run-gitconn-test.sh`) | **54 of 54** |
+| Command rules and Allow from Safety (`run-cmdrules-test.sh`) | **114 of 114** |
+| Phone, authenticator codes, Telegram (`remote_test.py`) | **209 of 209** |
+| Voice and screen reading (`media_test.py`) | **166 of 166** |
+| Folder paths in Settings (`run-paths-test.sh`) | **67 of 67** |
+| Apps inventory (`run-inventory-test.sh`) | **101 of 101** |
+| Time zone (`run-timezone-test.sh`) | **55 of 55** |
+| Model comparison (`run-model-compare-test.sh`) | **30 of 30** |
+| v0.4 checks | **408 of 408** |
+| Agent checks | **50 of 50** |
+| v0.3 checks | **87 of 87** |
+| Every page drawn at 1067x800 and 800x600, both themes | No errors |
+
+The Google, GitHub and GitLab parts were tested against stand-in servers. The real services and
+real models can't be reached from the build machine.
+
+## Display cards
+
+Each ISO was booted in QEMU (the engine inside UTM) once per display card, with no change to any
+Agent-OS setting, and a screenshot was taken every minute. Every final screenshot was checked by eye.
+ARM64 runs emulated on the build machine (no Apple chip), so its desk takes 10 to 14 minutes to
+appear there; on a Mac with UTM Virtualize it starts in well under a minute.
+
+| Display card | ISO | Result | Screen size |
+|---|---|---|---|
+| virtio-vga (UTM's default for x86 Linux) | x86 | Desk shows | 1920x1080 |
+| VGA (standard) | x86 | Desk shows | 1680x1050 (16 MB card) |
+| bochs-display | x86 | Desk shows | 1680x1050 |
+| qxl-vga | x86 | Desk shows | 1920x1080 |
+| cirrus-vga | x86 | Desk shows | 1360x768 |
+| vmware-svga | x86 | Desk shows | 1280x800 |
+| VGA with BIOS instead of UEFI | x86 | Desk shows | 1680x1050 |
+| ramfb | ARM64 | Desk shows; the welcome window scrolls inside the screen | 800x600 |
+| virtio-gpu-pci | ARM64 | Desk shows | 1920x1080 |
+| virtio-gpu-gl-pci | ARM64 | Not tested: the build machine has no graphics chip for the GL part | |
+
+Pictures are in `docs/screenshots/v0.6/vm/`.
+
+### Bugs these boots found, all fixed before release
+
+1. **No desk at all, only the text console.** The login script wrote the desk's log to a folder a fresh live system didn't have yet. Fixed, with a check in the tests.
+2. **Home's skill buttons drew squashed** (zero width) on some cards, now and then. Home now lays them out with sizes it works out itself.
+3. **The welcome window ran off an 800x600 screen** (ARM64 ramfb). Its model list now scrolls and "Look around first" stays on screen.
+4. **ARM64 virtio-gpu: the desk sat in a 1280x800 corner** of a 1920x1080 screen, because the emulated VM switched size after the desk had opened. The desk now waits for the new size and fills the screen again if it changes.
+5. **Two builds signing the skills at once** made one fail. They now take turns.
+
+The display check script also stopped counting a bare wallpaper as the desk, and the self-test now
+writes the desk's log to the serial port, so a desk that starts but draws wrongly shows up there.
+
+### Not done
+
+- The self-test inside the VMs was not run to the end for v0.6; it was used only for its desk and screen logs. The same checks ran on the build machine (table above).
+- Real Macs, VirtualBox and VMware were not tried; only QEMU, which UTM uses.
+
 # v0.5 test results (13 Dec 2026)
 
 ISOs: `agent-os-0.5.0-ubuntu-amd64.iso` and `agent-os-0.5.0-ubuntu-arm64.iso`,
 split into parts of at most 95 MB (see `JOIN-THE-ISO.txt`). SHA-256 sums are in the `.sha256` files.
-Voice and screen reading are not in the ISO: they download from **Settings > Voice** (packs in `packs/v0.5.0/`, signed).
+Voice and screen reading are not in the ISO: they download from **Settings > AI vision and voice** (packs in `packs/v0.5.0/`, signed).
 
 ## How v0.5 was tested
 
@@ -22,6 +98,8 @@ As for v0.4: the build was reviewed by four people, then fixed, then checked aga
 | Apps inventory (`run-inventory-test.sh`) | **101 of 101** |
 | Time zone (`run-timezone-test.sh`) | **55 of 55** |
 | Model comparison (`run-model-compare-test.sh`) | **30 of 30** |
+| Routines (`run-routines-test.sh`) | **72 of 72** |
+| Command rules and Allow from Safety (`run-cmdrules-test.sh`) | **99 of 99** |
 | v0.4 checks | **408 of 408** |
 | Agent checks | **50 of 50** |
 | v0.3 checks | **87 of 87** |

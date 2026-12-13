@@ -1,0 +1,8 @@
+{
+ "task": "inv",
+ "lines": [
+  "Lim Supplies sends invoices as scanned PDFs",
+  "Check each total against the purchase order",
+  "Invoices are kept in Documents \u203a Invoices"
+ ]
+}

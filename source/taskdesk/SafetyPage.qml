@@ -59,6 +59,63 @@ Item {
     Timer { interval: 4000; running: sf.visible; repeat: true; triggeredOnStart: true; onTriggered: sf.load() }
 
     function escH(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
+    // A blocked command: Allow once, Always allow <word>, or Keep blocked (POST /api/safety/blocked/<id>/allow {how})
+    property string busyId: ""
+    function allowBlocked(b, how, scope) {
+        sf.busyId = b.id
+        app.api("POST", "/api/safety/blocked/" + b.id + "/allow", scope ? { how: how, scope: scope } : { how: how }, function(o, code) {
+            sf.busyId = ""
+            if (code === 200 && o) app.say(o.words || "Done.")
+            else app.say((o && o.error) || "That didn't work.")
+            sf.load()
+        })
+    }
+    // v0.6 Always allow: a check first, with how much to allow. The default is only this exact command (Alex, 13 Dec).
+    property var alwaysRow: ({})
+    property string alwaysScope: "exact"
+    Popup {
+        id: alwaysAsk
+        parent: T.Overlay.overlay
+        modal: true; focus: true
+        width: Math.min(560, (parent ? parent.width : 600) - 40)
+        x: parent ? (parent.width - width) / 2 : 0; y: parent ? (parent.height - height) / 4 : 0
+        background: Rectangle { color: app.th.card; radius: app.th.radius; border.width: 1; border.color: app.th.line }
+        contentItem: ColumnLayout {
+            spacing: 10
+            Text { text: "Always allow this for the AI?"; font.family: app.th.font; font.pixelSize: app.fs(16); font.weight: Font.Bold; color: app.th.text }
+            Rectangle { Layout.fillWidth: true; implicitHeight: acmd.implicitHeight + 14; radius: app.th.radius; color: app.th.codeBg
+                Text { id: acmd; x: 8; y: 7; width: parent.width - 16; wrapMode: Text.WrapAnywhere; text: sf.alwaysRow.cmd || ""
+                       font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.text } }
+            Repeater {
+                model: [["exact", "Only this exact command", "The same words, nothing more. Recommended."],
+                        ["word", "Any " + (sf.alwaysRow.word || "") + " command", "Every " + (sf.alwaysRow.word || "") + " command the AI asks to run, whatever follows it."]]
+                delegate: Rectangle {
+                    visible: modelData[0] === "exact" || !!sf.alwaysRow.word
+                    Layout.fillWidth: true; implicitHeight: srow.implicitHeight + 14; radius: app.th.radius
+                    color: sf.alwaysScope === modelData[0] ? app.th.soft : "transparent"
+                    border.width: 1; border.color: sf.alwaysScope === modelData[0] ? app.th.accent : app.th.line
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sf.alwaysScope = modelData[0] }
+                    RowLayout { id: srow; x: 10; width: parent.width - 20; anchors.verticalCenter: parent.verticalCenter; spacing: 10
+                        Rectangle { implicitWidth: 16; implicitHeight: 16; radius: 8; border.width: 2; border.color: app.th.accent; color: "transparent"
+                                    Rectangle { anchors.centerIn: parent; width: 8; height: 8; radius: 4; color: app.th.accent; visible: sf.alwaysScope === modelData[0] } }
+                        ColumnLayout { Layout.fillWidth: true; spacing: 1
+                            Text { text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
+                            Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData[2]; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted } } }
+                }
+            }
+            Text { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.StyledText
+                   text: "<b>What changes:</b> Terminal commands › " + sf.escH(sf.alwaysRow.group_name || "Everything else") + " › "
+                         + sf.escH(sf.alwaysScope === "exact" ? (sf.alwaysRow.cmd || "") : (sf.alwaysRow.word || "")) + ": Blocked → Allowed"
+                   font.family: app.th.font; font.pixelSize: app.fs(12.5); color: app.th.text }
+            Text { Layout.fillWidth: true; wrapMode: Text.Wrap
+                   text: "Still only in the AI terminal, as the aios account, without sudo. You can change it back on the Terminal commands page at any time."
+                   font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+            RowLayout { Layout.fillWidth: true; spacing: 8
+                Item { Layout.fillWidth: true }
+                Btn { text: "Cancel"; onClicked: alwaysAsk.close() }
+                Btn { kind: "primary"; text: "Always allow"; onClicked: { alwaysAsk.close(); sf.allowBlocked(sf.alwaysRow, "always", sf.alwaysScope) } } }
+        }
+    }
     // Undo asks first, naming what it puts back (as the Action log does).
     property var undoRow: ({})
     Popup {
@@ -274,6 +331,14 @@ Item {
                         ColumnLayout {
                             width: parent.width; spacing: 0
                             Text { text: "Blocked attempts"; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.text; Layout.bottomMargin: 4 }
+                            Text {
+                                Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.StyledText
+                                linkColor: app.th.dark ? app.th.primary : app.th.accent
+                                text: "Which commands need your OK: <a href='x'>Terminal commands</a>"
+                                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
+                                onLinkActivated: app.openSettings("commands")
+                                MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; cursorShape: parent.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor }
+                            }
                             Text { visible: !(sf.d.blocked || []).length; Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.WordWrap
                                    text: "Nothing was blocked today."; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                             Repeater {
@@ -287,6 +352,9 @@ Item {
                                         Text { Layout.alignment: Qt.AlignTop; text: sf.tm(modelData.time); font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.muted }
                                     }
                                     Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData.text || ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+                                    Text { visible: !!modelData.locked; Layout.fillWidth: true; wrapMode: Text.Wrap
+                                           text: "It uses admin rights, which are always blocked for the AI. Run it yourself in a terminal if you need it."
+                                           font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                                     Text {
                                         Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.StyledText
                                         linkColor: app.th.dark ? app.th.primary : app.th.accent
@@ -301,6 +369,33 @@ Item {
                                         Layout.fillWidth: true; Layout.topMargin: 4; implicitHeight: hidden.implicitHeight + 16; radius: app.th.radius; color: app.th.codeBg
                                         Text { id: hidden; x: 8; y: 8; width: parent.width - 16; wrapMode: Text.WrapAnywhere; text: modelData.show_text || ""
                                                font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.text }
+                                    }
+                                    // a blocked command: let it run (once, or always for its word), or keep it blocked
+                                    ColumnLayout {
+                                        visible: !!modelData.offer
+                                        Layout.fillWidth: true; Layout.topMargin: 6; spacing: 6
+                                        Flow {
+                                            Layout.fillWidth: true; spacing: 6
+                                            Btn { small: true; kind: "primary"; text: "Allow once"; enabled2: sf.busyId === ""; onClicked: sf.allowBlocked(modelData, "once") }
+                                            Btn { visible: !modelData.exact_allowed && modelData.word_state !== "allow"; small: true; text: "Always allow"
+                                                  enabled2: sf.busyId === ""; onClicked: { sf.alwaysRow = modelData; sf.alwaysScope = "exact"; alwaysAsk.open() } }
+                                            Btn { small: true; kind: "ghost"; text: "Keep blocked"; enabled2: sf.busyId === ""; onClicked: sf.allowBlocked(modelData, "keep") }
+                                        }
+                                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap
+                                               text: "Allow once: ask again within " + (modelData.once_minutes || 30) + " minutes and it runs once, still in the sandbox."
+                                                     + (modelData.kind === "sandbox" ? " The sandbox still keeps folders and network to what the card allows, so a command that needs them still asks."
+                                                                                       : " Always allow changes your command rules.")
+                                               font.family: app.th.font; font.pixelSize: app.fs(11.5); color: app.th.muted }
+                                    }
+                                    Text {
+                                        visible: !!modelData.handled_label
+                                        Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.Wrap
+                                        text: (modelData.handled_label || "") + (modelData.handled_time ? " · " + modelData.handled_time : "")
+                                              + (modelData.handled === "always" ? "  ·  See it in Terminal commands" : "")
+                                        MouseArea { anchors.fill: parent; enabled: modelData.handled === "always"; cursorShape: Qt.PointingHandCursor
+                                                    onClicked: app.openSettings("commands") }
+                                        font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold
+                                        color: modelData.handled === "keep" ? app.th.muted : app.th.good
                                     }
                                     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.topMargin: 8; color: app.th.line; visible: index < (sf.d.blocked || []).length - 1 }
                                 }

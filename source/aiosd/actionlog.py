@@ -24,8 +24,9 @@ import time
 import uuid
 
 GROUPS = {"changes": ("file.write", "file.move", "file.trash", "file.mkdir", "git.commit", "git.failed", "memory.forget",
-                      "skill.save", "undo", "memory.remember", "calendar.add", "calendar.move", "calendar.delete"),
-          "commands": ("command.run", "command.check", "git.push"),
+                      "skill.save", "undo", "memory.remember", "calendar.add", "calendar.move", "calendar.delete",
+                      "routine.create", "routine.change", "routine.pause", "routine.resume", "routine.delete"),
+          "commands": ("command.run", "command.check", "command.blocked", "git.push"),
           # v0.5: things that act outside a file: mail sent, invites answered, system settings, the clipboard, the screen
           "system": ("mail.send", "mail.undo", "calendar.respond", "system.volume", "system.brightness", "system.wifi",
                      "system.display", "system.app", "system.clipboard", "system.screenshot", "safety.stop",
@@ -37,7 +38,7 @@ GROUPS = {"changes": ("file.write", "file.move", "file.trash", "file.mkdir", "gi
                      "mcp.change", "api.add", "api.remove", "api.change", "log.prune", "task.dismiss", "task.stop",
                      "task.done", "task.reopen"),
           "blocked": ("guard.block", "guard.note", "tool.fixed", "tool.stopped", "guard.ask", "access.denied",
-                      "command.denied", "safety.refused")}
+                      "command.denied", "command.blocked", "safety.refused")}
 # Rows that record what you did yourself (not the AI): left out of "Actions today".
 USER_KINDS = ("safety.stop", "safety.resume", "settings.change", "task.stop", "task.done", "task.reopen", "task.dismiss",
               "access.grant", "access.revoke", "access.restore", "history.clear", "log.prune", "contact.add", "contact.delete")
@@ -329,7 +330,8 @@ class ActionLog:
                   "guard": "Guard", "tool": "Checker", "task": "Task", "access": "Access", "skill": "Skill",
                   "cloud": "Cloud", "app": "App", "disk": "Disk", "gpu": "GPU driver", "network": "Network",
                   "display": "Display", "weather": "Weather", "log": "Action log", "undo": "Undo", "settings": "Settings",
-                  "mail": "Mail", "system": "System", "safety": "Safety", "contact": "Contacts", "history": "History"}
+                  "mail": "Mail", "system": "System", "safety": "Safety", "contact": "Contacts", "history": "History",
+                  "routine": "Routine"}
 
     @classmethod
     def kind_words(cls, kind):
@@ -405,6 +407,8 @@ class ActionLog:
                 "fixed": sum(1 for r in rows if r["kind"] == "tool.fixed"),
                 "undoable": sum(1 for r in self.list("changes", limit=500) if r["can_undo"])}
 
+    remote_undo = {}   # op -> function(undo) for changes kept outside this computer (set by aiosd)
+
     @staticmethod
     def _changed(u):
         """True when the file is no longer what the AI wrote (you or another program changed it since)."""
@@ -423,6 +427,8 @@ class ActionLog:
             return os.path.exists(u["trashed"]) and not os.path.exists(u["path"])
         if op == "rmdir":
             return os.path.isdir(u["path"]) and not os.listdir(u["path"])
+        if op == "sheet_restore":    # checked for real (with Google) when you press Undo
+            return bool(cls.remote_undo.get("sheet_restore"))
         if op == "git_uncommit":
             r = subprocess.run(["git", "-C", u["path"], "rev-parse", "HEAD"], capture_output=True, text=True, timeout=20)
             if not (r.returncode == 0 and r.stdout.strip() == u["head"]):
@@ -478,6 +484,9 @@ class ActionLog:
         elif op == "rmdir":
             os.rmdir(u["path"])
             what = f"Removed the empty folder {os.path.basename(u['path'])}"
+        elif op == "sheet_restore":
+            # Puts back what the cells held before, unless someone changed them since (then nothing is changed).
+            what = self.remote_undo["sheet_restore"](u)
         elif op == "git_uncommit":
             # The commit is taken back; its changes stay in the files, so nothing you wrote is lost.
             r2 = subprocess.run(["git", "-C", u["path"], "reset", "--soft", "HEAD~1"], capture_output=True, text=True, timeout=30)

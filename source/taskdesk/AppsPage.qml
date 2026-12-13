@@ -37,7 +37,7 @@ Item {
     }
     readonly property bool isG: tab === "get"
     readonly property int getCount: ap.cat ? (ap.cat.not_installed || 0) : 0
-    onVisibleChanged: if (visible) load()
+    onVisibleChanged: if (visible) { load(); if (app.appsPick !== "") { sel = "a-" + app.appsPick; app.appsPick = "" } }
     Component.onCompleted: if (visible) load()
     function setTab(t) { tab = t; app.appsTab = t; sel = ""; src = "all"; q = "" }
 

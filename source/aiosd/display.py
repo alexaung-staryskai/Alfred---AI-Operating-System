@@ -68,7 +68,10 @@ def parse(text):
 def run(args, timeout=10):
     if not shutil.which("wlr-randr"):
         raise RuntimeError("wlr-randr is not installed")
-    r = subprocess.run(["wlr-randr"] + args, capture_output=True, text=True, timeout=timeout)
+    try:
+        r = subprocess.run(["wlr-randr"] + args, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("the screen took too long to answer") from None
     if r.returncode != 0:
         raise RuntimeError((r.stderr or r.stdout or "wlr-randr failed").strip().splitlines()[-1][:200])
     return r.stdout
@@ -179,6 +182,21 @@ def apply(name, mode=None, scale=None):
     return next((x for x in outputs() if x["name"] == name), o)
 
 
+def wait_for(name, mode, seconds=45):
+    """On a slow (emulated) VM the new mode can take a while to show. Wait for it, so the desk
+    that starts next opens at the final size."""
+    end = time.time() + seconds
+    while time.time() < end:
+        try:
+            o = next((x for x in outputs() if x["name"] == name), None)
+            if o and o["current"] == mode:
+                return True
+        except RuntimeError:
+            pass
+        time.sleep(1)
+    return False
+
+
 def auto():
     saved = load()
     done = []
@@ -193,6 +211,8 @@ def auto():
         scale = want.get("scale")
         try:
             apply(o["name"], None if mode == o["current"] else mode, scale if scale not in (None, o["scale"]) else None)
+            if mode and mode != o["current"]:
+                wait_for(o["name"], mode)
             done.append(f"{o['name']} {mode} scale {scale or o['scale']:g}")
         except (RuntimeError, ValueError) as e:
             done.append(f"{o['name']} unchanged ({e})")

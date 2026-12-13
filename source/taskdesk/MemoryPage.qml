@@ -976,7 +976,7 @@ Item {
                             Small { Layout.fillWidth: true; textFormat: Text.StyledText
                                     text: "<b><font color=\"" + app.th.text + "\">" + modelData[0] + "</font></b> " + modelData[1] }
                         }
-                        Small { Layout.fillWidth: true; text: "After a task the AI may add a note and says so in the task. Nothing leaves this computer." }
+                        Small { Layout.fillWidth: true; text: "After a one-time task, Home asks \"Remember this?\" before anything is kept (unless you chose Always there). When the AI saves a note with the remember tool, the task says so. Nothing leaves this computer." }
                     }
                 }
                 Card {      // nightly tidy-up (facts view)

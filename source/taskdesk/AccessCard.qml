@@ -13,7 +13,7 @@ Rectangle {
     property bool showTask: false
     readonly property bool isForm: req.kind === "card"
     // v0.5: a request with a card object (mail, invite, system) is drawn as the rich card
-    readonly property bool rich: !!req.card && ["mail", "invite", "system"].indexOf(req.card.type) >= 0
+    readonly property bool rich: !!req.card && ["mail", "invite", "system", "routine"].indexOf(req.card.type) >= 0
     readonly property var opts: req.options || ["task", "once", "deny"]
     color: rich ? app.th.card : app.th.amberSoft
     radius: app.th.cardRadius

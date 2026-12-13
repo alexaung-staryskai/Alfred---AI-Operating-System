@@ -3,6 +3,8 @@
 # MANIFEST.sig is its ed25519 signature, keys/trusted/agent-os.pem the public key shipped in the ISO.
 # The private key stays on the build machine (AIOS_SIGN_KEY, default ~/aios/keys/agent-os.key) and never goes in the ISO.
 set -eu
+# Two builds (amd64 and arm64) can run at once and both write MANIFEST: take turns.
+exec 9>/tmp/aios-sign-skills.lock; flock 9
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
 KEY="${AIOS_SIGN_KEY:-/home/user/aios/keys/agent-os.key}"
 [ -f "$KEY" ] || { mkdir -p "$(dirname "$KEY")"; openssl genpkey -algorithm ed25519 -out "$KEY"; chmod 600 "$KEY"; }

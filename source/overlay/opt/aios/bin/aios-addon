@@ -28,7 +28,7 @@ status() {
   local vi=false oi=false
   [ -z "${vm// }" ] && vi=true
   [ -z "${om// }" ] && oi=true
-  printf '{"voice":{"installed":%s,"size_mb":190,"parts":["Whisper speech-to-text program","espeak-ng (spoken answers)","ffmpeg (voice notes from your phone)"],"missing":%s},' "$vi" "$(json_list $vm)"
+  printf '{"voice":{"installed":%s,"size_mb":190,"parts":["Whisper speech-to-text program","A voice that reads answers aloud","A sound converter for voice notes from your phone"],"missing":%s},' "$vi" "$(json_list $vm)"
   printf '"ocr":{"installed":%s,"size_mb":30,"parts":["Tesseract text reader (English)"],"missing":%s}}\n' "$oi" "$(json_list $om)"
 }
 
@@ -75,7 +75,7 @@ case "${1:-}" in
   install)
     [ "$(id -u)" = 0 ] || fail "Installing add-ons needs administrator rights."
     case "${2:-}" in
-      voice) install_whisper; apt_get 62 98 $VOICE_PKGS; echo "DONE Voice is ready. Pick a speech model in Settings, Voice." ;;
+      voice) install_whisper; apt_get 62 98 $VOICE_PKGS; echo "DONE Voice is ready. Pick a speech model in Settings, AI vision and voice." ;;
       ocr) apt_get 5 98 $OCR_PKGS; echo "DONE Screen reading is ready." ;;
       *) fail "Unknown add-on. Use voice or ocr." ;;
     esac ;;

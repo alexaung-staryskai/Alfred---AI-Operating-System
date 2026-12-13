@@ -1,7 +1,7 @@
 """Voice for Agent-OS: push-to-talk speech to text and meeting notes, all on this computer.
 
   * Speech models are Whisper (MIT) ggml files for whisper.cpp's `whisper-cli`. They are never shipped: the user
-    gets one from Settings > Voice, and it is kept in the model library under <models>/voice/.
+    gets one from Settings > AI vision and voice, and it is kept in the model library under <models>/voice/.
   * Push-to-talk records the microphone (pw-record, else arecord) to a 16 kHz mono WAV in a private folder in RAM,
     at most 2 minutes, turns it into text with whisper-cli and deletes the audio straight away.
   * Meeting notes record in short chunks; each chunk is turned into text in the background and deleted. Every few
@@ -64,6 +64,10 @@ NON_SPEECH = re.compile(r"\[[^\]\n]{0,40}\]|\((?:\s*(?:music|silence|blank[_ ]au
                         r"sigh\w*|cough\w*|static|wind|beep\w*|background \w+|speaking \w+ language)\s*)\)|\*[^*\n]{0,30}\*", re.I)
 STAMP = re.compile(r"^\s*\[\d\d:\d\d(?::\d\d)?[.,]\d{3}\s*-->\s*\d\d:\d\d(?::\d\d)?[.,]\d{3}\]\s*")
 
+
+
+# How long a new recorder gets to give up when it can't open a microphone.
+MIC_CHECK_S = 0.5
 
 class VoiceError(Exception):
     """A plain sentence the desk can show as it is."""
@@ -245,7 +249,7 @@ class Recorder:
                                          stdout=subprocess.DEVNULL, stderr=err, start_new_session=True)
         self.started = time.time()
         # A recorder that can't open a microphone gives up at once.
-        t_end = time.time() + 0.5
+        t_end = time.time() + MIC_CHECK_S
         while time.time() < t_end:
             if self.proc.poll() is not None:
                 break
@@ -507,7 +511,7 @@ class Voice:
                 self.settings["model"] = m["file"]
                 self._save_settings()
                 return m
-        raise VoiceError("That voice model isn't on this computer. Get it first in Settings > Voice.")
+        raise VoiceError("That voice model isn't on this computer. Get it first in Settings > AI vision and voice.")
 
     def download(self, cid):
         """Start getting a catalogue model; progress shows in models()/state() under downloads."""
@@ -559,7 +563,7 @@ class Voice:
 
     def _need_ready(self):
         if not self.current_model():
-            raise VoiceError("There's no voice model yet. Get one in Settings > Voice; it stays on this computer.")
+            raise VoiceError("There's no voice model yet. Get one in Settings > AI vision and voice; it stays on this computer.")
         if not self._whisper_ok():
             raise VoiceError("Speech to text isn't installed on this computer (whisper-cli is missing).")
         rec = find_recorder(self.recorder)
@@ -572,7 +576,7 @@ class Voice:
         """Text from a 16 kHz mono WAV. The audio file itself is left for the caller to delete."""
         model = self.current_model()
         if not model:
-            raise VoiceError("There's no voice model yet. Get one in Settings > Voice; it stays on this computer.")
+            raise VoiceError("There's no voice model yet. Get one in Settings > AI vision and voice; it stays on this computer.")
         binary = self._whisper_ok()
         if not binary:
             raise VoiceError("Speech to text isn't installed on this computer (whisper-cli is missing).")
@@ -595,7 +599,7 @@ class Voice:
                     continue        # an older whisper-cli: try again with the basic flags only
                 break
             if re.search(r"failed to (load|initialize|open).*model|invalid model|bad magic|failed to read the model", err, re.I):
-                raise VoiceError("The voice model file couldn't be read. Remove it and get it again in Settings > Voice.")
+                raise VoiceError("The voice model file couldn't be read. Remove it and get it again in Settings > AI vision and voice.")
             if re.search(r"failed to (read|open).*(wav|audio|input)|failed to read audio", err, re.I):
                 raise VoiceError("The recording couldn't be read, so nothing was turned into text.")
             if rc < 0 or rc in (-9, 137, 143):

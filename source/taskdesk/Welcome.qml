@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 
 // First run: no model yet. Also the time zone: the live system starts on UTC, so the first screen says which zone the
@@ -25,9 +26,20 @@ Panel {
                                                                 : w.tz.guess)
     readonly property bool tzIsUtc: !!w.tzShown && w.tzShown.label === "UTC"
     Timer { interval: 1000; running: w.visible; repeat: true; triggeredOnStart: true; onTriggered: w.load() }
-    pad: 26
+    pad: app.height < 700 ? 18 : 26
+    // On a short screen (800x600) the list scrolls inside the window, so the window never runs off the screen.
+    Column {
+    width: parent.width; spacing: app.height < 700 ? 8 : 12
+    Flickable {
+        id: wf
+        width: parent.width
+        height: Math.min(wcol.implicitHeight, Math.max(200, app.height - 40 - w.pad * 2 - (lookBtn.visible ? lookBtn.height + parent.spacing : 0)))
+        contentHeight: wcol.implicitHeight
+        clip: true; boundsBehavior: Flickable.StopAtBounds
+        ScrollIndicator.vertical: ScrollIndicator { active: wf.contentHeight > wf.height }
     ColumnLayout {
-        width: parent.width; spacing: 14
+        id: wcol
+        width: wf.width - (wf.contentHeight > wf.height ? 8 : 0); spacing: app.height < 700 ? 10 : 14
         Text { text: "Welcome to Agent-OS"; font.family: app.th.font; font.pixelSize: app.fs(26); font.weight: Font.Bold; color: app.th.text }
         // ---- step "tz": pick the time zone
         Text { visible: w.step === "tz"; Layout.fillWidth: true; wrapMode: Text.WordWrap
@@ -89,6 +101,8 @@ Panel {
         Text { visible: w.step === ""; Layout.fillWidth: true; wrapMode: Text.WordWrap
                text: "No internet? Copy .gguf files to a USB drive named AIOS-MODELS and plug it in." + (app.st.live ? " To keep models after a restart, install to a disk or set up a data disk in Settings." : "")
                font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
-        Btn { visible: w.step === ""; text: "Look around first"; kind: "ghost"; onClicked: app.welcomeDismissed = true }
+    }
+    }
+    Btn { id: lookBtn; visible: w.step === ""; text: "Look around first"; kind: "ghost"; onClicked: app.welcomeDismissed = true }
     }
 }
