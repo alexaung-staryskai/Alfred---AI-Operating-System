@@ -1,0 +1,21 @@
+#!/bin/bash
+# Erase an EMPTY disk and make it the data disk (label AIOS-DATA). Run through sudo
+# by aiosd only after you allow it on the amber card. Refuses disks that hold anything.
+set -euo pipefail
+dev="${1:-}"
+[[ "$dev" =~ ^/dev/(sd[a-z]+|vd[a-z]+|xvd[a-z]+|nvme[0-9]+n[0-9]+)$ ]] || { echo "Not a whole disk: $dev"; exit 2; }
+[ -b "$dev" ] || { echo "No such disk: $dev"; exit 2; }
+if [ "$(lsblk -no NAME "$dev" | wc -l)" -gt 1 ]; then echo "The disk has partitions, so it was left alone."; exit 3; fi
+if [ -n "$(lsblk -dno FSTYPE "$dev" | tr -d '[:space:]')" ] || [ -n "$(blkid -p -o value -s TYPE "$dev" 2>/dev/null)" ]; then
+  echo "The disk holds a file system, so it was left alone."; exit 3; fi
+grep -q "^$dev" /proc/mounts && { echo "The disk is in use."; exit 3; }
+parted -s "$dev" mklabel gpt mkpart aios-data ext4 1MiB 100%
+udevadm settle
+part="$(lsblk -lnpo NAME "$dev" | sed -n 2p)"
+mkfs.ext4 -q -F -L AIOS-DATA "$part"
+udevadm settle
+mountpoint -q /var/lib/aios-data || mount -o noatime "$part" /var/lib/aios-data
+mkdir -p /var/lib/aios-data/models
+mv /var/lib/aios/models/*.gguf /var/lib/aios-data/models/ 2>/dev/null || true
+chown -R aios:aios /var/lib/aios-data
+echo "The data disk is ready: $(df -h --output=avail /var/lib/aios-data | tail -1 | tr -d ' ') free. Models are kept there now; memory notes move there after a restart."

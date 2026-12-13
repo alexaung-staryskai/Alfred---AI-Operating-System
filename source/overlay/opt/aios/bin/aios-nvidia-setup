@@ -1,0 +1,51 @@
+#!/bin/bash
+# Install the NVIDIA driver and CUDA from Ubuntu's own servers. Run through sudo by aiosd
+# only after you press OK on the card in Settings > Graphics card.
+#
+#   aios-nvidia-setup driver   # recommended driver + CUDA runtime (what the AI needs)
+#   aios-nvidia-setup sdk      # adds the CUDA toolkit (compiler and headers, for developers)
+#
+# Licensed under the Apache License, Version 2.0.
+set -euo pipefail
+what="${1:-driver}"
+say() { printf '%s\n' "$*"; }
+die() { say "Stopped: $*"; exit 2; }
+[ "$(id -u)" = 0 ] || die "needs root"
+[ -e /etc/aios-installed ] || die "install Agent-OS to a disk first; on the live USB the driver is gone after a restart"
+grep -qx 0x10de /sys/bus/pci/devices/*/vendor 2>/dev/null || die "no NVIDIA graphics card was found"
+
+# NVIDIA's driver is in Ubuntu's "restricted" section and CUDA in "multiverse".
+# The OS ships with only main and universe, so turn those two on for this.
+if ! grep -rqs 'restricted' /etc/apt/sources.list /etc/apt/sources.list.d/; then
+  mirror="$(awk '/^deb /{print $2; exit}' /etc/apt/sources.list)"; suite="$(awk '/^deb /{print $3; exit}' /etc/apt/sources.list)"
+  printf 'deb %s %s restricted multiverse\ndeb %s %s-updates restricted multiverse\ndeb %s %s-security restricted multiverse\n' \
+    "$mirror" "$suite" "$mirror" "$suite" "$mirror" "$suite" > /etc/apt/sources.list.d/aios-nvidia.list
+fi
+
+export DEBIAN_FRONTEND=noninteractive
+apt_q() { apt-get -o Dpkg::Use-Pty=0 -o APT::Install-Recommends=false "$@" 2>&1 | grep -E '^(Get|Setting up|E:)' | tail -20; return "${PIPESTATUS[0]}"; }
+
+case "$what" in
+  driver)
+    say "Step 1 of 3: checking which driver fits this card"
+    apt_q update
+    command -v ubuntu-drivers >/dev/null || apt_q install -y ubuntu-drivers-common
+    pick="$(ubuntu-drivers list --gpgpu 2>/dev/null | grep -E '^nvidia-driver-[0-9]+(-server)?(-open)?' | grep -v server | sort -V | tail -1 | cut -d, -f1 || true)"
+    [ -n "$pick" ] || pick="$(ubuntu-drivers devices 2>/dev/null | awk '/recommended/{print $3}' | head -1)"
+    [ -n "$pick" ] || die "Ubuntu has no driver for this card"
+    ver="$(echo "$pick" | grep -oE '[0-9]+' | head -1)"
+    say "Step 2 of 3: installing $pick (driver $ver) and its CUDA runtime"
+    apt_q install -y "$pick" "libnvidia-compute-$ver" nvidia-utils-"$ver" || die "the driver did not install"
+    say "Step 3 of 3: CUDA runtime library"
+    apt_q install -y libcudart12 2>/dev/null || apt_q install -y nvidia-cuda-toolkit-gcc 2>/dev/null || say "CUDA runtime library not found in Ubuntu's lists; the AI will use the card through Vulkan instead."
+    say "Done. Restart the computer to load the driver. After that, the AI uses the card by itself (Settings > Graphics card shows it)."
+    ;;
+  sdk)
+    command -v nvidia-smi >/dev/null || die "install the driver first"
+    say "Step 1 of 1: installing the CUDA toolkit (about 3 GB)"
+    apt_q update
+    apt_q install -y nvidia-cuda-toolkit || die "the CUDA toolkit did not install"
+    say "Done. nvcc $(nvcc --version 2>/dev/null | grep -oE 'release [0-9.]+' || true) is ready."
+    ;;
+  *) die "use driver or sdk" ;;
+esac

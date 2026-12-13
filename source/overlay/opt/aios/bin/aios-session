@@ -1,0 +1,22 @@
+#!/bin/sh
+# Started by labwc: the AI service, then Agent-OS (restarted if it closes).
+mkdir -p "$HOME/.local/state"
+LOG="$HOME/.local/state"
+# Where the AI service keeps its key for this boot; Agent-OS reads it from the same place.
+if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -d "$XDG_RUNTIME_DIR" ] && [ -w "$XDG_RUNTIME_DIR" ]; then
+  export AIOS_TOKEN_FILE="$XDG_RUNTIME_DIR/aios-token"
+else
+  export AIOS_TOKEN_FILE="$HOME/.local/state/aios-token"
+fi
+if ! pgrep -u "$(id -u)" -f aiosd.py >/dev/null; then
+  ( while true; do /opt/aios/bin/aiosd >>"$LOG/aiosd.log" 2>&1; sleep 2; done ) &
+fi
+if grep -qw aios.selftest /proc/cmdline; then
+  /opt/aios/bin/aios-selftest >>"$LOG/selftest.log" 2>&1 &
+fi
+# Screen: the saved resolution and scale, or the largest mode up to 1920x1080.
+python3 /opt/aios/aiosd/display.py auto >>"$LOG/display.log" 2>&1
+while true; do
+  /opt/aios/bin/taskdesk >>"$LOG/taskdesk.log" 2>&1
+  sleep 1
+done

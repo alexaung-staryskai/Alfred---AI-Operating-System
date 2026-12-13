@@ -1,0 +1,57 @@
+#!/bin/sh
+# Boot with aios.selftest=1: runs the API checks and writes results to the serial port.
+OUT=/dev/ttyS0
+[ "$(uname -m)" = aarch64 ] && OUT=/dev/ttyAMA0
+say() { echo "AIOS-SELFTEST $*" | tee -a "$OUT"; }
+say "start $(date -u +%H:%M:%S) kernel=$(uname -r) mem=$(free -m | awk '/Mem:/{print $2}')MB"
+for i in $(seq 1 120); do curl -s -m 2 http://127.0.0.1:7700/api/health >/dev/null 2>&1 && break
+  python3 -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:7700/api/health',timeout=2)" 2>/dev/null && break; sleep 2; done
+# Every call but the health check carries the service's key for this boot.
+for j in $(seq 1 30); do AIOS_TOKEN=$(cat "${AIOS_TOKEN_FILE:-/nonexistent}" 2>/dev/null || cat "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/aios-token" 2>/dev/null || cat ~/.local/share/aios/api-token 2>/dev/null || cat /var/lib/aios-data/api-token 2>/dev/null); [ -n "$AIOS_TOKEN" ] && break; sleep 1; done
+export AIOS_TOKEN
+say "service up after ${i} tries; labwc=$(pgrep -c labwc) taskdesk=$(pgrep -fc taskdesk/main.qml)"
+# Quick checks first: network, name lookup, tools.
+say "net $(nmcli -t -f DEVICE,TYPE,STATE device 2>&1 | tr '\n' ' ')"
+say "dns $(grep -c '^nameserver' /etc/resolv.conf) nameserver(s) in resolv.conf; $(getent hosts archive.ubuntu.com >/dev/null && echo 'name lookup ok' || echo 'name lookup failed')"
+say "owners /=$(stat -c %u /) /etc=$(stat -c %u /etc) /usr=$(stat -c %u /usr) sudoers.d=$(stat -c %u /etc/sudoers.d) (0 is root); sudo for helpers $(sudo -n -l >/dev/null 2>&1 && echo ok || echo failed)"
+say "tools wlrctl=$(command -v wlrctl >/dev/null && echo yes || echo no) swaylock=$(command -v swaylock >/dev/null && echo yes || echo no) arch=$(uname -m)"
+# The test model has random weights and writes until the token limit, which is
+# slow under emulation, so answers are capped at 64 tokens during the test.
+setmax() { python3 -c "import json,urllib.request as u;u.urlopen(u.Request('http://127.0.0.1:7700/api/settings',data=json.dumps({'max_tokens':$1}).encode(),method='POST',headers={'Content-Type':'application/json','X-AIOS-Token':__import__('os').environ['AIOS_TOKEN']})).read()" 2>&1 | tail -n 1; }
+setmax 64
+python3 /opt/aios/tests/api_test.py --hold-approval "${AIOS_HOLD:-75}" --model-timeout 900 2>&1 | while IFS= read -r l; do say "$l"; done
+# v0.2 features (sandbox, calendar, input cards, charts, memory tiers, connectors...)
+# against a throw-away copy of the service and a scripted stand-in model.
+AIOS_TEST_TIMEOUT_SCALE=4 /opt/aios/tests/run-agent-test.sh 2>&1 | while IFS= read -r l; do say "agent $l"; done
+# v0.3: task slots, pause, load per task, cloud mode against a stand-in, power checks.
+/opt/aios/tests/run-v03-test.sh 2>&1 | while IFS= read -r l; do say "v03 $l"; done
+# v0.4: conversations, schedules and triggers, task links, tool-call repair, outside-text guard,
+# action log and undo, long files, documents, file tools, git, APIs, MCP servers, memory notes, skills wizard.
+AIOS_TEST_TIMEOUT_SCALE=4 /opt/aios/tests/run-v04-test.sh 2>&1 | while IFS= read -r l; do say "v04 $l"; done
+# v0.3.1: the file manager opens from the desk button, and the way Super+E and the
+# right-click menu start it (labwc's own settings), and with Wayland alone.
+W="env WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/$(id -u)"
+fmwin() { $W wlrctl toplevel list 2>/dev/null | grep -ci pcmanfm; }
+fmrun() { sleep 12; n=$(fmwin); a=$(pgrep -xc pcmanfm-qt); pkill -x pcmanfm-qt; sleep 2; echo "process=$a window=$n"; }
+say "apps QT_QPA_PLATFORM=$QT_QPA_PLATFORM qtwayland5=$(dpkg -s qtwayland5 >/dev/null 2>&1 && echo yes || echo no)"
+r=$(python3 -c "import json,urllib.request as u,urllib.error as e
+try: print(u.urlopen(u.Request('http://127.0.0.1:7700/api/launch',data=b'{\"app\":\"files\"}',method='POST',headers={'Content-Type':'application/json','X-AIOS-Token':__import__('os').environ['AIOS_TOKEN']}),timeout=30).read().decode())
+except e.HTTPError as x: print(x.code, x.read().decode())" 2>&1)
+say "apps files desk-button: $r $(fmrun)"
+( pcmanfm-qt >/tmp/fm-keys.log 2>&1 & ); say "apps files labwc-session (Super+E, menu): $(fmrun) $(tail -n 1 /tmp/fm-keys.log)"
+( QT_QPA_PLATFORM=wayland pcmanfm-qt >/tmp/fm-wl.log 2>&1 & ); say "apps files wayland-only: $(fmrun) $(tail -n 1 /tmp/fm-wl.log)"
+# v0.3.1: screen mode picked at start (largest up to 1920x1080), and the fonts.
+say "display now: $($W wlr-randr 2>&1 | grep -E 'current|Scale' | tr -s ' ' | tr '\n' ';')"
+say "display log: $(tail -n 2 ~/.local/state/display.log 2>/dev/null | tr '\n' ';')"
+say "display api: $(python3 -c "import json,urllib.request as u;d=json.load(u.urlopen(u.Request('http://127.0.0.1:7700/api/display',headers={'X-AIOS-Token':__import__('os').environ['AIOS_TOKEN']}),timeout=10));print([(o['name'],o['current'],o['scale'],len(o['modes'])) for o in d['outputs']])" 2>&1)"
+say "fonts sans=$(fc-match -f '%{family[0]}' sans-serif) mono=$(fc-match -f '%{family[0]}' monospace) foot=$(grep -h '^font' ~/.config/foot/foot.ini 2>/dev/null)"
+say "windows $(WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/$(id -u) wlrctl toplevel list 2>&1 | tr '\n' ';')"
+say "screenshot-check $(WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/$(id -u) grim /tmp/selftest.png 2>&1 && echo ok)"
+# Leave one approval card on screen for the final screenshot.
+python3 - <<'PY'
+import json, urllib.request
+r = urllib.request.Request("http://127.0.0.1:7700/api/tasks", data=json.dumps({"prompt": "Summarize ~/Documents/welcome.txt"}).encode(), method="POST", headers={"Content-Type": "application/json", "X-AIOS-Token": __import__("os").environ["AIOS_TOKEN"]})
+urllib.request.urlopen(r).read()
+PY
+setmax 1024
+say "done"

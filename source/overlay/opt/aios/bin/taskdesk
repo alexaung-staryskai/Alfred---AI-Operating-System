@@ -1,0 +1,10 @@
+#!/bin/sh
+# Agent-OS runs on Qt Quick's software renderer so it needs no GPU.
+export QT_QPA_PLATFORM=wayland
+export QT_QUICK_BACKEND=software
+export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+# The desk reads the AI service's key for this boot from a file only this user can read
+# (its name goes on the command line, never the key itself).
+export QML_XHR_ALLOW_FILE_READ=1
+TOKEN_FILE="${AIOS_TOKEN_FILE:-${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/aios-token}"
+exec /usr/lib/qt6/bin/qml /opt/aios/taskdesk/main.qml -- --maximize --token-file="$TOKEN_FILE" "$@"

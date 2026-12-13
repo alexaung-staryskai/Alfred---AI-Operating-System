@@ -1,0 +1,8 @@
+[Unit]
+Description=Mount Agent-OS data disk and model drive
+After=local-fs.target systemd-udev-settle.service
+[Service]
+Type=oneshot
+ExecStart=/opt/aios/bin/aios-mounts
+[Install]
+WantedBy=multi-user.target

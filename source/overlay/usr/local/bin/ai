@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""ai: ask the on-device AI from the terminal.  Example: ai summarize ~/Documents/welcome.txt
+Approvals show in Agent-OS, and you can also answer them here."""
+import json, os, sys, time, urllib.request, urllib.error
+B = "http://127.0.0.1:7700"
+def token():
+    """The service's key for this boot, in a file only you can read."""
+    if os.environ.get("AIOS_TOKEN"):
+        return os.environ["AIOS_TOKEN"]
+    for p in (os.environ.get("AIOS_TOKEN_FILE", ""), os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}", "aios-token"),
+              os.path.expanduser("~/.local/state/aios-token"), os.path.expanduser("~/.local/share/aios/api-token"),
+              "/var/lib/aios-data/api-token"):
+        try:
+            return open(p).read().strip()
+        except OSError:
+            pass
+    return ""
+def call(m, p, b=None):
+    r = urllib.request.Request(B + p, data=json.dumps(b).encode() if b is not None else None, method=m,
+                               headers={"Content-Type": "application/json", "X-AIOS-Token": token()})
+    with urllib.request.urlopen(r, timeout=30) as x:
+        return json.load(x)
+if len(sys.argv) < 2:
+    print(__doc__); sys.exit(1)
+try:
+    t = call("POST", "/api/tasks", {"prompt": " ".join(sys.argv[1:])})
+except urllib.error.HTTPError as e:
+    print("The AI service refused the request (" + str(e.code) + ")." +
+          (" Its key file wasn't found or is out of date; log out and back in." if e.code == 401 else "")); sys.exit(1)
+except OSError:
+    print("The AI service isn't running."); sys.exit(1)
+shown, steps, asked = 0, 0, None
+while True:
+    t = call("GET", "/api/tasks/" + t["id"])
+    for s in t["steps"][steps:] if len(t["steps"]) > steps else []:
+        print("\033[2m- " + s["text"] + "\033[0m", flush=True)
+    steps = len(t["steps"])
+    out = t["output"]
+    if len(out) > shown:
+        sys.stdout.write(out[shown:]); sys.stdout.flush(); shown = len(out)
+    req = t.get("request")
+    if req and req["id"] != asked:
+        asked = req["id"]
+        print(f"\n\033[33mNeeds your OK: {req['kind']} {req['scope']}\033[0m")
+        a = input("[a] allow for this task, [o] just once, [d] deny (or answer in Agent-OS): ").strip().lower()
+        d = {"a": "task", "o": "once", "d": "deny"}.get(a[:1])
+        if d:
+            call("POST", f"/api/tasks/{t['id']}/decide", {"request": req["id"], "decision": d})
+    if t["status"] in ("done", "failed", "stopped"):
+        print(); break
+    time.sleep(0.3)

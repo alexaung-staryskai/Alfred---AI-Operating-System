@@ -1,0 +1,8 @@
+XKB_DEFAULT_LAYOUT=us
+# Software rendering: works in any VM and on old graphics chips.
+WLR_RENDERER=pixman
+WLR_NO_HARDWARE_CURSORS=1
+# Qt apps use Wayland, and fall back to X11 (Xwayland) if a Wayland plugin is missing.
+QT_QPA_PLATFORM=wayland;xcb
+# Qt 5 apps (the file manager) read their font and style from qt5ct: Ubuntu Sans 11 pt.
+QT_QPA_PLATFORMTHEME=qt5ct

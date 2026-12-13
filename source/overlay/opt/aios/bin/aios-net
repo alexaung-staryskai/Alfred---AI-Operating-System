@@ -1,0 +1,121 @@
+#!/usr/bin/python3 -I
+"""aios-net: the network actions Settings and the Wi-Fi menu need, run as root via sudo.
+
+Only these fixed actions exist; names and passwords are passed as single arguments or
+on standard input, never through a shell. Prints one line of JSON.
+
+  status                      wired cards, Wi-Fi, internet
+  wifi-scan                   networks in range
+  wifi-connect <ssid>         password (if any) on standard input
+  wifi-radio on|off
+  wifi-forget <ssid>
+  wired-up <dev> | wired-down <dev>
+  wired-autojoin on|off       join a wired network at start-up
+
+Licensed under the Apache License, Version 2.0.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+NM = "/usr/bin/nmcli"
+WIRED = "Wired"
+
+
+def nm(*args, timeout=40, check=True):
+    r = subprocess.run([NM, *args], capture_output=True, text=True, timeout=timeout)
+    if check and r.returncode != 0:
+        raise SystemExit(json.dumps({"ok": False, "error": (r.stderr or r.stdout).strip()[:300]}))
+    return r.stdout
+
+
+def terse(text):
+    """nmcli -t output: fields split on unescaped colons."""
+    rows = []
+    for line in text.splitlines():
+        if line:
+            rows.append([f.replace("\\:", ":").replace("\\\\", "\\") for f in re.split(r"(?<!\\):", line)])
+    return rows
+
+
+def ssid_ok(s):
+    return 0 < len(s.encode()) <= 32 and "\n" not in s
+
+
+def status():
+    devs = terse(nm("-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device", "status"))
+    wired, wifi = [], []
+    for d, typ, state, con in devs:
+        if typ == "ethernet":
+            ip = ""
+            for (v,) in terse(nm("-t", "-g", "IP4.ADDRESS", "device", "show", d, check=False))[:1]:
+                ip = v.split("/")[0]
+            wired.append({"device": d, "state": state, "connected": state.startswith("connected"),
+                          "cable": state not in ("unavailable",), "ip": ip, "connection": con})
+        elif typ == "wifi":
+            wifi.append({"device": d, "state": state, "connected": state.startswith("connected"), "ssid": con})
+    auto = terse(nm("-t", "-g", "connection.autoconnect", "connection", "show", WIRED, check=False))
+    radio = nm("radio", "wifi", check=False).strip()
+    conn = nm("networking", "connectivity", "check", check=False).strip()
+    return {"ok": True, "wired": wired, "wifi": wifi, "wifi_radio": radio == "enabled",
+            "wired_autojoin": bool(auto) and auto[0][0] == "yes", "internet": conn}
+
+
+def scan():
+    nm("device", "wifi", "rescan", check=False, timeout=20)
+    saved = {r[0] for r in terse(nm("-t", "-f", "NAME,TYPE", "connection", "show")) if len(r) > 1 and r[1].endswith("wireless")}
+    seen = {}
+    for row in terse(nm("-t", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "device", "wifi", "list")):
+        if len(row) < 4 or not row[1]:
+            continue
+        use, ssid, sig, sec = row[:4]
+        item = {"ssid": ssid, "signal": int(sig or 0), "secure": sec not in ("", "--"), "in_use": use == "*",
+                "saved": ssid in saved}
+        if ssid not in seen or item["signal"] > seen[ssid]["signal"] or item["in_use"]:
+            seen[ssid] = item
+    return {"ok": True, "networks": sorted(seen.values(), key=lambda n: (not n["in_use"], -n["signal"]))}
+
+
+def main(argv):
+    if not argv:
+        raise SystemExit(json.dumps({"ok": False, "error": "no action"}))
+    act, rest = argv[0], argv[1:]
+    if act == "status":
+        out = status()
+    elif act == "wifi-scan":
+        out = scan()
+    elif act == "wifi-connect" and len(rest) == 1 and ssid_ok(rest[0]):
+        pw = sys.stdin.read().rstrip("\n")
+        if pw:
+            fd, path = tempfile.mkstemp(dir="/run")
+            try:
+                with os.fdopen(fd, "w") as f:
+                    f.write("802-11-wireless-security.psk:" + pw.replace("\\", "\\\\") + "\n")
+                nm("device", "wifi", "connect", rest[0], "passwd-file", path, timeout=60)
+            finally:
+                os.unlink(path)
+        else:
+            nm("device", "wifi", "connect", rest[0], timeout=60)
+        out = {"ok": True}
+    elif act == "wifi-radio" and rest in (["on"], ["off"]):
+        nm("radio", "wifi", rest[0])
+        out = {"ok": True}
+    elif act == "wifi-forget" and len(rest) == 1 and ssid_ok(rest[0]):
+        nm("connection", "delete", "id", rest[0])
+        out = {"ok": True}
+    elif act in ("wired-up", "wired-down") and len(rest) == 1 and re.fullmatch(r"[A-Za-z0-9_.-]{1,15}", rest[0]):
+        nm("device", "connect" if act == "wired-up" else "disconnect", rest[0], timeout=60)
+        out = {"ok": True}
+    elif act == "wired-autojoin" and rest in (["on"], ["off"]):
+        nm("connection", "modify", WIRED, "connection.autoconnect", "yes" if rest[0] == "on" else "no")
+        out = {"ok": True}
+    else:
+        out = {"ok": False, "error": "unknown action"}
+    print(json.dumps(out))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

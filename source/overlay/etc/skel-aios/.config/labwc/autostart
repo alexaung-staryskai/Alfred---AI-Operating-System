@@ -1,0 +1,2 @@
+swaybg -c '#ebe8e2' >/dev/null 2>&1 &
+/opt/aios/bin/aios-session >/dev/null 2>&1 &

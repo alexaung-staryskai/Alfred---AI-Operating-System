@@ -1,0 +1,22 @@
+# Agent-OS: join any wired network at start-up if one answers DHCP; if none does
+# within 15 seconds, give up quietly and run offline. Settings > Network can turn
+# the auto-join off, or connect and disconnect by hand.
+[connection]
+id=Wired
+uuid=7d3f3c3e-5b0e-4b7a-9a51-a9e0a0c0a0de
+type=ethernet
+autoconnect=true
+autoconnect-priority=10
+autoconnect-retries=0
+
+[ethernet]
+
+[ipv4]
+method=auto
+dhcp-timeout=15
+may-fail=true
+
+[ipv6]
+method=auto
+addr-gen-mode=default
+may-fail=true

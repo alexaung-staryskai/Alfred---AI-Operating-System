@@ -1,3 +1,51 @@
+# v0.4 test results (12 Dec 2026)
+
+ISOs: `agent-os-0.4.0-ubuntu-amd64.iso` and `agent-os-0.4.0-ubuntu-arm64.iso`,
+split into parts of at most 95 MB. SHA-256 sums are in the `.sha256` files.
+
+## How v0.4 was tested
+
+Nine rounds, then a final run of every suite inside both ISOs. In each round the build was reviewed as four people, then fixed:
+
+- a **developer** (API, tools, sandbox, git, the action log, edge cases),
+- an **IT project manager** (tasks, schedules, the desk views, audit and rollout),
+- an **accountant** in Malaysia, Singapore and Indonesia (column totals, Excel and ODS files, bank-detail scams, record keeping),
+- a **sales executive** in ASEAN (reminders, follow-ups, drafts, pipeline files, local languages).
+
+Every fix got a check in `tests/v04_test.py`. Results on the build machine
+after the last round:
+
+| Suite | Result |
+|---|---|
+| v0.4 checks (`tests/v04_test.py`) | **408 of 408** |
+| Agent checks (`tests/agent_test.py`) | **50 of 50** |
+| v0.3 checks (`tests/v03_test.py`) | **87 of 87** |
+| Base checks (`tests/api_test.py`) | **23 of 23** |
+| Built-in self-test in the VM, x86 | **23 of 23** base, **50 of 50** agent, **87 of 87** v0.3, **408 of 408** v0.4 (`selftest-x86.log`) |
+| Built-in self-test in the VM, ARM64 | **23 of 23** base, **50 of 50** agent, **86 of 87** v0.3; the v0.4 suite stopped after 39 checks (`selftest-arm64.log`). Both stops were waits that ran out under full software emulation, explained below |
+
+## What each round found, and what changed
+
+| Round | Main findings | What changed |
+|---|---|---|
+| 1 to 3 | API open to any local program; git could be made to run programs through a repository's settings; schedules misread ("every week", "quarter end"); column totals off with decimal commas and total rows; payee scams not warned; secrets (incl. NRIC/IC numbers) not caught; plain reminders used the model | API token; risky git settings refused; schedule reader rewritten; exact totals; fraud banner; wider secret check; reminders with no model or tools |
+| 4 | Desk wording and layout (Deck columns, "Ready for you", queued tasks); log placeholders | Desk fixes |
+| 5 | Hidden text on web pages; grants kept after a run; abbreviated options passing checks; "Total" vendors dropped; ODS reader; fraud guard missed most local scam mails; polite reminders ("Can you remind me...?") failed; stopped repeating task kept running; Action log panel off-screen at 1280 px; no Help | Web text cleaned; grants pruned; option checks; ODS and DOCX headers; fraud check scores signals; polite reminders; stop really stops; Help and problem report; layout fixes |
+| 6 | DR/CR columns, two-row headers, hidden Excel sheets; rename could change a file's type; no view of planned reminders; "every other week" silently wrong; 12-hour times only; log kept 1 year | Money columns; rename checks; Calendar shows reminders and repeats; unsupported repeats refused with a note; 24-hour times; log kept 7 years by default |
+| 7 | "New invoice", "Happy New Year" flagged as scams; problem report could keep tokens; first log entry after a full clean-up showed as broken; Malay, Vietnamese and Filipino dates; "Prep for the 3pm call" waited until 3pm | Payee check reads "new" only next to an account word; report scrubbed; seal fixed and widened to Undo steps and removed newest rows; local date words; meeting prep and deadlines run now |
+| 8 | "The weekly report" read as a repeat; "by Friday 3pm" lost the day; "Monday to Friday"; normal invoices ("pay to the following account") flagged; "account closed" scams missed; `tail -f` held a task until its time limit | Describing words; deadlines; weekday spans; payee wording; never-ending commands refused as quick checks; rename keeps dotted names |
+| 9 | "Remind me to send the daily report tomorrow" cut the text; a change word in another sentence ("our prices will change") flagged invoices; Jira and Microsoft 365 "account closed" mails flagged; payroll notes flagged; local deadlines waited; names ending ".ai" or ".com" refused | Reminder text kept; change words must sit in the same sentence as the bank or pay words; bank context needed; payroll calm; local deadlines run now; rename keeps such names |
+| Final ISO run | The oldest base check (from v0.1) still expected a task-wide OK for a command you type; v0.4 asks for each command, so it stopped part way in both VMs. The emulated ARM64 VM was too slow for some fixed waits in the agent, v0.3 and v0.4 checks | Base check now tests that a typed command asks each time, and tests taking back an OK with a file OK; the ISOs were rebuilt with that. Later the v0.3 and v0.4 checks got waits that scale on a slow VM (in the source, not in the published ISO). No product code changed |
+
+## Known limits
+
+- **ARM64 self-test inside the published ISO.** The build machine has no ARM hardware, so the ARM64 ISO ran under full software emulation, many times slower than UTM Virtualize on a Mac. There, one v0.3 check gave two tasks one second to start, and the v0.4 suite stopped after 39 checks when one reply from the service took over a minute. The same code passed every check in the x86 VM and on the build machine. The source now waits for these instead of using fixed times (on a slow VM the self-test multiplies its waits by four); the published ISO still has the older waits, so its ARM64 self-test entry may show the same two stops on a slow machine.
+
+- A Vietnamese reminder without "để" keeps its time right, but its text can start with "vào".
+- The action log's seal is on the same computer, so deleting the whole log and its seal record leaves an empty log (see `ADMIN.md`).
+- Untested: real models (Hugging Face is blocked from the build machine), real cloud keys, real Google, Microsoft and Zoom accounts, real Wi-Fi, UTM and VirtualBox themselves, a real power-off.
+- Model-loading progress is not in v0.4.
+
 # v0.3 test results (12 Dec 2026)
 
 ISOs:

@@ -3,7 +3,7 @@
 Agent-OS talks to these services straight from your computer. There is no
 Agent-OS server in between, so each service needs an "app registration"
 that belongs to you. You make it once, paste its client ID (and for Google and
-Zoom, its secret) into **Settings > Connectors**, and press **Connect**.
+Zoom, its secret) into **Settings > Privacy > Connectors**, and press **Connect**.
 
 All three connectors only **read**. The AI still asks on a card before it reads
 your mail, calendar, files or meetings in a task. The sign-in token is kept in
@@ -26,7 +26,7 @@ The redirect address for each service is shown under its row in Settings:
    own Google address as a test user.
 3. Under Credentials, create an OAuth client ID of type **Web application** and
    add the Google redirect address above.
-4. Copy the client ID and client secret into Settings > Connectors > Google,
+4. Copy the client ID and client secret into Settings > Privacy > Connectors > Google,
    press Save, then Connect. Sign in on the page that opens in Firefox.
 
 Scopes asked for: `gmail.readonly`, `calendar.readonly`, `drive.readonly`.
@@ -42,7 +42,7 @@ security assessment.
 2. Add a platform of type **Mobile and desktop applications** with the
    Microsoft redirect address above. No secret is needed, because sign-in uses
    PKCE.
-3. Copy the Application (client) ID into Settings > Connectors > Microsoft 365,
+3. Copy the Application (client) ID into Settings > Privacy > Connectors > Microsoft 365,
    press Save, then Connect.
 
 Scopes asked for: `Mail.Read`, `Calendars.Read`, `Files.Read`, `User.Read`,
@@ -55,7 +55,7 @@ Scopes asked for: `Mail.Read`, `Calendars.Read`, `Files.Read`, `User.Read`,
 2. Add the Zoom redirect address above as the OAuth redirect URL and to the
    allow list.
 3. Add the read scopes for meetings and recordings.
-4. Copy the client ID and secret into Settings > Connectors > Zoom, press Save,
+4. Copy the client ID and secret into Settings > Privacy > Connectors > Zoom, press Save,
    then Connect.
 
 ## Calendar sync

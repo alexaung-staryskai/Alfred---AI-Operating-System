@@ -1,4 +1,4 @@
-# Try Agent-OS v0.3 in a virtual machine
+# Try Agent-OS v0.4 in a virtual machine
 
 The ISO is a live system: it starts from the ISO each time and changes nothing on
 your real computer. You can also install it to the VM's disk. Plan on about 15
@@ -9,12 +9,13 @@ There are two ISOs. Pick the one that matches the computer the VM runs on:
 
 | Your computer | ISO | VM mode |
 |---|---|---|
-| Mac with Apple Silicon (M1 to M5) | `agent-os-0.3.0-ubuntu-arm64.iso` | UTM **Virtualize** (full speed, no emulation) |
-| Windows or Linux PC, Intel Mac | `agent-os-0.3.0-ubuntu-amd64.iso` | VirtualBox, VMware, UTM Virtualize or QEMU |
+| Mac with Apple Silicon (M1 to M5) | `agent-os-0.4.0-ubuntu-arm64.iso` | UTM **Virtualize** (full speed, no emulation) |
+| Windows or Linux PC, Intel Mac | `agent-os-0.4.0-ubuntu-amd64.iso` | VirtualBox, VMware, UTM Virtualize or QEMU |
 
-Download the three `.part` files of your ISO from the [v0.3.0 release](https://github.com/alexaung-staryskai/Alfred---AI-Operating-System/releases/tag/v0.3.0),
-join them as [JOIN-THE-ISO.txt](JOIN-THE-ISO.txt) shows (one command on Windows, Mac or Linux),
-and check the result against its `.sha256` file.
+Each ISO comes in parts of at most 95 MB, because GitHub takes files of up to
+100 MB. They are in the `iso/v0.4.0` folder of the GitHub repository. Download
+every part of your ISO, then join them as `JOIN-THE-ISO.txt` shows: one command
+on Windows, Mac or Linux, then a checksum to confirm the ISO is complete.
 
 ## What the VM needs
 
@@ -30,14 +31,14 @@ and check the result against its `.sha256` file.
 ## UTM on a Mac with Apple Silicon (ARM64 ISO, no emulation)
 
 1. Open UTM, click **+**, choose **Virtualize**, then **Linux**.
-2. **Boot ISO Image**: browse to `agent-os-0.3.0-ubuntu-arm64.iso`. Leave "Use Apple Virtualization" off (UTM's own QEMU works best).
+2. **Boot ISO Image**: browse to `agent-os-0.4.0-ubuntu-arm64.iso`. Leave "Use Apple Virtualization" off (UTM's own QEMU works best).
 3. **Memory** 8192 MB, **CPU cores** 4 or more. Leave hardware OpenGL off.
 4. **Storage**: 20 GB or more.
 5. Shared directory: skip. On the summary page tick **Open VM Settings**, then **Save**.
 6. In the settings:
-   - **Network**: set **Network Mode** to **Emulated VLAN**. On some Macs, Shared Network gives the VM no internet; Emulated VLAN works.
+   - **Network**: set **Network Mode** to **Emulated VLAN**. On your Mac, Shared Network gave the VM no internet; Emulated VLAN worked.
    - **Display**: keep the default (`virtio-ramfb` or `virtio-gpu-pci`). If the screen stays black after the boot menu, pick **virtio-gpu-pci** and turn GPU acceleration off.
-7. Save and press **Play**. Pick "Agent-OS 0.3.0 (live)" in the boot menu, or wait 5 seconds.
+7. Save and press **Play**. Pick "Agent-OS 0.4.0 (live)" in the boot menu, or wait 5 seconds.
 
 Remove the old x86 VM's settings (Emulate, Q35, Force Multicore): they are not needed with the ARM64 ISO.
 
@@ -55,11 +56,11 @@ VirtualBox on Apple Silicon cannot run the x86 ISO. Use UTM with the ARM64 ISO t
 qemu-img create -f qcow2 aios.qcow2 20G
 # x86, UEFI
 qemu-system-x86_64 -enable-kvm -cpu host -smp 4 -m 8G -bios /usr/share/ovmf/OVMF.fd \
-  -cdrom agent-os-0.3.0-ubuntu-amd64.iso -drive file=aios.qcow2,if=virtio \
+  -cdrom agent-os-0.4.0-ubuntu-amd64.iso -drive file=aios.qcow2,if=virtio \
   -vga virtio -nic user,model=virtio-net-pci
 # ARM64 on an ARM Linux host
 qemu-system-aarch64 -M virt -enable-kvm -cpu host -smp 4 -m 8G -bios /usr/share/AAVMF/AAVMF_CODE.fd \
-  -cdrom agent-os-0.3.0-ubuntu-arm64.iso -drive file=aios.qcow2,if=virtio \
+  -cdrom agent-os-0.4.0-ubuntu-arm64.iso -drive file=aios.qcow2,if=virtio \
   -device virtio-gpu-pci -device qemu-xhci -device usb-kbd -device usb-tablet -nic user,model=virtio-net-pci
 ```
 
@@ -78,6 +79,8 @@ Keys: **Super+Enter** opens a terminal (type `ai <question>` there too), **Alt+T
 
 - **No internet in the VM (UTM):** set Network Mode to **Emulated VLAN**, then in Settings > Network press **Connect**.
 - **Black screen after the boot menu:** restart and pick **Agent-OS (live, safe graphics)**. On UTM ARM64 try the virtio-gpu-pci display.
+- **Screen too small, too big or blurry:** Settings > **Display**. Pick a resolution and press **Keep** within 15 seconds (it goes back by itself otherwise), or press **Automatic**. In UTM, a display size larger than the VM window can look blurry; set the scale to 100% there. Text size is on the same page.
+- **An app doesn't open:** the desk now says why, and names the file that holds the details.
 - **Answers are very slow** (under 2 words a second): give the VM more cores, use the 0.8B model on the Models page, or use cloud mode.
 - **Install stopped part way:** the disk is not usable yet. Start from the ISO again and run the install again; it erases and starts over.
 - **Boot test without a screen:** the boot entry **self-test** runs the built-in checks and prints `AIOS-SELFTEST` lines to the first serial port.

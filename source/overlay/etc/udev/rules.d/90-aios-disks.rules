@@ -1,0 +1,2 @@
+# A disk labelled AIOS-DATA or AIOS-MODELS appearing (at boot or plugged in later) mounts it.
+ACTION=="add", SUBSYSTEM=="block", ENV{ID_FS_LABEL}=="AIOS-DATA|AIOS-MODELS", TAG+="systemd", ENV{SYSTEMD_WANTS}+="aios-mounts.service"

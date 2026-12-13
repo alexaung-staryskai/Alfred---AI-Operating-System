@@ -1,0 +1,10 @@
+#!/bin/sh
+# Mount the data disk and a model drive by label. Run at boot and when a disk appears.
+try() {  # label, mount point, options
+  dev=$(blkid -L "$1" 2>/dev/null) || return 0
+  grep -q " $2 " /proc/mounts && return 0
+  mkdir -p "$2" && mount -o "$3" "$dev" "$2" && echo "mounted $1 at $2"
+}
+try AIOS-DATA /var/lib/aios-data noatime
+try AIOS-MODELS /mnt/aios-models ro
+exit 0

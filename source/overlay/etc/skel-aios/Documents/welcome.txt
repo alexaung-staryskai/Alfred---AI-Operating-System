@@ -1,0 +1,13 @@
+Welcome to Agent-OS (v0.3)
+
+By default everything runs on this computer: a small language model on the processor,
+no cloud and no GPU needed. Cloud mode, with your own Claude or ChatGPT key, is an
+option in Settings > AI and models.
+
+Things to try in the box at the bottom of the screen:
+- Summarize ~/Documents/welcome.txt   (the AI asks before it reads this file)
+- remember that I prefer short answers
+- $ df -h /                           (runs a command after you allow it)
+
+Every file read, file write, command and install waits for your OK on an amber card.
+You can take access back at any time on the Access page.

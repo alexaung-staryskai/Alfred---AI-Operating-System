@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <core><gap>0</gap></core>
+  <theme><cornerRadius>8</cornerRadius><font name="Ubuntu Sans" size="11" /></theme>
+  <focus><followMouse>no</followMouse></focus>
+  <keyboard>
+    <default />
+    <keybind key="W-Return"><action name="Execute" command="foot" /></keybind>
+    <keybind key="W-e"><action name="Execute" command="pcmanfm-qt" /></keybind>
+  </keyboard>
+  <windowRules>
+    <windowRule title="Agent-OS" serverDecoration="no">
+      <action name="Maximize" />
+    </windowRule>
+  </windowRules>
+</labwc_config>

@@ -1,0 +1,159 @@
+#!/bin/bash
+# Install Agent-OS from the live USB/ISO to a disk. Run through sudo by aiosd only
+# after you press OK on the card that names the disk. EVERYTHING on that disk is erased.
+#
+#   aios-install /dev/sdX
+#
+# Layout (GPT, boots on both BIOS and UEFI machines):
+#   1  1 MiB    BIOS boot (for GRUB on older PCs)
+#   2  512 MiB  EFI system partition (FAT32, label AIOS-EFI)
+#   3  rest     system and your data (ext4, label AIOS-ROOT, mounted with noatime)
+#
+# Licensed under the Apache License, Version 2.0.
+set -euo pipefail
+
+say() { printf '%s\n' "$*"; }
+# Progress for the desk: one small JSON file that aiosd reads while the install runs.
+PROG=/run/aios/install-progress.json
+mkdir -p /run/aios; chmod 0755 /run/aios
+T0=$(date +%s)
+prog() { # prog <percent> <step 1-6> <detail>
+  printf '{"pct": %s, "step": %s, "detail": "%s", "started": %s, "now": %s}\n' "$1" "$2" "$3" "$T0" "$(date +%s)" > "$PROG.tmp" && mv "$PROG.tmp" "$PROG"
+}
+die() { say "Stopped: $*"; [ -n "${PROG:-}" ] && printf '{"failed": true, "detail": "%s"}\n' "$*" > "$PROG"; exit 2; }
+
+dev="${1:-}"
+[[ "$dev" =~ ^/dev/(sd[a-z]+|vd[a-z]+|xvd[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+)$ ]] || die "not a whole disk: $dev"
+[ -b "$dev" ] || die "no such disk: $dev"
+[ "$(id -u)" = 0 ] || die "needs root"
+
+LIVE=/run/live/medium
+SQUASH=/run/live/rootfs/filesystem.squashfs
+[ -d "$LIVE/live" ] || die "this is not running from the Agent-OS live USB or ISO"
+[ -d "$SQUASH/usr" ] || die "can't find the system image at $SQUASH"
+[ -e /etc/aios-installed ] && die "Agent-OS is already installed on this computer"
+
+# Never touch the stick we started from, or a disk that is in use.
+live_src="$(findmnt -no SOURCE "$LIVE" 2>/dev/null || true)"
+if [ -n "$live_src" ] && { [ "$live_src" = "$dev" ] || [ "$(lsblk -no PKNAME "$live_src" 2>/dev/null | head -1)" = "$(basename "$dev")" ]; }; then
+  die "$dev is the USB stick Agent-OS started from"
+fi
+for p in $(lsblk -lnpo NAME "$dev"); do
+  if findmnt -rn -S "$p" >/dev/null 2>&1 || grep -q "^$p " /proc/swaps; then die "$p is in use"; fi
+done
+size=$(blockdev --getsize64 "$dev")
+[ "$size" -ge $((16 * 1024 * 1024 * 1024)) ] || die "$dev is smaller than 16 GB"
+
+if [ -d /sys/firmware/efi ]; then boot_mode="UEFI"; else boot_mode="BIOS"; fi
+say "Installing Agent-OS on $dev ($(lsblk -dno SIZE "$dev" | tr -d ' ')). This computer started in $boot_mode mode."
+
+# ---- 1. partitions
+say "Step 1 of 6: making partitions"; prog 0 1 ""
+wipefs -a -q "$dev"
+parted -s "$dev" mklabel gpt \
+  mkpart biosboot 1MiB 2MiB set 1 bios_grub on \
+  mkpart AIOS-EFI fat32 2MiB 514MiB set 2 esp on \
+  mkpart AIOS-ROOT ext4 514MiB 100%
+udevadm settle
+partprobe "$dev" 2>/dev/null || true
+udevadm settle
+mapfile -t parts < <(lsblk -lnpo NAME,TYPE "$dev" | awk '$2=="part"{print $1}')
+[ "${#parts[@]}" -eq 3 ] || die "expected 3 partitions, found ${#parts[@]}"
+efi="${parts[1]}"; root="${parts[2]}"
+
+# ---- 2. file systems
+say "Step 2 of 6: making file systems"; prog 3 2 ""
+mkfs.vfat -F 32 -n AIOS-EFI "$efi" >/dev/null
+mkfs.ext4 -q -F -L AIOS-ROOT "$root"
+T=/mnt/aios-target
+mkdir -p "$T"
+cleanup() {
+  for m in run sys proc dev/pts dev boot/efi; do mountpoint -q "$T/$m" && umount -l "$T/$m" || true; done
+  mountpoint -q "$T" && umount -l "$T" || true
+}
+trap cleanup EXIT
+mount -o noatime "$root" "$T"
+mkdir -p "$T/boot/efi"
+mount "$efi" "$T/boot/efi"
+
+# ---- 3. copy the system (the clean image, not this session's changes)
+say "Step 3 of 6: copying the system (a few minutes)"
+total=$(du -sb "$SQUASH" 2>/dev/null | cut -f1); total=${total:-5000000000}
+prog 6 3 "0.0 of $(awk -v t="$total" 'BEGIN{printf "%.1f", t/1e9}') GB"
+set +o pipefail 2>/dev/null || true
+rsync -aHAX --numeric-ids --info=progress2 --no-inc-recursive "$SQUASH/" "$T/" 2>&1 | tr '\r' '\n' |
+  awk -v total="$total" -v prog="$PROG" -v t0="$T0" '{
+    for (i = 1; i <= NF; i++) if ($i ~ /^[0-9]+%$/) {
+      c = int($i); b = $1; gsub(",", "", b)
+      pct = 6 + c * 76 / 100
+      if (c != lastc) {
+        lastc = c
+        cmd = "date +%s"; cmd | getline nowt; close(cmd)
+        printf "{\"pct\": %.1f, \"step\": 3, \"detail\": \"%.1f of %.1f GB\", \"started\": %s, \"now\": %s}\n", pct, b / 1e9, total / 1e9, t0, nowt > (prog ".tmp")
+        close(prog ".tmp"); system("mv " prog ".tmp " prog)
+      }
+      p = c - c % 25; if (p > last) { last = p; print "  copied " p "%"; fflush() }
+    } }'
+[ "${PIPESTATUS[0]}" = 0 ] || die "copying the system failed. The disk is not ready; start from the stick and try again."
+set -o pipefail
+[ -x "$T/usr/bin/python3" ] || die "the copy looks incomplete"
+kver="$(ls "$T/lib/modules" | sort -V | tail -1)"
+cp "$LIVE/live/vmlinuz" "$T/boot/vmlinuz-$kver"
+
+# Keep what you already set up in this session: downloaded models and your notes.
+if [ -d /var/lib/aios/models ] && ls /var/lib/aios/models/*.gguf >/dev/null 2>&1; then
+  say "Keeping the models you downloaded"
+  mkdir -p "$T/var/lib/aios/models"
+  rsync -a /var/lib/aios/models/ "$T/var/lib/aios/models/"
+fi
+for d in /home/aios/.local/share/aios /home/aios/.config/aios /home/aios/Documents; do
+  [ -d "$d" ] && mkdir -p "$T$d" && rsync -a "$d/" "$T$d/"
+done
+
+# ---- 4. settings for the installed system
+say "Step 4 of 6: writing settings"; prog 82 4 ""
+uuid_root="$(blkid -s UUID -o value "$root")"
+uuid_efi="$(blkid -s UUID -o value "$efi")"
+cat > "$T/etc/fstab" <<EOF
+# Agent-OS. noatime: reading a file does not write to the disk.
+UUID=$uuid_root  /          ext4  noatime,errors=remount-ro  0 1
+UUID=$uuid_efi   /boot/efi  vfat  umask=0077                 0 1
+LABEL=AIOS-DATA  /var/lib/aios-data  ext4  noatime,nofail,x-systemd.device-timeout=5s  0 2
+EOF
+cat > "$T/etc/default/grub" <<'EOF'
+GRUB_DEFAULT=0
+GRUB_TIMEOUT=3
+GRUB_DISTRIBUTOR="Agent-OS"
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"
+GRUB_CMDLINE_LINUX=""
+GRUB_DISABLE_OS_PROBER=true
+EOF
+date -u +%FT%TZ > "$T/etc/aios-installed"
+chown -R 1000:1000 "$T/home/aios" 2>/dev/null || true
+
+# ---- 5. boot loader for both BIOS and UEFI
+say "Step 5 of 6: installing the boot loader"; prog 86 5 ""
+arch="$(dpkg --print-architecture)"
+for m in dev dev/pts proc sys run; do mount --bind "/$m" "$T/$m"; done
+chroot "$T" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C /bin/sh -e -c "
+  update-initramfs -c -k '$kver' >/dev/null 2>&1 || update-initramfs -u -k '$kver' >/dev/null
+  if [ '$arch' = arm64 ]; then
+    grub-install --target=arm64-efi --efi-directory=/boot/efi --bootloader-id=aios --removable --no-nvram 2>&1 | tail -1
+  else
+    grub-install --target=i386-pc '$dev' 2>&1 | tail -1
+    grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=aios --removable --no-nvram 2>&1 | tail -1
+  fi
+  grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null
+"
+[ -f "$T/boot/grub/grub.cfg" ] || die "the boot menu was not written"
+if [ "$arch" = arm64 ]; then efibin=BOOTAA64.EFI; else efibin=BOOTX64.EFI; fi
+[ -f "$T/boot/efi/EFI/BOOT/$efibin" ] || die "the UEFI boot loader was not written"
+grep -q "vmlinuz-$kver" "$T/boot/grub/grub.cfg" || die "the boot menu has no Agent-OS entry"
+
+# ---- 6. finish
+say "Step 6 of 6: finishing"; prog 95 6 ""
+sync
+cleanup
+trap - EXIT
+prog 100 6 "done"
+say "Done. Agent-OS is installed on $dev. Shut down, remove the USB stick (or the ISO from the VM), and start the computer again."
