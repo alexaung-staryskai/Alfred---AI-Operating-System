@@ -27,7 +27,20 @@ As for v0.4: the build was reviewed by four people, then fixed, then checked aga
 | v0.3 checks | **87 of 87** |
 | All 28 pages drawn at 1067x800 and 800x600, both themes | No errors |
 
-@@SELFTEST@@
+### Built-in self-test inside the VMs
+
+Each ISO was also booted with `aios.selftest=1`, which runs the checks inside the live system and writes
+the results to the serial port (`selftest-v0.5-arm64.log`, `selftest-v0.5-x86.log`). These runs used
+the build just before the final one, which differs only in the model comparison script and its test
+and the VMware driver line.
+
+| Check | ARM64 | x86 |
+|---|---|---|
+| Live-system checks (service, model answers, approval cards, memory, model switch, themes, apps) | 23 of 23 | 23 of 23 |
+| Feature suites (agent, v0.3, v0.4, v0.5 and the extra suites) | running when this was written | running when this was written |
+
+Under emulation the feature suites take over an hour, so they were still running at publish time.
+The same suites all passed on the build machine (table above).
 
 ## Display cards
 

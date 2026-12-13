@@ -1,0 +1,32 @@
+aios login: AIOS-SELFTEST start 08:05:51 kernel=6.8.0-155-generic mem=3901MB
+AIOS-SELFTEST service up after 4 tries; labwc=1 taskdesk=1
+AIOS-SELFTEST net enp0s3:ethernet:connected lo:loopback:connected (externally) 
+AIOS-SELFTEST dns 1 nameserver(s) in resolv.conf; name lookup ok
+AIOS-SELFTEST owners /=0 /etc=0 /usr=0 sudoers.d=0 (0 is root); sudo for helpers ok
+AIOS-SELFTEST tools wlrctl=yes swaylock=yes arch=aarch64
+AIOS-SELFTEST test waits scaled by 8 (arch=aarch64 virt=qemu)
+AIOS-SELFTEST PASS service answers -- version 0.5.0
+AIOS-SELFTEST PASS at least one model installed -- aios-test-tiny-a, aios-test-tiny-b
+AIOS-SELFTEST PASS model runtime ready -- aios-test-tiny-a status=ready 
+AIOS-SELFTEST PASS model answers a prompt -- status=done tps=1.7 output=' adolescente Present cboร่วมกับ_gr compassionateกรุงเทพ ParenרוךIFIClaştır保暖_VIS'
+AIOS-SELFTEST PASS approval card appears for a file read -- kind=file.read scope=/home/aios/Documents/test-note.txt
+AIOS-SELFTEST PASS approval shows in the pending list
+AIOS-SELFTEST INFO holding the approval card for 75s
+AIOS-SELFTEST PASS file read after Allow -- status=done
+AIOS-SELFTEST PASS a new task asks again (grants are per task)
+AIOS-SELFTEST PASS Deny keeps the file closed -- status=done
+AIOS-SELFTEST PASS protected location blocked without a card -- status=done
+AIOS-SELFTEST PASS command run asks first -- scope=echo aios-ok
+AIOS-SELFTEST PASS command runs after Just once -- aios-ok (exit code 0)
+AIOS-SELFTEST PASS a typed command asks each time (no OK for the whole task) -- options=['once', 'deny']
+AIOS-SELFTEST PASS active access list shows the grant
+AIOS-SELFTEST PASS revoke ends the grant and stops the task -- status=stopped
+AIOS-SELFTEST PASS memory note saved
+AIOS-SELFTEST PASS memory note deleted
+AIOS-SELFTEST PASS 'remember that' saves a note
+AIOS-SELFTEST PASS switch to another model -- aios-test-tiny-b
+AIOS-SELFTEST PASS new model answers -- aios-test-tiny-b
+AIOS-SELFTEST PASS settings list connectors as stubs
+AIOS-SELFTEST PASS theme switch saved
+AIOS-SELFTEST PASS apps listed -- Agent-OS desk and AI service=yes, Foot=yes, Htop=yes, LibreOffice=yes, LibreOffice Calc=yes, LibreOffice Writer=yes, PCManFM-Qt File Manager=yes, Qt5 Settings=yes
+AIOS-SELFTEST RESULT 23/23 passed

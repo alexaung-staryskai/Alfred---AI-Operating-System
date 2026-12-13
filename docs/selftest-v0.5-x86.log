@@ -1,0 +1,83 @@
+aios login: AIOS-SELFTEST start 08:04:30 kernel=6.8.0-155-generic mem=3908MB
+AIOS-SELFTEST service up after 4 tries; labwc=1 taskdesk=1
+AIOS-SELFTEST net enp0s2:ethernet:connected lo:loopback:connected (externally) 
+AIOS-SELFTEST dns 1 nameserver(s) in resolv.conf; name lookup ok
+AIOS-SELFTEST owners /=0 /etc=0 /usr=0 sudoers.d=0 (0 is root); sudo for helpers ok
+AIOS-SELFTEST tools wlrctl=yes swaylock=yes arch=x86_64
+AIOS-SELFTEST test waits scaled by 8 (arch=x86_64 virt=qemu)
+AIOS-SELFTEST PASS service answers -- version 0.5.0
+AIOS-SELFTEST PASS at least one model installed -- aios-test-tiny-a, aios-test-tiny-b
+AIOS-SELFTEST PASS model runtime ready -- aios-test-tiny-a status=ready 
+AIOS-SELFTEST PASS model answers a prompt -- status=done tps=0.3 output=' kre malignant资源整合 (/痼 InstalledMultiple HIGH Mondays conducive_rule-images-link'
+AIOS-SELFTEST PASS approval card appears for a file read -- kind=file.read scope=/home/aios/Documents/test-note.txt
+AIOS-SELFTEST PASS approval shows in the pending list
+AIOS-SELFTEST INFO holding the approval card for 75s
+AIOS-SELFTEST PASS file read after Allow -- status=done
+AIOS-SELFTEST PASS a new task asks again (grants are per task)
+AIOS-SELFTEST PASS Deny keeps the file closed -- status=done
+AIOS-SELFTEST PASS protected location blocked without a card -- status=done
+AIOS-SELFTEST PASS command run asks first -- scope=echo aios-ok
+AIOS-SELFTEST PASS command runs after Just once -- aios-ok (exit code 0)
+AIOS-SELFTEST PASS a typed command asks each time (no OK for the whole task) -- options=['once', 'deny']
+AIOS-SELFTEST PASS active access list shows the grant
+AIOS-SELFTEST PASS revoke ends the grant and stops the task -- status=stopped
+AIOS-SELFTEST PASS memory note saved
+AIOS-SELFTEST PASS memory note deleted
+AIOS-SELFTEST PASS 'remember that' saves a note
+AIOS-SELFTEST PASS switch to another model -- aios-test-tiny-b
+AIOS-SELFTEST PASS new model answers -- aios-test-tiny-b
+AIOS-SELFTEST PASS settings list connectors as stubs
+AIOS-SELFTEST PASS theme switch saved
+AIOS-SELFTEST PASS apps listed -- Agent-OS desk and AI service=yes, Foot=yes, Htop=yes, LibreOffice=yes, LibreOffice Calc=yes, LibreOffice Writer=yes, PCManFM-Qt File Manager=yes, Qt5 Settings=yes
+AIOS-SELFTEST RESULT 23/23 passed
+AIOS-SELFTEST agent PASS fake model ready
+AIOS-SELFTEST agent PASS AI command asks with a sandbox card -- echo made > out.txt; ls /home; ls /tmp/aios-agent-test.psy7/home 2>&1 | head -1; (python3 -c 'import socket;socket.create_connection(("1.1.1.1",53),3)' && echo 
+AIOS-SELFTEST agent PASS card names the writable folder and network off
+AIOS-SELFTEST agent PASS command ran in the sandbox -- ", line 837, in create_connection     sock.connect(sa) OSError: [Errno 101] Network is unreachable NET-OFF (exit code 0)
+AIOS-SELFTEST agent PASS sandbox has no network
+AIOS-SELFTEST agent PASS sandbox hides other home files
+AIOS-SELFTEST agent PASS calendar add asks first -- Dentist at Tue 15 Dec 10:00
+AIOS-SELFTEST agent PASS calendar card offers only once or deny
+AIOS-SELFTEST agent PASS nothing added before OK
+AIOS-SELFTEST agent PASS event added after OK, marked as AI's
+AIOS-SELFTEST agent PASS Deny adds nothing -- Calendar: The user did not add it.
+AIOS-SELFTEST agent PASS move asks first
+AIOS-SELFTEST agent PASS event moved after OK
+AIOS-SELFTEST agent PASS you can add an event directly
+AIOS-SELFTEST agent PASS .ics export has the events
+AIOS-SELFTEST agent PASS .ics re-import skips duplicates -- {'added': 0, 'skipped': 2}
+AIOS-SELFTEST agent PASS .ics import (folded line, all-day) -- {'added': 2, 'skipped': 0}
+AIOS-SELFTEST agent PASS delete an event
+AIOS-SELFTEST agent PASS ask_user card built from grammar lines -- ['ask', 'pick', 'text', 'ok']
+AIOS-SELFTEST agent PASS card has the options
+AIOS-SELFTEST agent PASS a card can't be answered with Always
+AIOS-SELFTEST agent PASS answer goes back to the model -- Ask: The user answered: pick: Tuesday; Anything else: after lunch
+AIOS-SELFTEST agent PASS card asking for a password is blocked --  PINs, codes or keys. Tell the user to enter those themselves where they belong.
+AIOS-SELFTEST agent PASS inline :: card pauses the task
+AIOS-SELFTEST agent PASS :: lines hidden from the answer text
+AIOS-SELFTEST agent PASS inline card answer reaches the model
+AIOS-SELFTEST agent PASS saved slots shape filled from the calendar -- ['Mon 14 Dec 09:00', 'Mon 14 Dec 11:00', 'Mon 14 Dec 13:00']
+AIOS-SELFTEST agent PASS chart from file data shown with source -- [{'kind': 'bar', 'title': 'Sales by month', 'labels': ['Jan', 'Feb', 'Mar'], 'values': [1200.0, 1850.0, 2400.0], 'src': 'sales.csv'}]
+AIOS-SELFTEST agent PASS chart with made-up numbers dropped
+AIOS-SELFTEST agent PASS expressive answer keeps emoji
+AIOS-SELFTEST agent PASS plain style strips emoji -- Plain style check  with **bold**.
+AIOS-SELFTEST agent PASS bad style refused
+AIOS-SELFTEST agent PASS web read asks first
+AIOS-SELFTEST agent PASS reader refuses a private address -- Web: Couldn't read the page: 127.0.0.1 points to a local or private address, so it was not opened.
+AIOS-SELFTEST agent PASS pinned note is hot
+AIOS-SELFTEST agent PASS embedding model running (meaning search on)
+AIOS-SELFTEST agent PASS meaning search finds a note with no shared keyword -- ['My automobile is a blue Honda Jazz', 'My automobile is a blue Honda Jazz']
+AIOS-SELFTEST agent PASS consolidation merges duplicates -- {'merged': 1, 'to_cold': 0, 'to_warm': 0, 'to_hot': 0, 'from_hot': 0, 'history_trimmed': 0}
+AIOS-SELFTEST agent PASS tier can be changed
+AIOS-SELFTEST agent PASS three connectors listed
+AIOS-SELFTEST agent PASS connect refused without a client ID
+AIOS-SELFTEST agent PASS connect builds a PKCE sign-in link
+AIOS-SELFTEST agent PASS sign-in callback with a wrong state is refused
+AIOS-SELFTEST agent PASS GPU status answers
+AIOS-SELFTEST agent PASS GPU install refused with no NVIDIA card
+AIOS-SELFTEST agent PASS install endpoint answers
+AIOS-SELFTEST agent PASS settings show sandbox, style, draft, memory
+AIOS-SELFTEST agent PASS skills catalogue lists sources
+AIOS-SELFTEST agent PASS draft model passed to llama-server -- Qwen3.5-0.8B-test
+AIOS-SELFTEST agent PASS embedder started with --embedding
+AIOS-SELFTEST agent RESULT 50/50 passed
