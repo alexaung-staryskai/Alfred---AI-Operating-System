@@ -4,8 +4,8 @@
 AI runs on the computer's own processor, with no GPU and no cloud, on machines with
 8 GB of memory. Cloud mode with your own Claude or ChatGPT key is an option.
 
-> **This is the beta branch: v0.5.0, a test build.** The stable test build, v0.4.0,
-> stays on the `main` branch.
+> **v0.5.0 is the current test build** (ISO parts in `iso/v0.5.0`). Work on v0.6 is on the
+> `v0.6` branch (source only for now).
 
 You work on the **desk**: type what you want in the box at the bottom, keep each
 task going as a conversation, and approve every file read, file write, command,
