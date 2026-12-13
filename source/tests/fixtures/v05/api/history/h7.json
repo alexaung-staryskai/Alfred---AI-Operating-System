@@ -1,0 +1,11 @@
+{
+ "id": "h7",
+ "title": "Convert the lease to text",
+ "kind": "one_off",
+ "result": "failed",
+ "when": "11:03",
+ "answer": "It didn't finish.",
+ "acts": [],
+ "used": "Qwen3.5 4B on this computer",
+ "can_continue": true
+}

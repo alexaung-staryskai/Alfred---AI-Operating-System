@@ -1,0 +1,4 @@
+#!/bin/sh
+# Compare models on the Agent-OS agent tasks, side by side (the current default first), e.g.:
+#   aios-model-compare qwen3.5-4b gemma-4-e4b gemma-4-e2b
+exec python3 /opt/aios/tests/model-eval/compare.py "$@"

@@ -70,14 +70,18 @@ def build(cmd, home, rw=(), ro=(), network=False, mem_mb=1024, cpu_s=300, cwd=No
     return a + ["--"] + limits + ["/bin/bash", "--noprofile", "--norc", "-c", cmd]
 
 
-def build_look(cmd, home, hide=(), ro=(), mem_mb=512, cpu_s=120, processes=False):
+def build_look(cmd, home, hide=(), ro=(), mem_mb=512, cpu_s=120, processes=False, host_net=False, audio_sock=None):
     """A box for read-only checks (df, lsblk, journalctl ...): the whole system is visible read-only so the answers
     are true, but every home folder, the AI's own data and the desktop session are hidden, nothing can be written
     outside a scratch /tmp, and there is no network. It has its own process space, so /proc/<pid>/root of a
     real process can't be used to reach hidden files; `processes=True` (a lone ps, pgrep, top ... that reads no
-    files) shares the real one so the list of programs is true."""
-    a = [BWRAP, "--die-with-parent", "--new-session", "--unshare-ipc", "--unshare-uts", "--unshare-net",
-         "--unshare-cgroup-try"]
+    files) shares the real one so the list of programs is true.
+    `host_net=True` (a network check: ip, ss, ping, nmcli, resolvectl) shares the real network, so the check sees the
+    real adapters and connection instead of an empty box; it still changes nothing. `audio_sock` (wpctl status) is the
+    sound server's socket, shown read-only so the check can list the real sound devices."""
+    a = [BWRAP, "--die-with-parent", "--new-session", "--unshare-ipc", "--unshare-uts", "--unshare-cgroup-try"]
+    if not host_net:
+        a.append("--unshare-net")
     if not processes:
         a.append("--unshare-pid")
     a += ["--ro-bind", "/", "/", "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
@@ -93,6 +97,10 @@ def build_look(cmd, home, hide=(), ro=(), mem_mb=512, cpu_s=120, processes=False
     a += ["--setenv", "HOME", home, "--setenv", "PATH", "/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
           "--unsetenv", "WAYLAND_DISPLAY", "--unsetenv", "DISPLAY", "--unsetenv", "DBUS_SESSION_BUS_ADDRESS",
           "--unsetenv", "XDG_RUNTIME_DIR", "--unsetenv", "AIOS_TOKEN", "--chdir", home]
+    if audio_sock and os.path.exists(audio_sock):
+        # Only the sound server's socket, in a run folder of its own (the rest of /run/user stays hidden).
+        rdir = os.path.dirname(audio_sock)
+        a += ["--dir", rdir, "--ro-bind", audio_sock, audio_sock, "--setenv", "XDG_RUNTIME_DIR", rdir]
     # A read-only check never starts a program that a repository's own settings name (fsmonitor, diff and
     # pager programs), whatever the repository says.
     git_env = [("core.fsmonitor", "false"), ("core.pager", "cat"), ("core.hooksPath", "/dev/null"),

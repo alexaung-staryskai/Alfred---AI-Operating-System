@@ -26,6 +26,10 @@ import uuid
 GROUPS = {"changes": ("file.write", "file.move", "file.trash", "file.mkdir", "git.commit", "git.failed", "memory.forget",
                       "skill.save", "undo", "memory.remember", "calendar.add", "calendar.move", "calendar.delete"),
           "commands": ("command.run", "command.check", "git.push"),
+          # v0.5: things that act outside a file: mail sent, invites answered, system settings, the clipboard, the screen
+          "system": ("mail.send", "mail.undo", "calendar.respond", "system.volume", "system.brightness", "system.wifi",
+                     "system.display", "system.app", "system.clipboard", "system.screenshot", "safety.stop",
+                     "safety.resume", "safety.seal"),
           "web": ("web.read", "web.search", "api.call", "api.write", "mcp.call", "mcp.risky", "connector.read", "file.read",
                   "file.list", "cloud.send"),
           # Who allowed what, and changes to settings, tools and connections (for an audit)
@@ -33,9 +37,17 @@ GROUPS = {"changes": ("file.write", "file.move", "file.trash", "file.mkdir", "gi
                      "mcp.change", "api.add", "api.remove", "api.change", "log.prune", "task.dismiss", "task.stop",
                      "task.done", "task.reopen"),
           "blocked": ("guard.block", "guard.note", "tool.fixed", "tool.stopped", "guard.ask", "access.denied",
-                      "command.denied")}
+                      "command.denied", "safety.refused")}
+# Rows that record what you did yourself (not the AI): left out of "Actions today".
+USER_KINDS = ("safety.stop", "safety.resume", "settings.change", "task.stop", "task.done", "task.reopen", "task.dismiss",
+              "access.grant", "access.revoke", "access.restore", "history.clear", "log.prune", "contact.add", "contact.delete")
 KEEP_DAYS = 30          # snapshots for Undo
 LOG_DAYS = 2557         # rows of the log itself: 7 years by default, as many record-keeping rules ask (a setting)
+
+
+def like_safe(q):
+    """A search word for LIKE ... ESCAPE '\\': % and _ are plain characters, not wildcards."""
+    return str(q).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def file_hash(path):
@@ -50,10 +62,16 @@ def file_hash(path):
 
 
 class ActionLog:
-    def __init__(self, store, snapdir):
+    def __init__(self, store, snapdir, marker=None):
         self.s = store
         self.dir = snapdir
         os.makedirs(self.dir, exist_ok=True)
+        # v0.5: a copy of the newest seal and the row count, kept in a file of its own (outside the database), so
+        # deleting every row and the meta table together still shows at the next start or check.
+        # A log kept only in memory (tests) has no marker unless one is named.
+        self.marker_path = marker or (os.path.join(os.path.dirname(os.path.abspath(snapdir)), "actionlog.seal")
+                                      if getattr(store, "path", None) else None)
+        self.seal_state = {"ok": True, "broken_at": None, "note": ""}
         with self.s.lock:
             self.s.db.execute("CREATE TABLE IF NOT EXISTS actions(id TEXT PRIMARY KEY, ts REAL, task_id TEXT, task_title TEXT,"
                               " kind TEXT, summary TEXT, detail TEXT, asked INTEGER DEFAULT 0, undo TEXT, undone REAL)")
@@ -66,6 +84,7 @@ class ActionLog:
             # the seal of the last row the keep-for setting removed: the start of the chain for what is kept
             self.s.db.execute("CREATE TABLE IF NOT EXISTS actions_meta(k TEXT PRIMARY KEY, v TEXT)")
             self.s.db.commit()
+        self.check_marker()
 
     # ---- writing
     def add(self, task, kind, summary, detail="", asked=False, undo=None, how=None):
@@ -77,8 +96,9 @@ class ActionLog:
         if how is None:
             how = self.default_how(task, kind, asked)
         row = (aid, time.time(), getattr(task, "id", "") or "", getattr(task, "title", "") or "", kind, summary[:300],
-               (detail or "")[:4000], 1 if asked else 0, json.dumps(undo) if undo else None, how[:60])
+               (detail or "")[:4000], 1 if asked else 0, json.dumps(undo) if undo else None, how[:120])
         with self.s.lock:
+            self.check_marker()
             last = self.s.q("SELECT rowid AS rid, chain FROM actions ORDER BY rowid DESC LIMIT 1", one=True)
             head = self.s.q("SELECT v FROM actions_meta WHERE k='head'", one=True)
             anchor = self.s.q("SELECT v FROM actions_meta WHERE k='anchor'", one=True)
@@ -96,7 +116,86 @@ class ActionLog:
             # Where sealing began, and the newest seal: so wiping every seal, or deleting the newest rows, shows too.
             self.s.x("INSERT OR IGNORE INTO actions_meta(k, v) VALUES('first_sealed', ?)", (str(rid),))
             self.s.x("INSERT OR REPLACE INTO actions_meta(k, v) VALUES('head', ?)", (f"{rid}:{chain}",))
+            self.write_marker(f"{rid}:{chain}")
         return aid
+
+    # ---- v0.5: the seal kept outside the database
+    def _read_marker(self):
+        if not self.marker_path:
+            return {}
+        try:
+            with open(self.marker_path) as f:
+                m = json.load(f)
+            return m if isinstance(m, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    def write_marker(self, head=None, extra=None):
+        if not self.marker_path:
+            return
+        m = self._read_marker()
+        if head is None:
+            h = self.s.q("SELECT v FROM actions_meta WHERE k='head'", one=True)
+            head = (h or {}).get("v") or ""
+        n = self.s.q("SELECT COUNT(*) AS n FROM actions", one=True)["n"]
+        m.update({"head": head, "count": int(n), "ts": time.time(), "db": os.path.abspath(self.s.path)
+                  if getattr(self.s, "path", None) else ""})
+        if extra:
+            m.update(extra)
+        tmp = self.marker_path + ".tmp"
+        try:
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+            with os.fdopen(fd, "w") as f:
+                json.dump(m, f)
+            os.replace(tmp, self.marker_path)
+        except OSError:
+            pass
+
+    def check_marker(self):
+        """Compare the seal kept in the marker file with the database. If the log had rows and now has none, and its
+        own record of the newest seal is gone too, it was deleted outside Agent-OS: say so, and start a new log."""
+        if not self.marker_path:
+            return self.seal_state
+        m = self._read_marker()
+        if m.get("broken_at"):
+            self.seal_state = {"ok": False, "broken_at": m["broken_at"], "note": m.get("note", "")}
+        mhead = m.get("head") or ""
+        if not mhead or ":" not in mhead:
+            if not m:
+                self.write_marker()
+            return self.seal_state
+        h = self.s.q("SELECT v FROM actions_meta WHERE k='head'", one=True)
+        dbhead = (h or {}).get("v") or ""
+        n = self.s.q("SELECT COUNT(*) AS n FROM actions", one=True)["n"]
+        mrid, mchain = mhead.split(":", 1)
+        gone = False
+        if not dbhead and not n:
+            gone = int(m.get("count") or 0) > 0 or bool(mchain)
+        elif dbhead != mhead:
+            # The newest row the marker knows of must still be there (with its seal), unless the database moved on
+            # past it (a crash between the two writes): then rows newer than it exist.
+            row = self.s.q("SELECT chain FROM actions WHERE rowid=?", (int(mrid) if mrid.isdigit() else -1,), one=True)
+            newer = self.s.q("SELECT COUNT(*) AS n FROM actions WHERE rowid>?", (int(mrid) if mrid.isdigit() else 0,), one=True)["n"]
+            if (not row or (row.get("chain") or "") != mchain) and not newer:
+                gone = True
+        if gone:
+            at = time.time()
+            last = m.get("ts")
+            note = ("The action log was deleted outside Agent-OS. It was found at " + time.strftime("%H:%M on %a %d %b", time.localtime(at)) +
+                    ((". The last entry before that was written at " + time.strftime("%H:%M on %a %d %b", time.localtime(last))) if last else "") +
+                    ". Actions before then can't be checked or undone. A new sealed log started then.")
+            self.seal_state = {"ok": False, "broken_at": at, "note": note}
+            self.write_marker(head="", extra={"broken_at": at, "note": note, "count": 0})
+            # The new log starts with a row that says so (and the marker follows the new chain from here).
+            self.s.x("DELETE FROM actions_meta WHERE k IN ('gap')")
+            try:
+                self.add(None, "safety.seal", "The action log was deleted outside Agent-OS. A new sealed log starts here.",
+                         note, how="Agent-OS check")
+            except Exception:  # noqa: BLE001
+                pass
+        elif dbhead != mhead:
+            self.write_marker(dbhead)
+        return self.seal_state
 
     @staticmethod
     def seal(prev, row):
@@ -143,7 +242,11 @@ class ActionLog:
             if (last and (str(last["rid"]) != hrid or (last["chain"] or "") != hchain)) or (not last and hchain != (meta.get("anchor") or "")):
                 bad.append({"id": "", "ts": last["ts"] if last else 0, "summary": "The newest entries are missing or were replaced.",
                             "why": "newest removed"})
-        return {"ok": not bad, "checked": checked, "broken": bad[:20], "unsealed": unsealed}
+        seal = self.check_marker()
+        if not seal["ok"]:
+            bad.insert(0, {"id": "", "ts": seal["broken_at"] or 0, "summary": "The whole log was deleted outside Agent-OS.",
+                           "why": "log deleted"})
+        return {"ok": not bad, "checked": checked, "broken": bad[:20], "unsealed": unsealed, "seal": seal}
 
     @staticmethod
     def default_how(task, kind, asked):
@@ -186,8 +289,8 @@ class ActionLog:
             where.append("ts<?")
             args.append(until)
         if q:
-            where.append("(summary LIKE ? OR task_title LIKE ? OR detail LIKE ?)")
-            args += ["%" + q + "%"] * 3
+            where.append("(summary LIKE ? ESCAPE '\\' OR task_title LIKE ? ESCAPE '\\' OR detail LIKE ? ESCAPE '\\')")
+            args += ["%" + like_safe(q) + "%"] * 3
         sql = "SELECT * FROM actions" + (" WHERE " + " AND ".join(where) if where else "") + \
             (" ORDER BY ts ASC" if oldest_first else " ORDER BY ts DESC")
         if limit:
@@ -206,8 +309,8 @@ class ActionLog:
             where.append("ts<?")
             args.append(until)
         if q:
-            where.append("(summary LIKE ? OR task_title LIKE ? OR detail LIKE ?)")
-            args += ["%" + q + "%"] * 3
+            where.append("(summary LIKE ? ESCAPE '\\' OR task_title LIKE ? ESCAPE '\\' OR detail LIKE ? ESCAPE '\\')")
+            args += ["%" + like_safe(q) + "%"] * 3
         r = self.s.q("SELECT COUNT(*) AS n FROM actions" + (" WHERE " + " AND ".join(where) if where else ""), tuple(args), one=True)
         return int(r["n"]) if r else 0
 
@@ -225,7 +328,8 @@ class ActionLog:
                   "connector": "Connector", "api": "API", "calendar": "Calendar", "memory": "Memory", "model": "Model",
                   "guard": "Guard", "tool": "Checker", "task": "Task", "access": "Access", "skill": "Skill",
                   "cloud": "Cloud", "app": "App", "disk": "Disk", "gpu": "GPU driver", "network": "Network",
-                  "display": "Display", "weather": "Weather", "log": "Action log", "undo": "Undo", "settings": "Settings"}
+                  "display": "Display", "weather": "Weather", "log": "Action log", "undo": "Undo", "settings": "Settings",
+                  "mail": "Mail", "system": "System", "safety": "Safety", "contact": "Contacts", "history": "History"}
 
     @classmethod
     def kind_words(cls, kind):
@@ -234,13 +338,27 @@ class ActionLog:
 
     @staticmethod
     def allowed_words(r):
-        how = (r.get("how") or "").lower()
-        if r["kind"].startswith("guard.") or how.startswith("blocked") or "nothing done" in how:
+        """How a step was allowed, in a few words: "yes, by you" (at the desk), "yes, on your phone with a code",
+        "yes, in Telegram with a passkey", "your rule: volume and brightness", "no", "nothing done", "no ask needed"."""
+        full = (r.get("how") or "").strip()
+        base = full.split(" · ")[0]            # " · <device name>" comes last and is never read as words
+        how = base.lower()
+        kind = r.get("kind") or ""
+        if kind.startswith("guard.") or kind == "safety.refused" or how.startswith("blocked") or "nothing done" in how \
+                or how == "stop":
             return "nothing done"
-        if r["kind"].endswith(".denied") or how.endswith(": no") or how == "you: no":
-            return "no"
-        if how.startswith("you") or "you said" in how or "always" in how or "this task" in how or r["asked"]:
-            return "yes, by you"
+        where = ("on your phone" if "on your phone" in how else "in Telegram" if "in telegram" in how or how == "telegram"
+                 else "with Super+Esc" if "super+esc" in how else "on your phone" if how == "phone" else "")
+        check = " with a passkey" if "(passkey)" in how else " with a code" if "code)" in how else ""
+        if kind.endswith(".denied") or how.endswith(": no") or how == "you: no":
+            return "no" + (", " + where if where else "")
+        if how.startswith("your rule"):
+            rule = base.split(":", 1)[1].strip() if ":" in base else ""
+            rule = rule[len("no ask for "):] if rule.lower().startswith("no ask for ") else rule
+            return "your rule: " + rule if rule else "your rule"
+        you = how in ("you", "phone", "telegram") or how.startswith(("you ", "you:", "you,", "you("))
+        if you or "you said" in how or "always" in how or "this task" in how or r.get("asked"):
+            return f"yes, {where}{check}" if where else "yes, by you"
         return "no ask needed"
 
     def export_csv(self, group="all", q="", since=None, count=False, until=None):
@@ -279,8 +397,10 @@ class ActionLog:
     def _counts_now(self):
         lt = time.localtime()             # "today" means since local midnight, as the desk says
         day = time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday, 0, 0, 0, 0, 0, -1))
-        rows = self.s.q("SELECT kind, asked FROM actions WHERE ts >= ?", (day,))
-        return {"today": len(rows), "asked": sum(1 for r in rows if r["asked"]),
+        rows = self.s.q("SELECT kind, asked, task_id FROM actions WHERE ts >= ?", (day,))
+        # "Actions today" counts what tasks did; your own Stop, Resume, settings and task buttons are not the AI's.
+        mine = [r for r in rows if r["task_id"] and r["kind"] not in USER_KINDS]
+        return {"today": len(mine), "asked": sum(1 for r in mine if r["asked"]), "events": len(rows),
                 "blocked": sum(1 for r in rows if r["kind"] in ("guard.block", "tool.stopped")),
                 "fixed": sum(1 for r in rows if r["kind"] == "tool.fixed"),
                 "undoable": sum(1 for r in self.list("changes", limit=500) if r["can_undo"])}
@@ -388,3 +508,4 @@ class ActionLog:
                     end = self.s.q("SELECT chain FROM actions WHERE rowid = ?", (last["r"],), one=True)
                     self.s.x("INSERT OR REPLACE INTO actions_meta(k, v) VALUES('anchor', ?)", ((end or {}).get("chain") or "",))
                     self.s.x("DELETE FROM actions WHERE rowid <= ?", (last["r"],))
+                    self.write_marker()

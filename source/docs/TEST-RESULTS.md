@@ -1,3 +1,86 @@
+# v0.5 test results (13 Dec 2026)
+
+ISOs: `agent-os-0.5.0-ubuntu-amd64.iso` and `agent-os-0.5.0-ubuntu-arm64.iso`,
+split into parts of at most 95 MB (see `JOIN-THE-ISO.txt`). SHA-256 sums are in the `.sha256` files.
+Voice and screen reading are not in the ISO: they download from **Settings > Voice** (packs in `packs/v0.5.0/`, signed).
+
+## How v0.5 was tested
+
+As for v0.4: the build was reviewed by four people, then fixed, then checked again.
+
+- a **developer** (31 findings), an **IT project manager** (21), an **accountant** (22) and a **sales executive** (20): 94 in all, 5 of them blockers (old docs, no undo for a sent mail on the desk, no switch for sending mail, phone approvals that led nowhere, an "Anywhere" phone mode that didn't exist yet).
+- Every finding and what was done about it is listed in `FINDINGS-v0.5.md`. 85 are fixed, 4 partly, and 5 are known limits below.
+- Then the ISOs were booted on every common virtual display card (below), and the built-in self-test ran inside both.
+
+| Suite (on the build machine) | Result |
+|---|---|
+| v0.5 checks (`tests/run-v05-test.sh`) | **174 of 174** |
+| v0.5 together with the service (`run-v05-integration-test.sh`) | **122 of 122** |
+| Phone, authenticator codes, Telegram (`remote_test.py`) | **209 of 209** |
+| Voice and screen reading (`media_test.py`) | **167 of 167** |
+| Folder paths in Settings (`run-paths-test.sh`) | **67 of 67** |
+| Apps inventory (`run-inventory-test.sh`) | **101 of 101** |
+| Time zone (`run-timezone-test.sh`) | **55 of 55** |
+| Model comparison (`run-model-compare-test.sh`) | **30 of 30** |
+| v0.4 checks | **408 of 408** |
+| Agent checks | **50 of 50** |
+| v0.3 checks | **87 of 87** |
+| All 28 pages drawn at 1067x800 and 800x600, both themes | No errors |
+
+@@SELFTEST@@
+
+## Display cards
+
+Each ISO was booted in QEMU (the engine inside UTM) on each card, with no change to any setting.
+The desk counted as working only if it stayed up for over a minute with no crash in its log
+**and** the screenshot showed it properly (pictures in `screenshots/v0.5/`).
+
+| Card | ISO | Result |
+|---|---|---|
+| ramfb | ARM64 | Desk shows, 800x600 |
+| virtio-gpu-pci | ARM64 | Desk shows, 1920x1080 |
+| Boot menu start (UEFI, ramfb) | ARM64 | Desk shows |
+| virtio-vga | x86 (UEFI) | Desk shows, 1920x1080 |
+| VGA (standard) | x86 (UEFI) | Desk shows, 1680x1050 |
+| bochs-display | x86 (UEFI) | Desk shows, 1680x1050 |
+| qxl-vga | x86 (UEFI) | Desk shows, 1920x1080 |
+| cirrus-vga | x86 (UEFI) | Desk shows, 1360x768 |
+| Boot menu start (BIOS, VGA) | x86 | Desk shows |
+| vmware-svga | x86 (UEFI) | Desk shows, 1280x800 (after fix 6) |
+| virtio-gpu-gl-pci | ARM64 | Not tested (the build machine has no graphics chip for GL) |
+
+### Display bugs found and fixed
+
+1. **The desk crashed in a loop on small screens (the v0.4 blank screen on UTM ARM64).** Qt 6.4 crashed when the window was made full-screen while it was still being built. The desk now goes full-screen a moment after it opens. Alex confirmed the cause on his Mac with v0.4.
+2. **Black patches and a desk bigger than the screen at 800x600.** Shrinking the desk by 0.75 on small screens draws wrongly on Wayland in Qt 6.4. Removed; the pages now fit 800x600 by layout.
+3. **Black screen on the standard VGA card at 1920x1080.** The card has 16 MB of memory, too little for that size. Agent-OS now picks the biggest size the card's memory can hold (1680x1050 here).
+4. **If the desk can't start at all**, Agent-OS tries a safe drawing mode by itself, and after that opens a window saying what went wrong and where the log is, instead of a blank screen.
+5. **"Safe graphics" boot entry** now keeps the firmware's screen when the graphics driver can't start.
+6. **No picture at all on QEMU's VMware card.** The VMware graphics driver took over the screen, then failed outside real VMware. It now loads only when the computer says it is VMware; elsewhere the basic screen stays and the desk shows.
+
+## Qwen3.5 4B against Gemma 4 and LFM3
+
+Not run on real models: model files can't be downloaded on the build machine (Hugging Face is blocked).
+v0.5 has the test ready instead. Gemma 4 E4B and E2B are on the Models page (marked for testing). LFM3 1.7B
+is test only (its licence doesn't fit the Apache-2.0 rule, so you copy its file in by hand). Then
+`/opt/aios/bin/aios-model-compare qwen3.5-4b gemma-4-e4b gemma-4-e2b lfm3-1.7b` runs each model on the same 20
+single-step and 11 multi-step agent tasks, measures speed, memory and load time, and writes a side-by-side
+report to `~/Documents`. See "Comparing models side by side" in `ADMIN.md`. Qwen3.5 4B stays the default
+unless that report says otherwise. The test itself passed 30 of 30 checks against a stand-in model.
+
+## Known limits
+
+- **Not tested with real services or hardware:** real models (and Gemma 4's real scores), real cloud keys, real Google, Microsoft and Zoom sign-ins and mail sending, Telegram's real servers, real Wi-Fi, a real microphone, UTM, VirtualBox and VMware themselves, a real power-off. All were tested against stand-ins.
+- **Voice and screen-reading downloads:** the packs install and are signature-checked (a changed list is refused), but the parts they fetch with apt were not tried with a network here.
+- **Phone reach** is same Wi-Fi only, over plain http, so passkeys can't work; approvals use an authenticator code. Away from home, use Telegram. No secure tunnel yet.
+- **Gmail** still needs your own client ID from Google (CONNECTORS.md).
+- **Screen reading** is English only. **Translate** always starts with English as the target.
+- **Meeting notes** don't turn action items into reminders or drafts yet.
+- **Apps inventory:** Snap apps aren't listed; removing an app wasn't tried on a real installed system; dependencies are approximate. Only Firefox has a Flathub entry in Get apps.
+- **No fleet tools:** no central policy, logs or single sign-on; each computer is set up on its own.
+- **vmware-svga** (QEMU's VMware card) runs at 1280x800 only, using the basic screen; virtio-gpu-gl wasn't tested.
+- The action log's seal is on the same computer (see `ADMIN.md`).
+
 # v0.4 test results (12 Dec 2026)
 
 ISOs: `agent-os-0.4.0-ubuntu-amd64.iso` and `agent-os-0.4.0-ubuntu-arm64.iso`,

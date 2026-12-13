@@ -1,8 +1,15 @@
 #!/bin/sh
 # Agent-OS runs on Qt Quick's software renderer so it needs no GPU.
-export QT_QPA_PLATFORM=wayland
+export QT_QPA_PLATFORM="${AIOS_QPA:-wayland}"
 export QT_QUICK_BACKEND=software
 export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+# Fallback mode (aios-session sets AIOS_SAFE_DESK=1 after repeated crashes): X11 through
+# Xwayland with no OpenGL at all, and Mesa's software driver for anything that still asks.
+if [ "${AIOS_SAFE_DESK:-}" = 1 ]; then
+  export QT_QPA_PLATFORM=xcb QT_XCB_GL_INTEGRATION=none LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
+fi
+# No QT_SCALE_FACTOR below 1: on Wayland, Qt 6.4 draws a fractional scale wrongly (the window
+# overflows the screen and leaves black patches). Small screens get layouts that fit 800x600.
 # The desk reads the AI service's key for this boot from a file only this user can read
 # (its name goes on the command line, never the key itself).
 export QML_XHR_ALLOW_FILE_READ=1

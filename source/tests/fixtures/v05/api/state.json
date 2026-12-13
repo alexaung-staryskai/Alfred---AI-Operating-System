@@ -1,0 +1,102 @@
+{
+ "safety": {
+  "frozen": false,
+  "frozen_at": null,
+  "frozen_summary": "",
+  "acting": null,
+  "blocked_today": 2,
+  "guard_on": true,
+  "sandbox_on": true,
+  "seal": {
+   "ok": true,
+   "broken_at": null,
+   "note": ""
+  }
+ },
+ "loading": null,
+ "session": {
+  "id": "s3",
+  "started": 1797148920
+ },
+ "history_days": 90,
+ "phone": {
+  "available": true,
+  "enabled": true,
+  "why_not": "",
+  "mode": "wifi",
+  "url": "http://192.168.1.20:7701",
+  "paired": [
+   {
+    "id": "ph1",
+    "name": "Pixel 8",
+    "paired": 1796947200,
+    "last_seen": 1797156720
+   }
+  ]
+ },
+ "telegram": {
+  "enabled": true,
+  "linked": true,
+  "account": "@sample_user",
+  "signed_in_until": 1797199200
+ },
+ "voice": {
+  "model": "Whisper base",
+  "listening": false,
+  "meeting": null,
+  "addon": true,
+  "available": true,
+  "line": "",
+  "frozen": false
+ },
+ "vision": {
+  "model": "",
+  "available": true,
+  "size_h": "520.7 MB",
+  "name_offer": "SmolVLM 500M",
+  "download": null
+ },
+ "ocr": {
+  "available": true,
+  "addon": true,
+  "busy": "",
+  "lang": "eng",
+  "shots": 0
+ },
+ "addons": {
+  "voice": {
+   "name": "voice",
+   "title": "Voice",
+   "installed": true,
+   "helper_installed": true,
+   "size_mb": 182,
+   "parts": [
+    "Whisper speech-to-text program",
+    "espeak-ng (spoken answers)",
+    "ffmpeg (voice notes from your phone)"
+   ],
+   "missing": [],
+   "state": "idle",
+   "pct": 0,
+   "line": "",
+   "error": "",
+   "can_get": true
+  },
+  "ocr": {
+   "name": "ocr",
+   "title": "Screen reading",
+   "installed": true,
+   "helper_installed": true,
+   "size_mb": 31,
+   "parts": [
+    "Tesseract text reader (English)"
+   ],
+   "missing": [],
+   "state": "idle",
+   "pct": 0,
+   "line": "",
+   "error": "",
+   "can_get": true
+  }
+ }
+}

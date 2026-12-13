@@ -1,0 +1,543 @@
+{
+ "models": [
+  {
+   "id": "model:Qwen_Qwen3.5-4B-Q4_K_M.gguf",
+   "model": true,
+   "name": "Qwen3.5 4B (main)",
+   "role": "main",
+   "ver": "4-bit \u00b7 Apache-2.0",
+   "version": "Qwen_Qwen3.5-4B-Q4_K_M.gguf",
+   "source": "On this PC",
+   "by": "system",
+   "by_words": "Came with Agent-OS",
+   "system": true,
+   "size": 2841640960,
+   "size_h": "2.6 GB",
+   "date": "2 Nov 2026",
+   "chains": [
+    [
+     "agent",
+     "llama",
+     "mem",
+     3
+    ],
+    [
+     "agent",
+     "llama",
+     "fs",
+     1
+    ]
+   ],
+   "may": [
+    [
+     "Read your files",
+     "Folders you allowed always: ~/Documents; others ask first",
+     "ok"
+    ],
+    [
+     "Internet",
+     "Asks first (web search and pages)",
+     "ask"
+    ],
+    [
+     "Run commands",
+     "In the sandbox, asks each time",
+     "ask"
+    ],
+    [
+     "Send mail or messages",
+     "Asks each time",
+     "ask"
+    ],
+    [
+     "Change settings",
+     "Volume and brightness without asking; the rest asks each time",
+     "ask"
+    ],
+    [
+     "Model files and its own keys",
+     "Never: protected places are not offered",
+     "no"
+    ],
+    [
+     "Admin (sudo)",
+     "Never",
+     "no"
+    ]
+   ],
+   "note": "The main model. It plans and answers. Everything it does goes in the action log, and Stop freezes it.",
+   "sub": "tools ask first",
+   "path": {
+    "full": "/opt/aios/models/Qwen_Qwen3.5-4B-Q4_K_M.gguf",
+    "short": "\u2026/Qwen_Qwen3.5-4B-Q4_K_M",
+    "perm": "root:root 644",
+    "words": "644 \u00b7 owner root: read and change \u00b7 group root: read \u00b7 everyone else: read",
+    "files": 1
+   },
+   "file_rule": "read-only to the agent, only an admin can change it",
+   "removable": false,
+   "why_not": "Remove models in Models.",
+   "can_open": false,
+   "user_dir": false
+  },
+  {
+   "id": "model:Qwen3.5-0.8B-Q4_K_M.gguf",
+   "model": true,
+   "name": "Qwen3.5 0.8B (draft)",
+   "role": "draft",
+   "ver": "4-bit \u00b7 Apache-2.0",
+   "version": "Qwen3.5-0.8B-Q4_K_M.gguf",
+   "source": "On this PC",
+   "by": "system",
+   "by_words": "Came with Agent-OS",
+   "system": true,
+   "size": 558891008,
+   "size_h": "533 MB",
+   "date": "2 Nov 2026",
+   "chains": [
+    [
+     "agent",
+     "llama",
+     "mem",
+     1
+    ]
+   ],
+   "may": [
+    [
+     "Read your files",
+     "No",
+     "no"
+    ],
+    [
+     "Internet",
+     "No",
+     "no"
+    ],
+    [
+     "Run commands",
+     "No",
+     "no"
+    ],
+    [
+     "Send mail or messages",
+     "No",
+     "no"
+    ],
+    [
+     "Change settings",
+     "No",
+     "no"
+    ],
+    [
+     "Admin (sudo)",
+     "Never",
+     "no"
+    ]
+   ],
+   "note": "Guesses the next few words so the main model answers faster. It has no tools, so it cannot act on its own.",
+   "sub": "drafts words only",
+   "path": {
+    "full": "/opt/aios/models/Qwen3.5-0.8B-Q4_K_M.gguf",
+    "short": "\u2026/Qwen3.5-0.8B-Q4_K_M",
+    "perm": "root:root 644",
+    "words": "644 \u00b7 owner root: read and change \u00b7 group root: read \u00b7 everyone else: read",
+    "files": 1
+   },
+   "file_rule": "read-only to the agent, only an admin can change it",
+   "removable": false,
+   "why_not": "Remove models in Models.",
+   "can_open": false,
+   "user_dir": false
+  },
+  {
+   "id": "model:all-MiniLM-L6-v2-Q8_0.gguf",
+   "model": true,
+   "name": "MiniLM L6 v2",
+   "role": "meaning search",
+   "ver": "8-bit \u00b7 Apache-2.0",
+   "version": "all-MiniLM-L6-v2-Q8_0.gguf",
+   "source": "On this PC",
+   "by": "system",
+   "by_words": "Came with Agent-OS",
+   "system": true,
+   "size": 26214400,
+   "size_h": "25 MB",
+   "date": "2 Nov 2026",
+   "chains": [
+    [
+     "agent",
+     "llama",
+     "mem",
+     1
+    ]
+   ],
+   "may": [
+    [
+     "Read your files",
+     "No: it only turns text into numbers",
+     "no"
+    ],
+    [
+     "Internet",
+     "No",
+     "no"
+    ],
+    [
+     "Run commands",
+     "No",
+     "no"
+    ],
+    [
+     "Send mail or messages",
+     "No",
+     "no"
+    ],
+    [
+     "Change settings",
+     "No",
+     "no"
+    ],
+    [
+     "Admin (sudo)",
+     "Never",
+     "no"
+    ]
+   ],
+   "note": "Turns text into numbers for meaning search in memory and skills. It has no tools.",
+   "sub": "no tools",
+   "path": {
+    "full": "/opt/aios/models/all-MiniLM-L6-v2-Q8_0.gguf",
+    "short": "\u2026/all-MiniLM-L6-v2-Q8_0",
+    "perm": "root:root 644",
+    "words": "644 \u00b7 owner root: read and change \u00b7 group root: read \u00b7 everyone else: read",
+    "files": 1
+   },
+   "file_rule": "read-only to the agent, only an admin can change it",
+   "removable": false,
+   "why_not": "Remove models in Models.",
+   "can_open": false,
+   "user_dir": false
+  },
+  {
+   "id": "model:ggml-base.en.bin",
+   "model": true,
+   "name": "Whisper base (English) (voice)",
+   "role": "voice",
+   "ver": "Whisper \u00b7 MIT",
+   "version": "ggml-base.en.bin",
+   "source": "On this PC",
+   "by": "you",
+   "by_words": "You added",
+   "system": false,
+   "size": 148897792,
+   "size_h": "142 MB",
+   "date": "2 Nov 2026",
+   "chains": [
+    [
+     "agent",
+     "whisper",
+     "mem",
+     1
+    ],
+    [
+     "agent",
+     "whisper",
+     "snd",
+     1
+    ]
+   ],
+   "may": [
+    [
+     "Microphone",
+     "Only while you hold Talk",
+     "ask"
+    ],
+    [
+     "Read your files",
+     "No",
+     "no"
+    ],
+    [
+     "Internet",
+     "No",
+     "no"
+    ],
+    [
+     "Run commands",
+     "No",
+     "no"
+    ],
+    [
+     "Admin (sudo)",
+     "Never",
+     "no"
+    ]
+   ],
+   "note": "Turns your voice into text on this computer. Nothing you say leaves the computer.",
+   "sub": "mic while you hold Talk",
+   "path": {
+    "full": "/opt/aios/voice/ggml-base.en.bin",
+    "short": "\u2026/ggml-base.en.bin",
+    "perm": "root:root 644",
+    "words": "644 \u00b7 owner root: read and change \u00b7 group root: read \u00b7 everyone else: read",
+    "files": 1
+   },
+   "file_rule": "read-only to the agent, its file tools never open it",
+   "removable": false,
+   "why_not": "Remove voice models in Settings, Voice.",
+   "can_open": false
+  },
+  {
+   "id": "cloud:anthropic",
+   "model": true,
+   "name": "Claude (cloud)",
+   "role": "cloud",
+   "ver": "claude-sonnet-4-5",
+   "version": "claude-sonnet-4-5",
+   "source": "Cloud",
+   "by": "you",
+   "by_words": "You added",
+   "system": false,
+   "size": 0,
+   "size_h": "key only",
+   "date": "11 Dec 2026",
+   "chains": [
+    [
+     "agent",
+     "https",
+     "net",
+     2
+    ]
+   ],
+   "may": [
+    [
+     "Sends out",
+     "Your request and any file you attach, after you OK it",
+     "ask"
+    ],
+    [
+     "Read your files",
+     "Folders you allowed always: ~/Documents; others ask first",
+     "ok"
+    ],
+    [
+     "Internet",
+     "Asks first (web search and pages)",
+     "ask"
+    ],
+    [
+     "Run commands",
+     "In the sandbox, asks each time",
+     "ask"
+    ],
+    [
+     "Send mail or messages",
+     "Asks each time",
+     "ask"
+    ],
+    [
+     "Change settings",
+     "Volume and brightness without asking; the rest asks each time",
+     "ask"
+    ],
+    [
+     "Admin (sudo)",
+     "Never",
+     "no"
+    ]
+   ],
+   "note": "Used only when you pick cloud mode. Its key is in your home folder and only your account can read it.",
+   "sub": "sends requests out",
+   "path": {
+    "full": "~/.local/share/aios/keys.json",
+    "short": "cal/share/aios/keys.json",
+    "perm": "",
+    "words": "",
+    "files": 1
+   },
+   "file_rule": "only your account can read the key",
+   "removable": false,
+   "why_not": "Remove the key in Settings, Cloud.",
+   "can_open": false
+  }
+ ],
+ "users": {
+  "agent": {
+   "label": "AI agent",
+   "sub": "sandboxed \u00b7 no sudo",
+   "title": "AI agent",
+   "kicker": "AI agent account",
+   "user": "alex",
+   "groups": [
+    "alex",
+    "sudo",
+    "audio",
+    "video",
+    "render",
+    "input",
+    "netdev"
+   ],
+   "sudo": false,
+   "rows": [
+    [
+     "Account",
+     "alex, the same account as you; the AI's commands run in a sandbox"
+    ],
+    [
+     "Groups",
+     "Dropped inside the sandbox"
+    ],
+    [
+     "Admin (sudo)",
+     "No. Installs and removals use Agent-OS helpers, each after your OK on a card"
+    ],
+    [
+     "Its data",
+     "/var/lib/aios \u00b7 root:root 755 and ~/.local/share/aios"
+    ]
+   ],
+   "note": "The AI agent reaches your files only through folders you share with it and the approval cards. Model files and its own keys are never open to its file tools."
+  }
+ },
+ "deps": {
+  "llama": {
+   "id": "llama",
+   "label": "llama.cpp",
+   "pkg": "Agent-OS llama.cpp (built for this computer)",
+   "path": "/opt/aios/llama",
+   "note": "Runs local models on the processor, no graphics card needed.",
+   "kernel": [
+    "mem",
+    "fs"
+   ]
+  },
+  "whisper": {
+   "id": "whisper",
+   "label": "whisper.cpp",
+   "pkg": "Agent-OS voice add-on",
+   "path": "/opt/aios/whisper",
+   "note": "Turns speech into text on this computer.",
+   "kernel": [
+    "mem",
+    "snd"
+   ]
+  },
+  "https": {
+   "id": "https",
+   "label": "HTTPS (OpenSSL)",
+   "pkg": "Python ssl, libssl3",
+   "path": "/usr/lib/python3/ssl",
+   "note": "Sends requests to the cloud service, encrypted.",
+   "kernel": [
+    "net"
+   ]
+  }
+ },
+ "kernel": {
+  "fs": {
+   "label": "File systems",
+   "sub": "owner \u00b7 group \u00b7 others",
+   "groups": [],
+   "access": "File owner, group and everyone else (the permissions on each file)",
+   "note": "Reading and writing files on your disks (ext4).",
+   "id": "fs",
+   "in_groups": []
+  },
+  "net": {
+   "label": "Network",
+   "sub": "no group needed",
+   "groups": [
+    "netdev"
+   ],
+   "access": "No group needed to connect out; group netdev may change Wi-Fi and wired settings",
+   "note": "Wi-Fi, wired and internet connections.",
+   "id": "net",
+   "in_groups": [
+    "netdev"
+   ]
+  },
+  "gfx": {
+   "label": "Graphics",
+   "sub": "groups: video, render",
+   "groups": [
+    "video",
+    "render"
+   ],
+   "dev": "/dev/dri",
+   "access": "Groups video and render (/dev/dri)",
+   "note": "The screen and the graphics card (DRM). The desktop session also hands it to the apps it starts.",
+   "id": "gfx",
+   "in_groups": [
+    "video",
+    "render"
+   ]
+  },
+  "snd": {
+   "label": "Sound",
+   "sub": "group: audio",
+   "groups": [
+    "audio"
+   ],
+   "dev": "/dev/snd",
+   "access": "Group audio (/dev/snd), or the desktop session's sound service",
+   "note": "Speakers and microphone (ALSA, through PipeWire).",
+   "id": "snd",
+   "in_groups": [
+    "audio"
+   ]
+  },
+  "input": {
+   "label": "Input devices",
+   "sub": "group: input",
+   "groups": [
+    "input"
+   ],
+   "dev": "/dev/input",
+   "access": "Group input (/dev/input)",
+   "note": "Keyboards, mice and touch screens read directly. Ordinary apps get keys from the desktop instead.",
+   "id": "input",
+   "in_groups": [
+    "input"
+   ]
+  },
+  "cam": {
+   "label": "Camera",
+   "sub": "group: video",
+   "groups": [
+    "video"
+   ],
+   "dev": "/dev/video*",
+   "access": "Group video (/dev/video*)",
+   "note": "Webcams and other video capture devices.",
+   "id": "cam",
+   "in_groups": [
+    "video"
+   ]
+  },
+  "box": {
+   "label": "Sandbox",
+   "sub": "Flatpak and the AI's commands",
+   "groups": [],
+   "access": "Set up by Flatpak or bubblewrap (no group)",
+   "note": "Walls around Flatpak apps and the AI's commands (namespaces and seccomp).",
+   "id": "box",
+   "in_groups": []
+  },
+  "mem": {
+   "label": "CPU and memory",
+   "sub": "capped for the AI",
+   "groups": [],
+   "access": "Capped for the AI by Agent-OS",
+   "note": "Where local models run. Agent-OS caps what the AI may use so the desktop stays smooth.",
+   "id": "mem",
+   "in_groups": []
+  }
+ },
+ "kernel_version": "6.8",
+ "summary": {
+  "models": 5,
+  "you": 2,
+  "system": 3
+ },
+ "checked": 1797158520
+}

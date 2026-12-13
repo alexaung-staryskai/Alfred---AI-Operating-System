@@ -1,0 +1,105 @@
+{
+ "id": "aios:agent-os",
+ "pkg": "",
+ "kind": "app",
+ "name": "Agent-OS desk and AI service",
+ "summary": "The desk you are using and the AI service behind it.",
+ "version": "0.5.0",
+ "ver": "0.5.0",
+ "source": "Agent-OS",
+ "by": "system",
+ "by_words": "Came with Agent-OS",
+ "system": true,
+ "essential": true,
+ "size": 63963136,
+ "size_h": "61 MB",
+ "installed_at": 1793616120,
+ "date": "2 Nov 2026",
+ "arch": "",
+ "desktop": "",
+ "icon": "",
+ "exec": "",
+ "terminal": false,
+ "also": [],
+ "homepage": "",
+ "chains": [
+  [
+   "me",
+   "qt6",
+   "gfx",
+   1
+  ],
+  [
+   "agent",
+   "python",
+   "fs",
+   1
+  ],
+  [
+   "agent",
+   "python",
+   "net",
+   1
+  ],
+  [
+   "agent",
+   "bwrap",
+   "box",
+   1
+  ],
+  [
+   "agent",
+   "pipewire",
+   "snd",
+   1
+  ]
+ ],
+ "path": {
+  "full": "/opt/aios",
+  "short": "/opt/aios",
+  "perm": "root:root 755",
+  "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files"
+ },
+ "installed": true,
+ "detail": "Agent-OS \u00b7 61 MB",
+ "removable": false,
+ "why_not": "Part of Agent-OS, so it can't be removed here.",
+ "can_open": false,
+ "meta": "Agent-OS \u00b7 61 MB",
+ "more": [
+  "/var/lib/aios \u00b7 root:root 755 \u00b7 agent data, only the agent's account"
+ ],
+ "files": 3,
+ "paths": [
+  {
+   "path": "/opt/aios",
+   "perm": "root:root 755",
+   "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files",
+   "note": "where it is installed"
+  }
+ ],
+ "runs_as": [
+  "alex (you)",
+  "AI agent"
+ ],
+ "uses": [
+  "Qt 6",
+  "Python 3 3.12.3",
+  "bubblewrap",
+  "PipeWire"
+ ],
+ "kernel_parts": [
+  "Graphics",
+  "File systems",
+  "Network",
+  "Sandbox",
+  "Sound"
+ ],
+ "note": "The desk runs as you; the AI service's commands run in a sandbox.",
+ "remove": {
+  "ok": false,
+  "why": "Part of Agent-OS, so it can't be removed here.",
+  "also": [],
+  "stays": []
+ }
+}

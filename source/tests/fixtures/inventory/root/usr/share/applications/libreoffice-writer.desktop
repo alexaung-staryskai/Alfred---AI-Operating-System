@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LibreOffice Writer
+Name[de]=Ignored
+Exec=libreoffice --writer %U
+Icon=libreoffice-writer
+Terminal=false

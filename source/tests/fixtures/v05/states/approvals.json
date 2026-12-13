@@ -1,0 +1,93 @@
+{
+ "pending": [
+  {
+   "task": "t-mail",
+   "title": "Reply to the supplier",
+   "id": "r-mail",
+   "kind": "mail.send",
+   "scope": "",
+   "reason": "",
+   "options": [
+    "once",
+    "deny"
+   ],
+   "asked": 1797157800,
+   "card": {
+    "type": "mail",
+    "to": [
+     "jordan.park@example.com"
+    ],
+    "cc": [
+     "robin@example.com"
+    ],
+    "from": "me@example.com",
+    "account": "Google",
+    "subject": "Re: Spring order",
+    "body": "Hi Jordan,\n\nThanks for the quote. The numbers look right to me, and Tuesday works for delivery.\n\nBest wishes",
+    "attachments": [
+     {
+      "name": "order-list.pdf",
+      "size": "84 KB"
+     }
+    ],
+    "to_known": true,
+    "undo_s": 10
+   }
+  },
+  {
+   "task": "t-cal",
+   "title": "Sort my calendar",
+   "id": "r-cal",
+   "kind": "calendar.respond",
+   "scope": "",
+   "reason": "",
+   "options": [
+    "once",
+    "deny"
+   ],
+   "asked": 1797157920,
+   "card": {
+    "type": "invite",
+    "title": "Budget review",
+    "when": "Tuesday 15 December, 14:00 to 15:00",
+    "organizer": "robin@example.com",
+    "calendar": "Work",
+    "answer": "accept",
+    "clash": "Clashes with Dentist, 14:30 on your personal calendar.",
+    "note": "Robin sees your answer as soon as you choose."
+   }
+  },
+  {
+   "task": "t-sys",
+   "title": "Set up my second screen",
+   "id": "r-sys",
+   "kind": "system.change",
+   "scope": "",
+   "reason": "",
+   "options": [
+    "once",
+    "deny"
+   ],
+   "asked": 1797158100,
+   "card": {
+    "type": "system",
+    "what": "display",
+    "rows": [
+     {
+      "label": "Resolution",
+      "from": "1280 × 800",
+      "to": "1920 × 1080"
+     },
+     {
+      "label": "Scale",
+      "from": "100%",
+      "to": "125%"
+     }
+    ],
+    "why": "You asked for sharper text on the big screen.",
+    "note": "If the screen goes blank, it switches back by itself in 15 seconds.",
+    "allow_minor_box": true
+   }
+  }
+ ]
+}

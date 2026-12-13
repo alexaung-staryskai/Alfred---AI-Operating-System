@@ -1,0 +1,22 @@
+{
+ "enabled": true,
+ "linked": true,
+ "account": "@sample_user",
+ "signed_in_until": 1797199200,
+ "has_token": true,
+ "token_hint": "…a1Kq",
+ "signin_hours": 12,
+ "tunnel": false,
+ "short_answers": true,
+ "totp": true,
+ "recent": [
+  {
+   "time": "10:02",
+   "text": "Asked: what is on my calendar today?"
+  },
+  {
+   "time": "09:40",
+   "text": "Signed in with a code from the authenticator app"
+  }
+ ]
+}

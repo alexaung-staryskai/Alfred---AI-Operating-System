@@ -1,0 +1,131 @@
+{
+ "id": "flatpak:org.gnome.TextEditor",
+ "pkg": "org.gnome.TextEditor",
+ "kind": "app",
+ "name": "Text Editor",
+ "summary": "",
+ "version": "47.2",
+ "ver": "47.2",
+ "source": "Flatpak",
+ "scope": "user",
+ "by": "you",
+ "by_words": "You installed",
+ "system": false,
+ "essential": false,
+ "size": 6291456,
+ "size_h": "6 MB",
+ "installed_at": 1796899320,
+ "date": "10 Dec 2026",
+ "arch": "org.gnome.TextEditor",
+ "desktop": "~/.local/share/flatpak/app/org.gnome.TextEditor/current/active/export/share/applications/org.gnome.TextEditor.desktop",
+ "icon": "org.gnome.TextEditor",
+ "exec": "flatpak run org.gnome.TextEditor",
+ "terminal": false,
+ "also": [],
+ "homepage": "",
+ "chains": [
+  [
+   "sbx",
+   "rt:org.gnome.Platform/47",
+   "box",
+   1
+  ],
+  [
+   "sbx",
+   "rt:org.gnome.Platform/47",
+   "gfx",
+   1
+  ],
+  [
+   "sbx",
+   "rt:org.gnome.Platform/47",
+   "fs",
+   1
+  ]
+ ],
+ "flatpak": {
+  "runtime": "org.gnome.Platform/x86_64/47",
+  "may": [
+   [
+    "Files",
+    "your whole home folder, the session's runtime folder (read only)",
+    "ok"
+   ],
+   [
+    "Internet",
+    "No",
+    "no"
+   ],
+   [
+    "Sound and microphone",
+    "No",
+    "no"
+   ],
+   [
+    "Screen",
+    "Wayland and X11 (it can see other X11 windows)",
+    "ok"
+   ],
+   [
+    "Devices",
+    "No",
+    "no"
+   ]
+  ],
+  "scope": "user",
+  "filesystems": [
+   "home",
+   "xdg-run/gvfsd:ro"
+  ],
+  "shared": [],
+  "sockets": [
+   "wayland",
+   "x11"
+  ],
+  "devices": []
+ },
+ "path": {
+  "full": "~/.local/share/flatpak/app/org.gnome.TextEditor",
+  "short": "\u2026/org.gnome.TextEditor",
+  "perm": "root:root 755",
+  "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files",
+  "files": 3,
+  "more": []
+ },
+ "installed": true,
+ "detail": "Flatpak \u00b7 6 MB",
+ "removable": true,
+ "why_not": "",
+ "can_open": true,
+ "meta": "Flatpak \u00b7 6 MB",
+ "more": [],
+ "files": 3,
+ "paths": [
+  {
+   "path": "~/.local/share/flatpak/app/org.gnome.TextEditor",
+   "perm": "",
+   "words": "",
+   "note": "where it is installed"
+  }
+ ],
+ "runs_as": [
+  "alex, sandboxed"
+ ],
+ "uses": [
+  "GNOME runtime 47"
+ ],
+ "kernel_parts": [
+  "Sandbox",
+  "Graphics",
+  "File systems"
+ ],
+ "note": "Runs in a sandbox with its own runtime, so it cannot read your files unless you allow it.",
+ "remove": {
+  "ok": true,
+  "why": "",
+  "also": [],
+  "stays": [
+   "GNOME runtime 47 (shared Flatpak runtime)"
+  ]
+ }
+}

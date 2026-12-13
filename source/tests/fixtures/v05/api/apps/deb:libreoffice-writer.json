@@ -1,0 +1,88 @@
+{
+ "id": "deb:libreoffice-writer",
+ "pkg": "libreoffice-writer",
+ "kind": "app",
+ "name": "LibreOffice Writer",
+ "summary": "office productivity suite -- word processor",
+ "version": "4:24.2.7-0ubuntu0.24.04.7",
+ "ver": "24.2.7",
+ "source": "apt",
+ "by": "system",
+ "by_words": "Came with Agent-OS",
+ "system": true,
+ "essential": false,
+ "size": 34816000,
+ "size_h": "33.2 MB",
+ "installed_at": 1793616120,
+ "date": "2 Nov 2026",
+ "arch": "amd64",
+ "desktop": "/usr/share/applications/libreoffice-writer.desktop",
+ "icon": "libreoffice-writer",
+ "exec": "libreoffice --writer %U",
+ "terminal": false,
+ "also": [],
+ "homepage": "",
+ "chains": [
+  [
+   "me",
+   "gtk3",
+   "gfx",
+   1
+  ],
+  [
+   "me",
+   "mesa",
+   "gfx",
+   1
+  ],
+  [
+   "me",
+   "glibc",
+   "fs",
+   1
+  ]
+ ],
+ "path": {
+  "full": "/usr/lib/libreoffice",
+  "short": "/usr/lib/libreoffice",
+  "perm": "root:root 755",
+  "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files",
+  "files": 4,
+  "bin": ""
+ },
+ "installed": true,
+ "detail": "apt \u00b7 33.2 MB",
+ "removable": false,
+ "why_not": "Came with Agent-OS, so it can't be removed here.",
+ "can_open": true,
+ "meta": "apt \u00b7 33.2 MB",
+ "more": [],
+ "files": 4,
+ "paths": [
+  {
+   "path": "/usr/lib/libreoffice",
+   "perm": "root:root 755",
+   "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files",
+   "note": "where it is installed"
+  }
+ ],
+ "runs_as": [
+  "alex (you)"
+ ],
+ "uses": [
+  "GTK 3",
+  "Mesa",
+  "glibc 2.39"
+ ],
+ "kernel_parts": [
+  "Graphics",
+  "File systems"
+ ],
+ "note": "Uses the shared system libraries, which update with Ubuntu security fixes.",
+ "remove": {
+  "ok": false,
+  "why": "Came with Agent-OS, so it can't be removed here.",
+  "also": [],
+  "stays": []
+ }
+}

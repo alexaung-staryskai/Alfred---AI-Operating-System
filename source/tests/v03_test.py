@@ -36,12 +36,20 @@ def _token():
 
 
 TOKEN = _token()
+# A slow virtual machine (no hardware help, arm64, emulation) gets longer waits: the ISO self-test sets this.
+SCALE = max(1.0, float(os.environ.get("AIOS_TEST_TIMEOUT_SCALE") or 1))
+
+
+def nap(seconds):
+    """A pause for the service to settle, longer on a slow machine."""
+    time.sleep(seconds * SCALE)
+
 
 def call(method, path, body=None):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(B + path, data=data, method=method, headers={"Content-Type": "application/json", "X-AIOS-Token": TOKEN})
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
+        with urllib.request.urlopen(req, timeout=60 * SCALE) as r:
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
         return {"_code": e.code, **json.loads(e.read() or b"{}")}
@@ -53,6 +61,7 @@ def check(name, ok, detail=""):
 
 
 def wait(pred, timeout=40, step=0.2):
+    timeout *= SCALE
     t0 = time.time()
     while time.time() - t0 < timeout:
         v = pred()
@@ -78,23 +87,23 @@ check("state has machine load", isinstance(st.get("load", {}).get("cpu"), (int, 
 check("state lists downloaded models for the title-bar drop-down", any("4B" in m["name"] for m in st.get("models", [])), str(st.get("models")))
 check("state has counts, cloud and network", set(st.get("counts", {})) == {"queued", "running", "needs_you", "done"}
       and st.get("cloud", {}).get("mode") == "local" and "wired" in st.get("net", {}))
-check("version is 0.4.0", st.get("version") == "0.4.0")
+check("version is 0.5.0", st.get("version") == "0.5.0", st.get("version"))
 
 # ---- 2. queue: with one task at a time, the second waits as queued
 call("POST", "/api/settings", {"max_tasks": 1})
 t1 = new("SCN slow 50")
 wait(lambda: task(t1)["status"] == "running" and len(task(t1)["output"]) > 5)
 t2 = new("SCN slow 10")
-time.sleep(0.6)
+time.sleep(0.6)     # not scaled: the second task is queued at once, and a longer wait could let the first one finish
 q = task(t2)
 check("second task is queued behind the first", q["status"] == "queued" and q["waiting"] == "turn" and q["started"] is None, f"{q['status']} {q['waiting']}")
 check("queued task has no load yet", q["load"]["avg"]["cpu"] is None)
 
 # ---- 3. pause: output stops, time stops, the queue does not move; resume finishes cleanly
 ok = call("POST", f"/api/tasks/{t1}/pause")
-time.sleep(0.5)
+nap(0.5)
 p1 = task(t1)
-time.sleep(1.5)
+nap(1.5)
 p2 = task(t1)
 check("pause is accepted", ok.get("ok") is True and p2["paused"] is True)
 check("paused task stops writing", len(p2["output"]) == len(p1["output"]), f"{len(p1['output'])} -> {len(p2['output'])}")
@@ -140,11 +149,11 @@ for n in os.listdir("/proc"):
         except OSError:
             pass
 call("POST", f"/api/tasks/{tc}/pause")
-time.sleep(1.0)
+nap(1.0)
 state = open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()[0] if pid else "?"
 check("pausing a task freezes its command", state == "T", f"process state {state}")
 call("POST", f"/api/tasks/{tc}/resume")
-time.sleep(0.7)
+nap(0.7)
 state = open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split()[0] if pid else "?"
 check("resuming lets it run again", state in ("R", "S"), f"process state {state}")
 call("POST", f"/api/tasks/{tc}/stop")
@@ -385,7 +394,7 @@ check("the screen and its modes are listed", o.get("name") == "Virtual-1" and le
 r = call("POST", "/api/display", {"output": "Virtual-1", "mode": "1920x1080"})
 check("a new resolution is tried at once", r.get("ok") and r["output"]["current"] == "1920x1080", str(r)[:200])
 def current_mode(want, wait=20):
-    end = time.time() + wait
+    end = time.time() + wait * SCALE
     while True:
         outs = call("GET", "/api/display").get("outputs") or [{}]
         if outs[0].get("current") == want or time.time() > end:

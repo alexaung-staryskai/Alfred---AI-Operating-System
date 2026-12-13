@@ -1,0 +1,20 @@
+{
+ "id": "h3",
+ "title": "Why is the fan loud?",
+ "kind": "one_off",
+ "result": "done",
+ "when": "Today 09:20, took 2 min",
+ "answer": "The fan was loud because a browser tab was using 85% of the processor. I closed the tab after you said yes. The fan is quiet now and the processor is at 6%.",
+ "acts": [
+  {
+   "t": "Read the list of running programs",
+   "undo_id": null
+  },
+  {
+   "t": "Closed a browser tab that used 85% of the processor",
+   "undo_id": "act-77"
+  }
+ ],
+ "used": "Qwen3.5 4B on this computer · 3 tools · no internet",
+ "can_continue": true
+}

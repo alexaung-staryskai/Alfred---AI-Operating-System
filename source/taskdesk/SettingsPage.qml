@@ -6,7 +6,14 @@ import QtQuick.Templates as T
 Item {
     id: sp
     property var d: ({ connectors: [], skills: [], storage: { candidates: [] }, system: {}, gpu: { cards: [] },
-                       install: { live: false, targets: [] }, memory: { counts: {} } })
+                       install: { live: false, targets: [] }, memory: { counts: {} }, paths: [] })
+    // Folders tab: open one of the folders the service lists, by its id (the service never takes a path from here)
+    function openFolder(id) {
+        app.api("POST", "/api/open_folder", { id: id }, function(o, code) {
+            if (code === 200) { app.say("Opened " + o.folder + " in the file manager"); sp.load() }
+            else app.say((o && o.error) || "Couldn't open that folder")
+        })
+    }
     function load() { app.api("GET", "/api/settings", null, function(o) { if (o) sp.d = o }) }
     function save(k, v) {
         var b = {}; b[k] = v
@@ -23,12 +30,40 @@ Item {
     }
     // How long the action log keeps its rows (0: for ever). The service's default is a year.
     property int logDaysPicked: -1
+    property int histDaysPicked: 0
+    function hook(what) {
+        if (what === "phone-pair") { app.settingsTab = "phone"; setPhone.pairing = true; setPhone.newCode() }
+        if (what === "tz-pick" || what.indexOf("tz-pick-") === 0) {   // tz-pick-<words, _ for space>: the list searched
+            app.page = "settings"; app.settingsTab = "display"; sp.tzOpen = true
+            if (what.length > 8) tzList.search(what.substring(8).replace(/_/g, " "))
+        }
+    }
+    // Display > Date and time: the computer's time zone (GET/POST /api/timezone, timezones.py)
+    property var tz: null
+    property bool tzOpen: false
+    property string tzBusy: ""
+    function loadTz() { app.api("GET", "/api/timezone", null, function(o, code) { if (code === 200 && o && o.zone) sp.tz = o }) }
+    function setTz(zone) {
+        sp.tzBusy = zone
+        app.api("POST", "/api/timezone", { zone: zone }, function(o, code) {
+            sp.tzBusy = ""
+            if (code === 200 && o && o.ok) { app.say(o.words); sp.tzOpen = false; sp.loadTz(); app.refresh() }
+        })
+    }
     readonly property int logDays: logDaysPicked >= 0 ? logDaysPicked : (sp.d.action_log_days !== undefined ? sp.d.action_log_days : 2557)
     property var net: ({ ok: false, wired: [], wifi: [] })
     property bool netBusy: false
     property string keyMsg: ""
     property string keyProv: ""
-    readonly property string tab: ["network", "display", "ai", "appearance", "storage", "privacy"].indexOf(app.settingsTab) >= 0 ? app.settingsTab : "network"
+    // The settings sections, listed down the left side (v0.5 adds Phone, Telegram and Voice; Safety is its own page)
+    readonly property var tabs: [["network", "Network", ""], ["display", "Display", ""], ["ai", "AI and models", ""], ["appearance", "Appearance", ""],
+                                 ["storage", "Storage", ""], ["folders", "Folders", "Where Agent-OS keeps your skills, connectors, memory and models on this computer."],
+                                 ["privacy", "Privacy and connectors", ""], ["safety", "Safety", ""],
+                                 ["phone", "Phone", "Send requests and answer \"needs you\" from your phone. The phone can ask; it can never widen permissions."],
+                                 ["telegram", "Telegram", "Reach " + (app.st.hostname || "this computer") + " from Telegram. The bot runs on this computer and only answers your account. Every check happens on your phone, never in the chat."],
+                                 ["voice", "Voice", "Speak requests and take meeting notes. Speech is turned into text on this computer."]]
+    readonly property string tab: tabs.map(function(t) { return t[0] }).indexOf(app.settingsTab) >= 0 && app.settingsTab !== "safety" ? app.settingsTab : "network"
+    readonly property var tabInfo: tabs.filter(function(t) { return t[0] === sp.tab })[0] || tabs[0]
     readonly property var cl: app.st.cloud || ({ providers: [] })
     property var disp: ({ outputs: [], scales: [], pending: null })
     property int dispLeft: 0
@@ -40,7 +75,17 @@ Item {
     function dispAct(what) { app.api("POST", "/api/display/" + what, {}, function() { sp.dispLeft = 0; sp.loadDisp() }) }
     Timer { interval: 1000; repeat: true; running: sp.dispLeft > 0
             onTriggered: { sp.dispLeft -= 1; if (sp.dispLeft <= 0) sp.loadDisp() } }
-    onTabChanged: if (tab === "display") loadDisp()
+    onTabChanged: if (tab === "display") { loadDisp(); loadTz() }
+    Component.onCompleted: if (tab === "display") loadTz()
+    // the time in the chosen zone, kept current while the Display tab shows
+    property string tzNow: ""
+    function tzTick() {
+        if (!sp.tz) { sp.tzNow = ""; return }
+        var d = new Date()
+        sp.tzNow = Qt.formatTime(new Date(d.getTime() + (sp.tz.offset + d.getTimezoneOffset() * 60) * 1000), "hh:mm")
+    }
+    onTzChanged: tzTick()
+    Timer { interval: 10000; repeat: true; running: sp.visible && sp.tab === "display"; onTriggered: sp.tzTick() }
     function loadNet() { app.api("GET", "/api/network", null, function(o) { if (o) sp.net = o }) }
     // Keep the Network tab current (a cable pulled, a network that joins later).
     Timer { interval: 5000; repeat: true; running: sp.visible && sp.tab === "network" && !sp.netBusy; onTriggered: sp.loadNet() }
@@ -62,7 +107,7 @@ Item {
             app.refresh()
         })
     }
-    onVisibleChanged: if (visible) { load(); loadNet(); if (tab === "display") loadDisp() }
+    onVisibleChanged: if (visible) { load(); loadNet(); if (tab === "display") { loadDisp(); loadTz() } }
     // Turning the sandbox off asks first; turning it on doesn't.
     function askSandboxOff() { sandboxAsk.open() }
     Popup {
@@ -86,6 +131,41 @@ Item {
                 Item { Layout.fillWidth: true }
                 Btn { text: "Cancel"; kind: "ghost"; onClicked: sandboxAsk.close() }
                 Btn { text: "Turn it off"; kind: "danger"; onClicked: { sandboxAsk.close(); sp.save("sandbox", false) } }
+            }
+        }
+    }
+
+    // Display > Date and time > Change: the time zone list in a dialog (a row sets it at once)
+    Popup {
+        id: tzPop
+        parent: T.Overlay.overlay
+        visible: sp.tzOpen && sp.visible
+        onClosed: sp.tzOpen = false
+        onOpened: tzList.focusSearch()
+        modal: true; focus: true
+        width: Math.min(600, (parent ? parent.width : 640) - 40)
+        x: parent ? (parent.width - width) / 2 : 0; y: parent ? Math.max(20, (parent.height - height) / 3) : 0
+        padding: 20
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        T.Overlay.modal: Rectangle { color: Qt.rgba(0, 0, 0, 0.35) }
+        background: Rectangle { color: app.th.card; radius: app.th.cardRadius; border.width: 1; border.color: app.th.line }
+        ColumnLayout {
+            width: parent.width; spacing: 12
+            Text { text: "Choose the time zone"; font.family: app.th.font; font.pixelSize: app.fs(18); font.weight: Font.DemiBold; color: app.th.text }
+            TzPicker {
+                id: tzList
+                Layout.fillWidth: true
+                listHeight: Math.max(160, Math.min(320, (tzPop.parent ? tzPop.parent.height : 600) - 260))
+                zones: sp.tz ? (sp.tz.zones || []) : []
+                current: sp.tz ? sp.tz.zone : ""
+                busy: sp.tzBusy
+                onPicked: function(zone) { sp.setTz(zone) }
+            }
+            RowLayout {
+                Layout.fillWidth: true; spacing: 8
+                Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Click a row to use it. The clock changes at once."
+                       font.family: app.th.font; font.pixelSize: app.fs(12.5); color: app.th.muted }
+                Btn { text: "Close"; kind: "ghost"; onClicked: sp.tzOpen = false }
             }
         }
     }
@@ -157,30 +237,46 @@ Item {
         font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
     }
 
+    // ---- the list of sections
+    Rectangle {
+        id: snav
+        width: sp.width >= 1600 ? 240 : sp.width < 760 ? 180 : 210; height: sp.height
+        color: app.th.dark ? Qt.darker(app.th.bg, 1.15) : Qt.darker(app.th.bg, 1.02)
+        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: app.th.line }
+        Column {
+            x: 12; y: 18; width: parent.width - 24; spacing: 2
+            Text { x: 8; bottomPadding: 10; text: app.th.up("Settings"); font.family: app.th.font; font.pixelSize: app.fs(app.th.helm ? 18 : 20); font.weight: Font.Bold
+                   font.letterSpacing: app.th.caps ? 2 : 0; color: app.th.text }
+            Repeater {
+                model: sp.tabs
+                delegate: Rectangle {
+                    readonly property bool cur: sp.tab === modelData[0]
+                    width: parent.width; height: sp.height < 520 ? 30 : 36; radius: app.th.radius
+                    color: cur ? app.th.card : (nvma.containsMouse ? app.th.hover : "transparent")
+                    border.width: cur ? 1 : 0; border.color: app.th.line
+                    Rectangle { visible: parent.cur; x: 0; y: 8; width: 3; height: parent.height - 16; radius: 1; color: app.th.accent }
+                    Text { x: 12; width: parent.width - 20; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
+                           text: app.th.up(modelData[1].replace(" and connectors", "")); font.family: app.th.font; font.pixelSize: app.fs(14); font.letterSpacing: app.th.caps ? 1 : 0
+                           font.weight: parent.cur ? Font.Bold : Font.Normal; color: parent.cur ? app.th.text : app.th.muted }
+                    MouseArea { id: nvma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: if (modelData[0] === "safety") app.page = "safety"; else app.settingsTab = modelData[0] }
+                }
+            }
+        }
+    }
+
     ScrollView {
-        anchors.fill: parent; anchors.margins: 18; clip: true
+        x: snav.width + 18; y: 18; width: sp.width - snav.width - 36; height: sp.height - 36; clip: true
         contentWidth: availableWidth
         ColumnLayout {
             width: parent.width; spacing: 14
-            PageTitle { title: "Settings" }
-            Row {
-                spacing: 4
-                Repeater {
-                    model: [["network", "Network"], ["display", "Display"], ["ai", "AI and models"], ["appearance", "Appearance"], ["storage", "Storage"], ["privacy", "Privacy and connectors"]]
-                    delegate: Rectangle {
-                        readonly property bool cur: sp.tab === modelData[0]
-                        width: tl.implicitWidth + 28; height: 36; radius: app.th.radius
-                        color: cur ? app.th.card : "transparent"
-                        border.width: cur ? 1 : 0; border.color: app.th.line
-                        Rectangle { visible: parent.cur; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
-                                    width: parent.width - 16; height: 3; radius: 1; color: app.th.accent }
-                        Text { id: tl; anchors.centerIn: parent; text: app.th.up(modelData[1]); font.family: app.th.font; font.pixelSize: app.fs(14)
-                               font.weight: parent.cur ? Font.DemiBold : Font.Normal; color: parent.cur ? app.th.text : app.th.muted }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: app.settingsTab = modelData[0] }
-                    }
-                }
-            }
+            PageTitle { Layout.fillWidth: true; title: sp.tabInfo[1]; sub: sp.tabInfo[2] }
+            // v0.5 sections, each in its own file
+            SettingsPhone { id: setPhone; Layout.fillWidth: true; visible: sp.tab === "phone" }
+            SettingsTelegram { Layout.fillWidth: true; visible: sp.tab === "telegram" }
+            SettingsVoice { Layout.fillWidth: true; visible: sp.tab === "voice" }
             GridLayout {
+                visible: ["phone", "telegram", "voice"].indexOf(sp.tab) < 0
                 Layout.fillWidth: true; columns: width > 900 ? 2 : 1; columnSpacing: 14; rowSpacing: 14
 
 
@@ -373,6 +469,14 @@ Item {
                             Repeater { model: [10, 11, 12, 13]
                                 Btn { small: true; text: modelData + " pt"; kind: app.textPt === modelData ? "primary" : "normal"; onClicked: sp.save("text_pt", modelData) } } }
                         Note { text: "Font: Ubuntu Sans for text and Ubuntu Sans Mono for code, in Agent-OS, the file manager, the terminal and LibreOffice. The size here sets Agent-OS; other apps use 11 pt." }
+                        SectionHead { text: "Date and time"; block: app.th.c2 }
+                        Row2 { label: "Time zone"
+                            Text { text: !sp.tz ? "Reading…" : sp.tz.label + (sp.tz.label === "UTC" ? "" : " (" + sp.tz.offset_words + ")") + " · " + (sp.tzNow || sp.tz.time_words) + " now"
+                                   font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
+                            Btn { small: true; text: "Change"; enabled2: !!sp.tz; onClicked: sp.tzOpen = true } }
+                        Note { visible: !!sp.tz && !sp.tz.chosen && sp.tz.label === "UTC"; color: app.th.amberText
+                               text: "Not set yet: the clock shows UTC, the time with no time zone. Pick yours with Change." }
+                        Note { text: "The time zone is set for the whole computer and the clock changes at once. It's kept with your settings, so Agent-OS installed to a disk keeps it too." }
                     }
                 }
                 // ---- appearance
@@ -492,6 +596,25 @@ Item {
                     }
                 }
 
+                // ---- history (v0.5)
+                Panel {
+                    id: histPanel
+                    visible: sp.tab === "privacy"
+                    Layout.fillWidth: true; Layout.alignment: Qt.AlignTop; stripe: app.th.c2
+                    readonly property int days: sp.histDaysPicked > 0 ? sp.histDaysPicked : (app.st.history_days || sp.d.history_days || 90)
+                    ColumnLayout {
+                        width: parent.width; spacing: 8
+                        SectionHead { text: "History"; block: app.th.c2 }
+                        Text { text: "Keep history for"; font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text }
+                        Flow { Layout.fillWidth: true; spacing: 6
+                            Repeater { model: [[30, "30 days"], [90, "90 days"], [365, "1 year"]]
+                                Btn { small: true; text: (histPanel.days === modelData[0] ? "✓ " : "") + modelData[1]
+                                      kind: histPanel.days === modelData[0] ? "primary" : "normal"
+                                      onClicked: { sp.histDaysPicked = modelData[0]; sp.save("history_days", modelData[0]) } } } }
+                        Note { text: "Past tasks, their answers and what they did stay on this computer for this long, across restarts. Pinned results are kept." }
+                    }
+                }
+
                 // ---- install to disk (only when running from the stick)
                 Panel {
                     visible: sp.tab === "storage" && !!sp.d.install.live
@@ -560,11 +683,12 @@ Item {
                     ColumnLayout {
                         width: parent.width; spacing: 10
                         SectionHead { text: "Connectors"; block: app.th.c4 }
-                        Note { text: "Each connector reads only, and only after you sign in. You make the app ID in the service's own developer console, so your data goes straight from the service to this computer. The steps are in /opt/aios/docs/CONNECTORS.md." }
+                        Note { text: "A connector reads only after you sign in. Sending mail and answering invites are off until you switch them on below, and even then nothing goes until you press Send or an answer on the card. You make the app ID in the service's own developer console, so your data goes straight from the service to this computer. The steps are in the Connectors guide (CONNECTORS.md in /opt/aios/docs)." }
                         Repeater {
                             model: sp.d.connectors
                             delegate: ColumnLayout {
                                 id: cn
+                                readonly property var conn: modelData
                                 Layout.fillWidth: true; spacing: 6
                                 RowLayout { Layout.fillWidth: true; spacing: 8
                                     Text { text: modelData.name; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
@@ -579,8 +703,39 @@ Item {
                                           onClicked: app.api("POST", "/api/connectors/" + modelData.id + "/connect", {}, function(o, code) { app.say(code === 200 ? "Sign in on the page that opened in Firefox" : ((o && o.error) || "Couldn't start")) }) }
                                 }
                                 Note { visible: !modelData.connected; text: "Redirect address to register: " + modelData.redirect; font.family: app.th.mono }
-                                Btn { visible: modelData.connected; small: true; kind: "ghost"; text: "Disconnect"
-                                      onClicked: app.api("POST", "/api/connectors/" + modelData.id + "/disconnect", {}, sp.load) }
+                                // v0.5: sending mail and answering invites, off by default (Google and Microsoft)
+                                Repeater {
+                                    model: modelData.allow_send !== undefined
+                                           ? [["allow_send", "Allow sending mail", "Mail goes only after you press Send on its card.", "can_send", "send_note"],
+                                              ["allow_calendar", "Allow answering invites", "An answer goes only after you press it on the card.", "can_calendar", "calendar_note"]] : []
+                                    delegate: RowLayout {
+                                        Layout.fillWidth: true; spacing: 10
+                                        Switch2 {
+                                            on: !!cn.conn[modelData[0]]
+                                            onToggled: {
+                                                var b = {}; b[modelData[0]] = !cn.conn[modelData[0]]
+                                                app.api("POST", "/api/connectors/" + cn.conn.id + "/sending", b, function(o, code) {
+                                                    if (code === 200) app.say(b[modelData[0]] ? (cn.conn.connected ? "Press Connect again so " + cn.conn.name + " can ask you to allow it." : "On. It takes effect when you connect.") : "Off.")
+                                                    sp.load() })
+                                            }
+                                        }
+                                        ColumnLayout { Layout.fillWidth: true; spacing: 0
+                                            Text { text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
+                                            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                                                   text: cn.conn[modelData[0]] && cn.conn.connected && !cn.conn[modelData[3]] ? "On, but " + cn.conn.name + " was connected before. Press Connect again to allow it."
+                                                         : modelData[2]
+                                                   font.family: app.th.font; font.pixelSize: app.fs(12)
+                                                   color: cn.conn[modelData[0]] && cn.conn.connected && !cn.conn[modelData[3]] ? app.th.amberText : app.th.muted } }
+                                    }
+                                }
+                                Note { visible: modelData.allow_send !== undefined && modelData.id === "google"
+                                       text: "Sending through Gmail needs a permission Google calls restricted. Until your Google app is verified by Google, only the test users you list in its developer console can allow it." }
+                                RowLayout { visible: modelData.connected; spacing: 8
+                                    Btn { visible: !!(modelData.allow_send && !modelData.can_send) || !!(modelData.allow_calendar && !modelData.can_calendar)
+                                          small: true; kind: "primary"; text: "Connect again"
+                                          onClicked: app.api("POST", "/api/connectors/" + modelData.id + "/connect", {}, function(o, code) { app.say(code === 200 ? "Sign in on the page that opened in Firefox" : ((o && o.error) || "Couldn't start")) }) }
+                                    Btn { small: true; kind: "ghost"; text: "Disconnect"
+                                          onClicked: app.api("POST", "/api/connectors/" + modelData.id + "/disconnect", {}, sp.load) } }
                             }
                         }
                     }
@@ -590,6 +745,40 @@ Item {
                 SkillsPanel {
                     visible: sp.tab === "ai"
                     Layout.fillWidth: true; Layout.alignment: Qt.AlignTop; Layout.columnSpan: parent.columns
+                }
+
+                // ---- where things are kept: one row per folder, with its path to select or copy
+                Panel {
+                    visible: sp.tab === "folders"
+                    Layout.fillWidth: true; Layout.alignment: Qt.AlignTop; Layout.columnSpan: parent.columns; stripe: app.th.c5
+                    ColumnLayout {
+                        width: parent.width; spacing: 10
+                        SectionHead { text: "Where things are kept"; block: app.th.c5 }
+                        Note { text: "Select a path to copy it, or press Copy. Open folder shows it in the file manager." }
+                        Repeater {
+                            model: sp.d.paths || []
+                            delegate: ColumnLayout {
+                                Layout.fillWidth: true; spacing: 4
+                                Rectangle { Layout.fillWidth: true; height: 1; color: app.th.line; visible: index > 0 }
+                                RowLayout { Layout.fillWidth: true; spacing: 8
+                                    Text { text: modelData.name; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
+                                    Text { visible: !modelData.exists; text: modelData.user ? "not made yet" : "not on this computer"
+                                           font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                                    Item { Layout.fillWidth: true }
+                                    Btn { small: true; kind: "ghost"; text: "Copy"
+                                          onClicked: { pathEdit.selectAll(); pathEdit.copy(); pathEdit.deselect(); app.say("Copied " + modelData.path) } }
+                                    Btn { small: true; text: "Open folder"; enabled2: modelData.can_open; onClicked: sp.openFolder(modelData.id) }
+                                }
+                                TextEdit {
+                                    id: pathEdit
+                                    Layout.fillWidth: true; readOnly: true; selectByMouse: true; wrapMode: TextEdit.WrapAnywhere
+                                    text: modelData.path; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.text
+                                    selectionColor: app.th.primary; selectedTextColor: "#ffffff"
+                                }
+                                Note { text: modelData.note }
+                            }
+                        }
+                    }
                 }
 
                 // ---- about

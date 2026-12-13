@@ -16,7 +16,20 @@ if grep -qw aios.selftest /proc/cmdline; then
 fi
 # Screen: the saved resolution and scale, or the largest mode up to 1920x1080.
 python3 /opt/aios/aiosd/display.py auto >>"$LOG/display.log" 2>&1
+# Keep the desk running. If it keeps crashing within seconds, try the safe drawing mode,
+# and if that fails too, open a terminal that says what happened instead of a blank screen.
+quick=0
 while true; do
+  start=$(date +%s)
   /opt/aios/bin/taskdesk >>"$LOG/taskdesk.log" 2>&1
+  rc=$?
+  if [ $(( $(date +%s) - start )) -lt 20 ]; then quick=$((quick + 1)); else quick=0; fi
+  echo "$(date '+%F %T') desk exited with code $rc (quick exits in a row: $quick, safe mode: ${AIOS_SAFE_DESK:-0})" >>"$LOG/taskdesk.log"
+  if [ "$quick" -ge 3 ] && [ "${AIOS_SAFE_DESK:-0}" != 1 ]; then
+    export AIOS_SAFE_DESK=1; quick=0
+  elif [ "$quick" -ge 3 ]; then
+    foot -T "Agent-OS" sh -c 'echo "The Agent-OS desk could not start on this screen."; echo; echo "Its log is in ~/.local/state/taskdesk.log (last lines below)."; echo "Close this window to try again."; echo; tail -n 25 ~/.local/state/taskdesk.log; read x' 2>/dev/null
+    quick=0; unset AIOS_SAFE_DESK
+  fi
   sleep 1
 done

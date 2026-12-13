@@ -12,12 +12,22 @@ Rectangle {
     property string taskTitle: ""
     property bool showTask: false
     readonly property bool isForm: req.kind === "card"
+    // v0.5: a request with a card object (mail, invite, system) is drawn as the rich card
+    readonly property bool rich: !!req.card && ["mail", "invite", "system"].indexOf(req.card.type) >= 0
     readonly property var opts: req.options || ["task", "once", "deny"]
-    color: app.th.amberSoft
+    color: rich ? app.th.card : app.th.amberSoft
     radius: app.th.cardRadius
     border.width: app.th.hud ? 2 : 1
     border.color: app.th.amber
-    implicitHeight: col.implicitHeight + 28
+    implicitHeight: rich ? richCard.implicitHeight + 2 : col.implicitHeight + 28
+    ApprovalCard {
+        id: richCard
+        visible: card.rich
+        x: 1; y: 1; width: card.width - 2
+        framed: false
+        req: card.rich ? card.req : ({})
+        taskId: card.taskId; taskTitle: card.taskTitle
+    }
 
     function heading() { return AskWords.heading(req) }
     // A change card: anything that doesn't only look at things.
@@ -55,10 +65,11 @@ Rectangle {
         ColorAnimation { to: app.th.amber; duration: 700 }
     }
     // Helm: 8 px warning block on the left
-    Rectangle { visible: app.th.helm; width: 8; height: parent.height; color: app.th.amber }
+    Rectangle { visible: app.th.helm && !card.rich; width: 8; height: parent.height; color: app.th.amber }
 
     ColumnLayout {
         id: col
+        visible: !card.rich
         x: 14 + (app.th.helm ? 8 : 0); y: 14
         width: card.width - 28 - (app.th.helm ? 8 : 0)
         spacing: 8
@@ -185,9 +196,9 @@ Rectangle {
             visible: !card.isForm
             Layout.fillWidth: true
             spacing: 8
-            Btn {   // a change: just this once comes first
+            Btn {   // a change: just this once comes first, as the main button
                 visible: card.onceFirst
-                text: card.opts.indexOf("task") >= 0 ? "Just once" : "Allow once"
+                text: "Allow once"
                 kind: card.risky ? "danger" : "amber"
                 onClicked: app.decide(card.taskId, card.req.id, "once")
             }

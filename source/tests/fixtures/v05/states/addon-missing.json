@@ -1,0 +1,57 @@
+{
+ "voice": {
+  "model": "",
+  "listening": false,
+  "meeting": null,
+  "addon": false,
+  "available": true,
+  "why_not": "Voice isn't on this computer yet. Get it in Settings, Voice."
+ },
+ "ocr": {
+  "available": true,
+  "addon": false,
+  "why_not": "Screen reading isn't on this computer yet. Get it in Settings, Voice."
+ },
+ "addons": {
+  "voice": {
+   "name": "voice",
+   "title": "Voice",
+   "installed": false,
+   "helper_installed": false,
+   "size_mb": 182,
+   "parts": [
+    "Whisper speech-to-text program",
+    "espeak-ng (spoken answers)",
+    "ffmpeg (voice notes from your phone)"
+   ],
+   "missing": [
+    "Whisper speech-to-text program",
+    "espeak-ng (spoken answers)",
+    "ffmpeg (voice notes from your phone)"
+   ],
+   "state": "idle",
+   "pct": 0,
+   "line": "",
+   "error": "",
+   "can_get": true
+  },
+  "ocr": {
+   "name": "ocr",
+   "title": "Screen reading",
+   "installed": false,
+   "helper_installed": false,
+   "size_mb": 31,
+   "parts": [
+    "Tesseract text reader (English)"
+   ],
+   "missing": [
+    "Tesseract text reader (English)"
+   ],
+   "state": "idle",
+   "pct": 0,
+   "line": "",
+   "error": "",
+   "can_get": true
+  }
+ }
+}

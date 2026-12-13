@@ -1,0 +1,37 @@
+{
+ "catalogue": [
+  {
+   "id": "qwen3.5-4b",
+   "name": "Qwen3.5 4B",
+   "role": "Default. Best balance on 8 GB.",
+   "licence": "Apache-2.0",
+   "size_h": "3.0 GB",
+   "recommended": true,
+   "installed": false,
+   "fits": true,
+   "download": null
+  },
+  {
+   "id": "qwen3.5-0.8b",
+   "name": "Qwen3.5 0.8B",
+   "role": "Fast helper. Also drafts for the 4B to make it about 1.5-2x faster.",
+   "licence": "Apache-2.0",
+   "size_h": "533 MB",
+   "recommended": true,
+   "installed": false,
+   "fits": true,
+   "download": null
+  },
+  {
+   "id": "qwen3-embedding-0.6b",
+   "name": "Qwen3 Embedding 0.6B",
+   "role": "Meaning search for memory and skills, many languages.",
+   "licence": "Apache-2.0",
+   "size_h": "639 MB",
+   "recommended": true,
+   "installed": false,
+   "fits": true,
+   "download": null
+  }
+ ]
+}

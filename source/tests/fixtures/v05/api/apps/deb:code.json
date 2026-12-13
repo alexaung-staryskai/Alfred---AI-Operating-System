@@ -1,0 +1,102 @@
+{
+ "id": "deb:code",
+ "pkg": "code",
+ "kind": "app",
+ "name": "Visual Studio Code",
+ "summary": "Code editing. Redefined.",
+ "version": "1.96.0-1733888194",
+ "ver": "1.96.0",
+ "source": ".deb file",
+ "by": "you",
+ "by_words": "You installed",
+ "system": false,
+ "essential": false,
+ "size": 402432000,
+ "size_h": "384 MB",
+ "installed_at": 1796121720,
+ "date": "1 Dec 2026",
+ "arch": "amd64",
+ "desktop": "/usr/share/applications/code.desktop",
+ "icon": "vscode",
+ "exec": "/usr/share/code/code %F",
+ "terminal": false,
+ "also": [],
+ "homepage": "",
+ "chains": [
+  [
+   "me",
+   "gtk3",
+   "gfx",
+   1
+  ],
+  [
+   "me",
+   "mesa",
+   "gfx",
+   1
+  ],
+  [
+   "me",
+   "nss",
+   "net",
+   1
+  ],
+  [
+   "me",
+   "glibc",
+   "fs",
+   1
+  ]
+ ],
+ "path": {
+  "full": "/usr/share/code",
+  "short": "/usr/share/code",
+  "perm": "root:root 755",
+  "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files",
+  "files": 6,
+  "bin": "/usr/share/code/code"
+ },
+ "installed": true,
+ "detail": ".deb file \u00b7 384 MB",
+ "removable": true,
+ "why_not": "",
+ "can_open": true,
+ "meta": ".deb file \u00b7 384 MB",
+ "more": [
+  "/usr/share/code/code \u00b7 root:root 755 \u00b7 the command that starts it"
+ ],
+ "files": 6,
+ "paths": [
+  {
+   "path": "/usr/share/code",
+   "perm": "root:root 755",
+   "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files",
+   "note": "where it is installed"
+  }
+ ],
+ "runs_as": [
+  "alex (you)"
+ ],
+ "uses": [
+  "GTK 3",
+  "Mesa",
+  "NSS",
+  "glibc 2.39"
+ ],
+ "kernel_parts": [
+  "Graphics",
+  "Network",
+  "File systems"
+ ],
+ "note": "Uses the shared system libraries, which update with Ubuntu security fixes.",
+ "remove": {
+  "ok": true,
+  "why": "",
+  "also": [],
+  "stays": [
+   "glibc 2.39",
+   "GTK 3",
+   "Mesa"
+  ]
+ }
+}

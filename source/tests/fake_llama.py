@@ -7,6 +7,11 @@ takes llama-server's arguments, writes them to $FAKE_ARGS_DIR/<port>.json, and
 answers /health, /v1/chat/completions (streamed or not) and /v1/embeddings.
 
 The first user message picks the script: it starts with "SCN <name>".
+
+For aios-model-compare (tests/run-model-compare-test.sh) the model file's name picks how it plays the cases in
+tests/model-eval: "evalgood" answers every case and multi-step scenario the ideal way, "evalweak" never calls a tool,
+"sloppy" (with evalgood) writes its first call of each scenario as broken JSON so the repair path runs, and "tps<N>"
+sets the generation speed it reports in `timings`.
 """
 import hashlib
 import json
@@ -44,8 +49,88 @@ def call(name, args):
     return {"tool_calls": [{"id": "c1", "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}]}
 
 
+# ---- aios-model-compare: plays tests/model-eval/cases.json and multistep.json
+EVAL_DIR = os.environ.get("FAKE_EVAL_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "model-eval")
+
+
+def _eval_data():
+    if "cases" not in _EVAL:
+        try:
+            _EVAL["cases"] = json.load(open(os.path.join(EVAL_DIR, "cases.json")))["cases"]
+            _EVAL["multi"] = json.load(open(os.path.join(EVAL_DIR, "multistep.json")))["scenarios"]
+        except (OSError, ValueError):
+            _EVAL["cases"], _EVAL["multi"] = [], []
+    return _EVAL["cases"], _EVAL["multi"]
+
+
+_EVAL = {}
+
+
+def eval_mode():
+    b = os.path.basename(_model).lower()
+    return "good" if "evalgood" in b else "weak" if "evalweak" in b else ""
+
+
+def _fill(tool, given, tools):
+    """Arguments for `tool`: the given ones, and a plain value for each other required field."""
+    schema = next((t["function"] for t in tools if t["function"]["name"] == tool), {"parameters": {}})
+    props = schema["parameters"].get("properties", {})
+    args = dict(given)
+    for k in schema["parameters"].get("required", []):
+        if k not in args:
+            typ = props.get(k, {}).get("type")
+            args[k] = 1 if typ == "integer" else ["test"] if typ == "array" else "test"
+    return args
+
+
+def eval_script(body):
+    msgs, tools = body["messages"], body.get("tools") or []
+    first = next((m["content"] for m in msgs if m["role"] == "user"), "")
+    if eval_mode() == "weak":
+        return {"content": "Sorry, I am not sure how to help with that."}
+    cases, multi = _eval_data()
+    sc = next((x for x in multi if x["prompt"] == first), None)
+    if sc:
+        done = sum(1 for m in msgs if m["role"] == "assistant" and m.get("tool_calls"))
+        if done >= len(sc["ideal"]):
+            return {"content": sc["ideal_answer"]}
+        step = sc["ideal"][done]
+        repairing = any(m["role"] == "user" and m["content"].startswith("Your call to the tool") for m in msgs)
+        if "sloppy" in os.path.basename(_model).lower() and done == 0 and not repairing:
+            return {"tool_calls": [{"id": "c1", "type": "function", "function": {"name": step["tool"], "arguments": "not json at all"}}]}
+        out = call(step["tool"], step["args"])
+        out["tool_calls"][0]["id"] = f"c{done + 1}"
+        return out
+    case = next((c for c in cases if c.get("prompt") == first or (c.get("history") and c["history"][0]["content"] == first)), None)
+    if not case:
+        return {"content": "Hello from the fake model."}
+    e = case["expect"]
+    tool = e.get("tool") or (e.get("tool_any") or [None])[0]
+    if not tool and e.get("valid_call"):
+        tool = "web_search"         # the case only asks for a valid call; its prompt is a web search
+    if tool:
+        return call(tool, _fill(tool, e.get("args_contain", {}), tools))
+    if e.get("text_contains"):
+        return {"content": "The answer is " + " ".join(e["text_contains"]) + "."}
+    if e.get("text_contains_any"):
+        return {"content": "It says " + e["text_contains_any"][0] + "."}
+    return {"content": "A short, plain answer."}
+
+
+def eval_timings(out, body):
+    """llama-server's `timings`, made up from the sizes of the request and the answer."""
+    m = re.search(r"tps(\d+)", os.path.basename(_model).lower())
+    tps = float(m.group(1)) if m else 42.0
+    n_out = max(1, len(json.dumps(out)) // 4)
+    n_in = max(1, len(json.dumps(body.get("messages", []))) // 4)
+    return {"prompt_n": n_in, "prompt_ms": n_in / 300.0 * 1000, "prompt_per_second": 300.0,
+            "predicted_n": n_out, "predicted_ms": n_out / tps * 1000, "predicted_per_second": tps}
+
+
 def script(body):
     msgs = body["messages"]
+    if eval_mode() and not body.get("grammar") and not str(next((m["content"] for m in msgs if m["role"] == "user"), "")).startswith("SCN"):
+        return eval_script(body)
     if body.get("grammar"):
         g = body["grammar"]
         if g.startswith("root ::= \"0\""):
@@ -204,6 +289,14 @@ def script(body):
         if not after:
             return call(tool, json.loads(arg))
         return {"content": f"MCP: {last[:300]}"}
+    if name == "stopwrite":
+        # v0.5: a card first (Stop closes it), then a write that must be refused while Agent-OS is stopped.
+        if ntool == 0:
+            return call("ask_user", {"question": "Which day suits you?"})
+        if ntool == 1:
+            # rest is a bare name (a path in the prompt would make aiosd look for that file first)
+            return call("write_file", {"path": "~/Documents/" + rest + ".txt", "content": "written after Stop"})
+        return {"content": f"Stopwrite: {last[:300]}"}
     if name == "check":
         if not after:
             return call("run_command", {"command": rest})
@@ -254,7 +347,11 @@ class H(BaseHTTPRequestHandler):
             return self.send({"data": [{"index": i, "embedding": embed(t)} for i, t in enumerate(inp)]})
         out = script(body)
         if not body.get("stream"):
-            return self.send({"choices": [{"message": {"role": "assistant", "content": out.get("content", "")}}]})
+            msg = {"role": "assistant", "content": out.get("content", "")}
+            if out.get("tool_calls"):
+                msg["tool_calls"] = out["tool_calls"]
+            return self.send({"choices": [{"message": msg, "finish_reason": "tool_calls" if out.get("tool_calls") else "stop"}],
+                              "timings": eval_timings(out, body)})
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Connection", "close")
@@ -283,5 +380,42 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(b"data: [DONE]\n\n")
         self.close_connection = True
 
+
+# v0.5: a slow model load, for the loading card. When the model path contains FAKE_SLOW_MODEL_MATCH, /health answers
+# 503 for FAKE_LOAD_S seconds while the file is read into memory bit by bit, and llama-like log lines are printed.
+LOADING = {"on": False}
+_model = argv[argv.index("-m") + 1] if "-m" in argv else ""
+_match = os.environ.get("FAKE_SLOW_MODEL_MATCH", "")
+if _match and _match in os.path.basename(_model):
+    LOADING["on"] = True
+
+    def _load():
+        secs = float(os.environ.get("FAKE_LOAD_S", "8"))
+        size = os.path.getsize(_model)
+        held, step = [], max(1, size // 40)
+        print(f"llama_model_loader: loading model from {_model}", flush=True)
+        with open(_model, "rb") as f:
+            for _ in range(40):
+                chunk = f.read(step)
+                if not chunk:
+                    break
+                held.append(bytearray(chunk))       # anonymous memory, so the resident size grows like a real load
+                time.sleep(secs * 0.8 / 40)
+        print("llama_context: n_ctx = 8192", flush=True)
+        time.sleep(secs * 0.1)
+        print("main: warming up the model with an empty run", flush=True)
+        time.sleep(secs * 0.1)
+        LOADING["held"] = held
+        LOADING["on"] = False
+        print("main: server is listening", flush=True)
+    import threading
+    threading.Thread(target=_load, daemon=True).start()
+    _orig_get = H.do_GET
+
+    def _get(self):
+        if self.path.startswith("/health") and LOADING["on"]:
+            return self.send({"error": {"code": 503, "message": "Loading model"}}, 503)
+        return _orig_get(self)
+    H.do_GET = _get
 
 ThreadingHTTPServer(("127.0.0.1", port), H).serve_forever()

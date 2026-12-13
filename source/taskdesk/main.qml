@@ -19,6 +19,7 @@ ApplicationWindow {
     property bool online: false
     property string page: "desk"
     property string settingsTab: "network"
+    property string appsTab: "apps"     // Apps page: apps | models | get
     property string home: st.home || "/home/aios"
     property bool welcomeDismissed: false
     property bool motion: st.motion !== false
@@ -36,22 +37,80 @@ ApplicationWindow {
         for (var i = 0; i < ts.length; i++) if (ts[i].id === id) return ts[i]
         return ({})
     }
-    readonly property var pages: [["desk", "Desk"], ["calendar", "Calendar"], ["files", "Files"], ["apps", "Apps"],
-                                  ["memory", "Memory"], ["models", "Models"], ["access", "Access"], ["actions", "Action log"], ["skills", "Skills"],
-                                  ["tools", "Tools and connections"], ["browser", "Light browser"], ["settings", "Settings"]]
-
-    // ------------------------------------------------------------------ the desk's three views
-    // Dashboard (home), Deck and Map show the same tasks. The choice is kept in settings (desk_view).
-    property string viewPick: ""
-    readonly property string deskView: {
-        if (viewPick) return viewPick
-        var v = st.desk_view || ""
-        return ["dashboard", "deck", "map"].indexOf(v) >= 0 ? v : "dashboard"
+    // [page, menu name, extra words the menu search also matches]. Apps inventory sits with the safety pages.
+    readonly property var pages: [["desk", "Desk", "home history tasks"], ["calendar", "Calendar", "events meetings invites"], ["files", "Files", "documents folders"],
+                                  ["memory", "Memory", "notes mind map"], ["models", "Models", "ai model download"],
+                                  ["access", "Access", "permissions grants allowed"], ["actions", "Action log", "undo audit what happened"], ["safety", "Safety", "stop blocked permissions today"],
+                                  ["apps", "Apps inventory", "inventory permissions apps installed remove sbom get install flathub"],
+                                  ["skills", "Skills", "skill"], ["tools", "Tools and connections", "connectors mcp gmail google microsoft"],
+                                  ["browser", "Light browser", "web"], ["settings", "Settings", "preferences phone telegram voice display time zone folders"]]
+    property string menuQ: ""
+    function menuMatch(row) {
+        var q = menuQ.trim().toLowerCase()
+        return q === "" || (row[1] + " " + (row[2] || "")).toLowerCase().indexOf(q) >= 0
     }
+
+    // ------------------------------------------------------------------ the desk's views
+    // Home is the first screen after start. Dashboard, Deck and Map (v0.4) and History are one click away.
+    property string viewPick: ""
+    readonly property string deskView: ["home", "dashboard", "deck", "map", "history"].indexOf(viewPick) >= 0 ? viewPick : "home"
     function setView(v) {
         viewPick = v; page = "desk"; agentMenu.close()
-        api("POST", "/api/settings", { desk_view: v })
+        if (["dashboard", "deck", "map"].indexOf(v) >= 0) api("POST", "/api/settings", { desk_view: v })
     }
+    // ------------------------------------------------------------------ v0.5: safety, loading, voice
+    readonly property var safety: st.safety || ({})
+    readonly property bool frozen: !!safety.frozen
+    readonly property var acting: (!frozen && safety.acting) ? safety.acting : null
+    readonly property var loading: st.loading || null
+    readonly property var voice: st.voice || ({})
+    property bool listening: false
+    property string listenText: ""
+    property string histQ: ""           // History: search words set from elsewhere (Show in History)
+    property string histSel: ""         // History: the task to show on the right
+    property string histWhen: ""        // History: the When filter set from elsewhere (session, today...)
+    function showInHistory(id, q, w) { histSel = id || ""; histQ = q || ""; histWhen = w || ""; setView("history") }
+    function stopAll() {
+        api("POST", "/api/safety/stop", {}, function(o, code) {
+            if (code === 200 && o && o.summary) say(o.summary)
+            else if (code === 404) {      // an older service: pause every running task instead
+                var run = (st.tasks || []).filter(function(t) { return (t.state === "working" || t.state === "queued") && !t.paused })
+                run.forEach(function(t) { api("POST", "/api/tasks/" + t.id + "/pause", {}) })
+                say(run.length ? "Paused " + run.length + (run.length === 1 ? " task." : " tasks.") + " This service has no Stop all yet." : "Nothing was running.")
+            }
+            listening = false
+            refresh()
+        })
+    }
+    function resumeAll() { api("POST", "/api/safety/resume", {}, function() { refresh() }) }
+    function startListening() {
+        if (frozen) { say("AI is stopped. Press Resume all to send requests."); return }
+        if (st.voice && voice.addon === false) { say(voice.why_not || "Voice isn't on this computer yet. Get it in Settings, Voice."); openSettings("voice"); return }
+        if (st.voice && voice.model === "") { say("No speech model yet. Choose one in Settings, Voice."); openSettings("voice"); return }
+        listenText = ""; listening = true
+        api("POST", "/api/voice/listen", { action: "start" }, function(o, code) {
+            if (code === 404) say("Speaking requests needs a newer Agent-OS service.")
+            if (code === 409 && o && o.addon) { say(o.error); openSettings("voice") }
+            if (code >= 400) listening = false
+            else if (o && o.text) listenText = o.text
+        })
+    }
+    function stopListening(send) {
+        if (!send) { listening = false; api("POST", "/api/voice/listen", { action: "cancel" }); return }
+        api("POST", "/api/voice/listen", { action: "stop" }, function(o, code) {
+            listening = false
+            var t = (o && o.text) ? o.text : (voice.partial || listenText)
+            if (code === 200 && t) ask(t, [], { spoken: true })
+            else if (code === 200) say("Nothing was heard. Try again, a little closer to the microphone.")
+        })
+    }
+    function readScreen() {
+        if (st.ocr && st.ocr.addon === false) { say(st.ocr.why_not || "Screen reading isn't on this computer yet. Get it in Settings, Voice."); openSettings("voice"); return }
+        ocrPop.open()
+    }
+    function openApprovals() { if (richPending.length) apprPop.open(); else needMenu.open() }
+    readonly property var richPending: (st.pending || []).filter(function(p) {
+        return !!p.card && ["mail", "invite", "system"].indexOf(p.card.type) >= 0 })
     property string mapPick: ""         // the task picked on the map
     property bool dashEdit: false       // the dashboard's Edit tiles mode
     property string useFrom: ""         // the request box starts a task that uses this task's result
@@ -64,6 +123,17 @@ ApplicationWindow {
         api("POST", "/api/tasks/" + t.id + "/run", {}, function() { refresh() })
     }
     function openNeeds() { needMenu.open() }
+    // Time zone (Welcome, Settings > Display): the service sets the computer's zone and says it in st.tz. Qt follows
+    // /etc/localtime by itself; timeZoneUpdated() tells the JS engine, and if the desk's own clock still disagrees
+    // (a TZ fixed in its environment), the top bar's clock uses the service's offset, so no restart is needed.
+    readonly property string tzZone: (st.tz || {}).zone || ""
+    onTzZoneChanged: if (tzZone) Date.timeZoneUpdated()
+    function nowHere() {
+        var d = new Date(), tz = st.tz
+        if (!tz || tz.offset === undefined || tz.offset === null) return d
+        var shift = (tz.offset + d.getTimezoneOffset() * 60) * 1000
+        return shift === 0 ? d : new Date(d.getTime() + shift)
+    }
 
     // Words for a task's state, as the desk shows it
     function stateKey(t) {
@@ -170,14 +240,37 @@ ApplicationWindow {
         var r = new XMLHttpRequest()
         try { r.open("GET", "file://" + tokenFile, false); r.send(null); token = String(r.responseText || "").trim() } catch (e) { token = "" }
     }
+    // Tests only: --fixture=<dir>[,<dir>] answers calls from <dir><path>.json (GET) or <dir>/POST<path>.json,
+    // so the desk can be pictured before the service has a field. Live answers are used for everything else.
+    property var fixtureDirs: []
+    property var stExtra: null          // tests only: keys merged over the state (snapshot hooks)
+    function readJson(file) {
+        var r = new XMLHttpRequest()
+        try { r.open("GET", "file://" + file, false); r.send(null) } catch (e) { return undefined }
+        var t = String(r.responseText || "")
+        if (!t.trim()) return undefined
+        try { return JSON.parse(t) } catch (e2) { return undefined }
+    }
+    function fixtureRead(method, path) {
+        var p = String(path).split("?")[0]
+        for (var i = 0; i < fixtureDirs.length; i++) {
+            var v = readJson(fixtureDirs[i] + (method === "GET" ? "" : "/" + method) + p + ".json")
+            if (v !== undefined) return v
+        }
+        return undefined
+    }
     function api(method, path, body, cb, again) {
+        if (fixtureDirs.length && path.indexOf("/api/state") !== 0) {
+            var fx = fixtureRead(method, path)
+            if (fx !== undefined) { if (cb) Qt.callLater(function() { cb(fx, 200) }); return }
+        }
         var x = new XMLHttpRequest()
         x.onreadystatechange = function() {
             if (x.readyState !== XMLHttpRequest.DONE) return
             if (x.status === 401 && !again && tokenFile) { loadToken(); api(method, path, body, cb, true); return }
             var obj = null
             try { obj = JSON.parse(x.responseText) } catch (e) {}
-            if (x.status >= 400 && obj && obj.error && x.status !== 409) app.say(obj.error)
+            if (x.status >= 400 && obj && obj.error && x.status !== 409 && !(x.status === 404 && (method === "GET" || obj.error === "not found"))) app.say(obj.error)
             if (cb) cb(obj, x.status)
         }
         x.open(method, base + path)
@@ -187,8 +280,16 @@ ApplicationWindow {
     }
     function refresh() {
         api("GET", "/api/state", null, function(o, code) {
-            app.online = (code === 200 && o !== null)
-            if (app.online) { app.st = o; app.checkNotices() }
+            var live = (code === 200 && o !== null)
+            var fx = app.fixtureDirs.length ? app.fixtureRead("GET", "/api/state") : undefined
+            if (!live && fx === undefined) { app.online = false; return }
+            var s = live ? o : {}, k
+            if (fx !== undefined) for (k in fx) s[k] = fx[k]
+            if (app.stExtra) for (k in app.stExtra) s[k] = app.stExtra[k]
+            ;["tasks", "pending", "grants", "downloads", "models"].forEach(function(n) { if (!s[n]) s[n] = [] })
+            ;["model", "load", "net"].forEach(function(n) { if (!s[n]) s[n] = {} })
+            if (!s.cloud) s.cloud = { providers: [] }
+            app.online = true; app.st = s; app.checkNotices()
         })
     }
     // Notices: a small card at the top right for each new one; the bell keeps the list.
@@ -208,10 +309,12 @@ ApplicationWindow {
     function refreshWindows() {
         api("GET", "/api/windows", null, function(o, code) { if (code === 200 && o) app.wins = o.windows || [] })
     }
-    function ask(text, files) {
+    function ask(text, files, meta) {
         text = text.trim()
         if (!text) return
-        var b = { prompt: text, files: files || [] }
+        if (frozen) { say("AI is stopped. Press Resume all to send requests."); return }
+        var b = { prompt: text, files: files || [] }, k
+        for (k in (meta || {})) b[k] = meta[k]      // spoken: true, screen_text: "...": read as outside text by the service
         if (useFrom) { b.uses = [{ id: useFrom, reruns: false }]; useFrom = "" }
         api("POST", "/api/tasks", b, function() { refresh() })
         page = "desk"
@@ -299,6 +402,7 @@ ApplicationWindow {
         var c = st.cloud || {}
         if (c.active) { var p = cloudProvider(c.active); return (p ? p.name.split(" (")[0] : c.active) + " " + (p ? p.model : "") }
         if (!online) return "AI service starting"
+        if (loading && loading.name) return loading.name
         var m = st.model || {}
         return m.status === "ready" ? m.name : m.status === "loading" ? "Loading " + m.name : m.status === "error" ? "Model error" : "No model"
     }
@@ -317,22 +421,82 @@ ApplicationWindow {
             if (a[i].indexOf("--snapshot=") === 0) {
                 var parts = a[i].substring(11).split(":")
                 snap.path = parts[0]; snap.interval = parseInt(parts[1] || "3000")
-                if (parts[2]) { var pg = parts[2].split("/"); app.page = pg[0]; if (pg[1]) { if (pg[0] === "desk") app.viewPick = pg[1]; else app.settingsTab = pg[1] } }
+                if (parts[2]) { var pg = parts[2].split("/"); app.page = pg[0]; if (pg[1]) { if (pg[0] === "desk") app.viewPick = pg[1]; else if (pg[0] === "apps") app.appsTab = pg[1]; else app.settingsTab = pg[1] } }
                 if (parts[3]) app.themeName = parts[3]
                 snap.open = parts[4] || ""
                 snap.start(); opener.start()
             }
-            if (a[i] === "--maximize") app.visibility = Window.Maximized
+            if (a[i].indexOf("--fixture=") === 0) app.fixtureDirs = a[i].substring(10).split(",").filter(function(d) { return d !== "" })
+            // tests: another window size, applied once the window is built (resizing nested layouts
+            // while they are still being created crashes Qt 6.4)
+            if (a[i].indexOf("--size=") === 0) { var wh = a[i].substring(7).split("x"); sizer.w = parseInt(wh[0]); sizer.h = parseInt(wh[1]); sizer.start() }
+            // Maximize only once the window is built: changing its size while the nested layouts are
+            // still being created crashes Qt 6.4 (seen on a small 800x600 VM screen, ARM64 in UTM).
+            if (a[i] === "--maximize") maximizer.start()
             if (a[i].indexOf("--api=") === 0) app.base = a[i].substring(6)   // tests: another service port
             if (a[i].indexOf("--token-file=") === 0) { app.tokenFile = a[i].substring(13); app.loadToken() }
         }
     }
+    // Tests only: merge <fixture dir>/states/<name>.json over the state (several names: a+b)
+    function snapState(name) {
+        name.split("+").forEach(function(n) {
+            for (var i = 0; i < app.fixtureDirs.length; i++) {
+                var v = app.readJson(app.fixtureDirs[i] + "/states/" + n + ".json")
+                if (v === undefined) continue
+                var s = app.stExtra || {}, k
+                for (k in v) s[k] = v[k]
+                app.stExtra = s
+                break
+            }
+        })
+        app.refresh()
+    }
     Timer {
         id: opener
-        interval: Math.max(200, snap.interval - 900)
+        interval: Math.max(200, snap.interval - 1600)
         onTriggered: {
-            var o = snap.open
+            var all0 = snap.open.split(",")     // several hooks: a,b
+            for (var n = 0; n < all0.length; n++) app.openHook(all0[n])
+        }
+    }
+    // v0.5 hooks: stop | seal | loading | acting | meeting | voice | ocr | approvals | approval-mail | approval-invite |
+    //   approval-system | history | safety | phone | telegram | voice-settings | privacy | empty (Home first start) |
+    //   card (Home: the first marker's card) | tip (Home: hover the first marker) | rings-timeline | state-<name> |
+    //   speak | read-screen (press the Speak or Read-screen button) | welcome (first start: no model, time zone not
+    //   chosen; states/first-start.json) | welcome-tz (its time zone step) | tz-pick (Settings > Display: the list open)
+    function openHook(o) {
+            if (o === "stop") snapState("frozen")
+            else if (o === "seal") snapState("seal")
+            else if (o === "loading") { snapState("loading"); loadTimer.start() }
+            else if (o === "acting") snapState("acting")
+            else if (o === "meeting") snapState("meeting")
+            else if (o === "voice") { snapState("voice"); app.listening = true; app.listenText = "" }
+            else if (o === "ocr") { ocrPop.open(); ocrPop.read("screen") }
+            else if (o === "speak" || o === "read-screen") { pressHook.what = o; pressHook.start() }   // after the state is in
+            else if (o === "approvals" || o.indexOf("approval-") === 0) {
+                snapState("approvals"); apprPop.only = o === "approvals" ? "" : o.substring(9); apprTimer.start()
+            }
+            else if (o === "history") app.setView("history")
+            else if (o === "safety") app.page = "safety"
+            else if (o === "phone" || o === "telegram" || o === "privacy") app.openSettings(o)
+            else if (o === "voice-settings") app.openSettings("voice")
+            else if (o === "phone-pair") { app.openSettings("phone"); settingsPage.hook("phone-pair") }
+            else if (o === "empty") { snapState("empty"); homeHook.what = "empty"; homeHook.start() }
+            else if (o === "card" || o === "tip" || o === "rings-timeline") { homeHook.what = o; homeHook.start() }
+            else if (o.indexOf("state-") === 0) snapState(o.substring(6))
+            else if (o === "welcome" || o === "welcome-tz") { snapState("first-start"); if (o === "welcome-tz") welcomeHook.start() }
+            else if (o.indexOf("tz-") === 0) settingsPage.hook(o)      // tz-pick: Settings > Display, the time zone list open
+            else app.oldHook(o)
+    }
+    Timer { id: loadTimer; interval: 300; onTriggered: if (app.loading) loadPop.open() }
+    Timer { id: welcomeHook; interval: 500; onTriggered: welcomeBox.step = "tz" }
+    Timer { id: apprTimer; interval: 300; onTriggered: apprPop.open() }
+    Timer { id: pressHook; property string what: ""; interval: 700
+            onTriggered: if (what === "speak") app.startListening(); else app.readScreen() }
+    Timer { id: homeHook; property string what: ""; interval: 300; onTriggered: deskPage.homeHook(what) }
+    function oldHook(o) {
             if (o === "menu") agentMenu.open()
+            else if (o.indexOf("menu-find-") === 0) { app.menuQ = o.substring(10); agentMenu.open() }
             else if (o === "power") powerMenu.open()
             else if (o === "model") modelMenu.open()
             else if (o === "wifi") wifiMenu.open()
@@ -370,8 +534,9 @@ ApplicationWindow {
                 if (o === "pick" && hit) app.mapPick = hit.id
                 if (o === "use" && done) app.useResult(done.id)
             }
-        }
     }
+    Timer { id: maximizer; interval: 400; onTriggered: app.visibility = Window.Maximized }
+    Timer { id: sizer; property int w: 0; property int h: 0; interval: 400; onTriggered: { app.width = w; app.height = h } }
     Timer { id: detScroll; property int y: 0; interval: 400; onTriggered: detailTab.scrollTo(y) }
     Timer {
         id: snap
@@ -381,6 +546,28 @@ ApplicationWindow {
     }
 
     // ------------------------------------------------------------------ small parts
+    // Line icons drawn from 24 px SVG paths (the design's own), for Canvas: paintIcon(ctx, name, size, colour)
+    readonly property var iconPaths: ({
+        shield: "M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-5",
+        shieldPlain: "M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z",
+        mic: "M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0z M5 11a7 7 0 0 0 14 0M12 18v3",
+        scan: "M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3 M8 10h8M8 14h5",
+        warn: "M12 3l10 18H2z M12 10v5",
+        phone: "M8.5 2h7a2.5 2.5 0 0 1 2.5 2.5v15a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 19.5v-15A2.5 2.5 0 0 1 8.5 2z M9 12l2 2 4-4",
+        proofread: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
+        mail: "M3 6h18v12H3zM3 7l9 6 9-6",
+        files: "M3 7h6l2 2h10v10H3zM9 14h6",
+        translate: "M4 6h9M8 4v2c0 4-2 7-4 8M6 10c1 2 3 3 5 3M13 20l4-9 4 9M14.5 17h5",
+        fix: "M14 6a4 4 0 0 0-5 5l-6 6 3 3 6-6a4 4 0 0 0 5-5l-2 2-3-3z",
+        meeting: "M9 3h6v11H9zM5 11a7 7 0 0 0 14 0M12 18v3",
+        spark: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"
+    })
+    function paintIcon(c, name, size, ink) {
+        c.save(); c.scale(size / 24, size / 24)
+        c.strokeStyle = ink; c.lineWidth = 2; c.lineCap = "round"; c.lineJoin = "round"
+        c.beginPath(); c.path = iconPaths[name] || iconPaths.spark; c.stroke()
+        c.restore()
+    }
     component IconBtn: Rectangle {      // 40 px square button with a drawn icon
         id: ib
         property string icon: "wifi"    // wifi | wifi-off | wired | power | bell
@@ -398,6 +585,7 @@ ApplicationWindow {
             onPaint: {
                 var c = getContext("2d"); c.clearRect(0, 0, 22, 22)
                 c.strokeStyle = ib.ink; c.fillStyle = ib.ink; c.lineWidth = 2; c.lineCap = "round"
+                if (app.iconPaths[ib.icon]) { app.paintIcon(c, ib.icon, 22, ib.ink); return }
                 if (ib.icon === "power") {
                     c.beginPath(); c.arc(11, 12, 7, -Math.PI * 0.32, Math.PI * 1.32, false); c.stroke()
                     c.beginPath(); c.moveTo(11, 3); c.lineTo(11, 11); c.stroke()
@@ -502,9 +690,20 @@ ApplicationWindow {
                     Rectangle { width: parent.width * modelData[0]; height: 5; color: modelData[1] }
                 }
             }
+            // Crowding: at 1280 px with the acting pill and a Needs-you pill the bar is full, so the clock
+            // drops the day first and then the Needs-you pill shows only its number.
+            TextMetrics { id: needTm; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold
+                          text: app.th.up(app.needCount === 1 ? "1 needs you" : app.needCount + " need you") }
+            readonly property real fixedW: menuBtn.width + viewSwitch.width + stopBtn.width + 4 * 40 + 22 + 6 * 12 + (app.th.caps ? needTm.text.length : 0)
+            readonly property real needFullW: app.needCount > 0 ? needTm.advanceWidth + 41 : 0
+            readonly property bool compactClock: fixedW + 92 + needFullW + 170 + (app.acting ? 200 : 0) > width
+            readonly property bool compactNeed: fixedW + 52 + needFullW + 130 + (app.acting ? 160 : 0) > width
+            // A small screen (800x600 without scaling): the menu shows only its mark, the view names get tighter,
+            // the model chip shows only its dot, and the Wi-Fi icon goes (it is also in the Agent-OS menu's status).
+            readonly property bool tiny: width < 1000
             RowLayout {
                 anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 12
-                spacing: 8
+                spacing: app.width < 1400 ? 6 : 8
                 // The Agent-OS menu button
                 Rectangle {
                     id: menuBtn
@@ -519,13 +718,13 @@ ApplicationWindow {
                             RotationAnimation on rotation { from: 0; to: 360; duration: 4000; loops: Animation.Infinite; running: app.th.hud && app.motion }
                             Rectangle { width: 8; height: 8; radius: 4; color: app.th.helm ? "#000000" : app.th.accent; anchors.centerIn: parent }
                         }
-                        Text { text: app.th.helm ? "AGENT-OS" : "Agent-OS"; anchors.verticalCenter: parent.verticalCenter
-                               font.family: app.th.font; font.pixelSize: app.fs(17); font.weight: Font.Bold; font.letterSpacing: app.th.caps ? 2 : 0; color: app.th.text }
+                        Text { visible: !topbar.tiny; text: app.th.helm ? "AGENT-OS" : "Agent-OS"; anchors.verticalCenter: parent.verticalCenter
+                               font.family: app.th.font; font.pixelSize: app.fs(app.width < 1400 ? 15 : 17); font.weight: Font.Bold; font.letterSpacing: app.th.caps ? (app.width < 1400 ? 1 : 2) : 0; color: app.th.text }
                         Text { text: "▾"; font.pixelSize: app.fs(12); color: app.th.muted; anchors.verticalCenter: parent.verticalCenter }
                     }
                     MouseArea { id: mbma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: agentMenu.open() }
                 }
-                // Dashboard | Deck | Map, next to the menu
+                // Home | Dashboard | Deck | Map | History, next to the menu
                 Rectangle {
                     id: viewSwitch
                     Layout.leftMargin: 4
@@ -535,16 +734,16 @@ ApplicationWindow {
                     Row {
                         id: vrow; anchors.centerIn: parent; spacing: 2
                         Repeater {
-                            model: [["dashboard", "Dashboard"], ["deck", "Deck"], ["map", "Map"]]
+                            model: [["home", "Home"], ["dashboard", "Dashboard"], ["deck", "Deck"], ["map", "Map"], ["history", "History"]]
                             delegate: Rectangle {
                                 readonly property bool on: app.page === "desk" && app.deskView === modelData[0]
-                                readonly property bool badge: modelData[0] === "deck" && app.needCount > 0 && !on
-                                width: vl.implicitWidth + (badge ? vb.width + 6 : 0) + 28; height: 32
+                                readonly property bool badge: modelData[0] === "deck" && app.needCount > 0 && !on && app.deskView !== "home"
+                                width: vl.implicitWidth + (badge ? vb.width + 6 : 0) + (topbar.tiny ? 12 : app.width < 1400 ? 22 : 28); height: 32
                                 radius: app.th.hud ? 2 : app.th.helm ? 3 : 16
                                 color: on ? app.th.primary : (vma.containsMouse ? app.th.hover : "transparent")
-                                Text { id: vl; x: 14; anchors.verticalCenter: parent.verticalCenter
-                                       text: app.th.up(modelData[1]); font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold
-                                       font.letterSpacing: app.th.caps ? 1 : 0; color: parent.on ? app.th.inkAccent : app.th.text }
+                                Text { id: vl; x: topbar.tiny ? 6 : app.width < 1400 ? 11 : 14; anchors.verticalCenter: parent.verticalCenter
+                                       text: app.th.up(modelData[1]); font.family: app.th.font; font.pixelSize: app.fs(topbar.tiny ? 11 : app.width < 1400 ? 12 : 13); font.weight: Font.DemiBold
+                                       font.letterSpacing: app.th.caps ? (topbar.tiny ? 0 : app.width < 1400 ? 0.5 : 1) : 0; color: parent.on ? app.th.inkAccent : app.th.text }
                                 Rectangle {
                                     id: vb; visible: parent.badge
                                     anchors.left: vl.right; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter
@@ -556,55 +755,116 @@ ApplicationWindow {
                         }
                     }
                 }
-                Item { Layout.fillWidth: true; Layout.minimumWidth: 8 }
-                // One status pill: model, speed, access and load. Opens the status panel.
+                Item { Layout.fillWidth: true; Layout.minimumWidth: 4; Layout.preferredWidth: 4 }
+                // The model chip: model, speed and load, or the loading progress. Opens the status panel
+                // (or, while the model loads, the loading card).
                 Rectangle {
                     id: statusPill
                     readonly property int working: (app.st.tasks || []).filter(function(t) { return t.state === "working" && !t.paused }).length
                     readonly property string info: {
-                        var p = [working ? working + " working" : "ready"]
+                        var p = [working ? working + " working" : "Ready"]
                         if (app.st.model.tokens_per_sec && !(app.st.cloud || {}).active) p.push(app.st.model.tokens_per_sec + " tok/s")
                         if ((app.st.grants || []).length) p.push((app.st.grants || []).length + " access open")
                         p.push("CPU " + Math.round((app.st.load || {}).cpu || 0) + "%")
                         return p.join(" · ")
                     }
-                    readonly property real modelW: Math.min(pmodel.implicitWidth, 190, Math.max(60, room - 60))
-                    // what is left of the bar once everything else has its place
-                    readonly property real room: topbar.width - 22 - 8 * (needPill.visible ? 9 : 8) - menuBtn.width - 4 - viewSwitch.width -
-                                                 (needPill.visible ? needPill.width : 0) - 3 * 40 - clock.implicitWidth - 8 - 16
+                    readonly property real natural: 14 + 8 + 8 + pmodel.implicitWidth + 10 + (app.loading ? 70 + 8 + ppct.implicitWidth : pinfo.visible ? pinfo.implicitWidth : -8) + 10 + 12 + 14
+                    Layout.fillWidth: true
                     Layout.preferredHeight: 38
-                    Layout.preferredWidth: Math.max(120, Math.min(470, room, 14 + 8 + 8 + modelW + 8 + pinfo.implicitWidth + 8 + 12 + 14))
+                    Layout.preferredWidth: topbar.tiny ? 44 : Math.min(470, natural)
+                    Layout.maximumWidth: topbar.tiny ? 44 : Math.min(470, natural)
+                    Layout.minimumWidth: topbar.tiny ? 40 : 120
                     radius: app.th.hud ? 2 : app.th.helm ? 4 : 19
-                    color: modelMenu.visible ? app.th.soft : (spma.containsMouse ? app.th.hover : app.th.card)
+                    color: (modelMenu.visible || loadPop.visible) ? app.th.soft : (spma.containsMouse ? app.th.hover : app.th.card)
                     border.width: 1; border.color: app.th.line
-                    Rectangle { id: pdot; x: 14; anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8; radius: app.th.helm ? 0 : 4
-                                color: !app.online ? app.th.muted : app.needCount ? app.th.amber : (app.st.model.status === "ready" || (app.st.cloud || {}).active) ? app.th.good : app.st.model.status === "loading" ? app.th.amber : app.th.muted }
-                    Text { id: pmodel; x: 30; anchors.verticalCenter: parent.verticalCenter; width: statusPill.modelW
-                           text: app.modelLabel(); elide: Text.ElideRight
-                           font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
-                    Text { id: pinfo; anchors.left: pmodel.right; anchors.leftMargin: 8; anchors.right: parr.left; anchors.rightMargin: 8
-                           anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
-                           text: statusPill.info; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
-                    Text { id: parr; anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
-                           text: "▾"; font.pixelSize: app.fs(11); color: app.th.muted }
-                    MouseArea { id: spma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: modelMenu.open() }
+                    RowLayout {
+                        anchors.fill: parent; anchors.leftMargin: topbar.tiny ? 10 : 14; anchors.rightMargin: topbar.tiny ? 10 : 14; spacing: 8
+                        Rectangle { id: pdot; Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: app.th.helm ? 0 : 4
+                                    color: !app.online ? app.th.muted : app.loading ? app.th.amber : app.needCount ? app.th.amber : (app.st.model.status === "ready" || (app.st.cloud || {}).active) ? app.th.good : app.st.model.status === "loading" ? app.th.amber : app.th.muted }
+                        Text { id: pmodel; visible: !topbar.tiny; Layout.fillWidth: true; Layout.maximumWidth: implicitWidth; Layout.minimumWidth: 40
+                               text: app.modelLabel(); elide: Text.ElideRight
+                               font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
+                        Rectangle { visible: !!app.loading; Layout.preferredWidth: 70; Layout.preferredHeight: 6; radius: 3; color: app.th.soft; clip: true
+                                    Rectangle { height: parent.height; radius: 3; color: app.th.primary; width: parent.width * Math.min(100, app.loading ? (app.loading.pct || 0) : 0) / 100 } }
+                        Text { id: ppct; visible: !!app.loading; text: app.loading ? Math.round(app.loading.pct || 0) + "%" : ""
+                               font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.muted }
+                        Text { id: pinfo; visible: !app.loading && !(app.acting && app.width < 1400) && !(topbar.compactClock && app.width < 1400); Layout.fillWidth: true; elide: Text.ElideRight
+                               text: statusPill.info; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
+                        Text { id: parr; text: "▾"; font.pixelSize: app.fs(11); color: app.th.muted }
+                    }
+                    MouseArea { id: spma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: if (app.loading) loadPop.open(); else modelMenu.open() }
                 }
-                Item { Layout.fillWidth: true; Layout.minimumWidth: 8 }
+                // AI is acting: whenever the AI uses the mouse and keyboard, changes a setting, sends mail or reads the screen
+                Rectangle {
+                    id: actPill
+                    visible: !!app.acting
+                    readonly property real natural: actRow.implicitWidth + 28
+                    Layout.fillWidth: true; Layout.preferredHeight: 36
+                    Layout.preferredWidth: natural; Layout.maximumWidth: natural; Layout.minimumWidth: 150
+                    radius: app.th.hud ? 2 : app.th.helm ? 4 : 18
+                    color: app.th.amberSoft; border.width: 1; border.color: app.th.amber
+                    RowLayout {
+                        id: actRow; anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 8
+                        Rectangle { Layout.preferredWidth: 10; Layout.preferredHeight: 10; radius: app.th.helm ? 0 : 5; color: app.th.amber
+                                    SequentialAnimation on opacity { running: actPill.visible && app.motion; loops: Animation.Infinite
+                                        NumberAnimation { to: 0.35; duration: 600 } NumberAnimation { to: 1; duration: 600 } } }
+                        Text { Layout.fillWidth: true; elide: Text.ElideRight
+                               text: "AI is acting" + (app.acting && app.acting.what ? " · " + app.acting.what : "")
+                               font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.amberText }
+                    }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; hoverEnabled: true
+                                onClicked: if (app.acting && app.acting.task) app.openDetails(app.acting.task)
+                                ToolTip.visible: containsMouse; ToolTip.delay: 500
+                                ToolTip.text: app.acting ? (app.acting.title ? app.acting.title + ": " : "") + (app.acting.what || "") : "" }
+                }
+                Item { Layout.fillWidth: true; Layout.minimumWidth: 4; Layout.preferredWidth: 4 }
+                // Stop: freezes every AI action at once (also Super + Esc)
+                Rectangle {
+                    id: stopBtn
+                    Layout.preferredHeight: 36; Layout.preferredWidth: stopRow.implicitWidth + 28
+                    radius: app.th.hud ? 2 : app.th.helm ? 4 : 18
+                    color: app.frozen ? app.th.danger : (stma.containsMouse ? Qt.rgba(app.th.danger.r, app.th.danger.g, app.th.danger.b, 0.1) : "transparent")
+                    border.width: 2; border.color: app.th.danger
+                    Row {
+                        id: stopRow; anchors.centerIn: parent; spacing: 7
+                        Rectangle { width: 11; height: 11; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: app.frozen ? "#ffffff" : app.th.danger }
+                        Text { text: app.th.up(app.frozen ? "Stopped" : "Stop"); anchors.verticalCenter: parent.verticalCenter
+                               font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Bold; font.letterSpacing: app.th.caps ? 1 : 0
+                               color: app.frozen ? "#ffffff" : app.th.danger }
+                    }
+                    MouseArea { id: stma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.stopAll()
+                                ToolTip.visible: containsMouse; ToolTip.delay: 500; ToolTip.text: "Stop all AI actions (Super + Esc)" }
+                }
                 // Needs you: only when something waits for you
                 Rectangle {
                     id: needPill
                     visible: app.needCount > 0
-                    Layout.preferredHeight: 38; Layout.preferredWidth: nprow.implicitWidth + 28
-                    radius: app.th.hud ? 2 : app.th.helm ? 4 : 19
+                    Layout.preferredHeight: 36; Layout.preferredWidth: nprow.implicitWidth + 26
+                    radius: app.th.hud ? 2 : app.th.helm ? 4 : 18
                     color: npma.containsMouse ? Qt.darker(app.th.amberSoft, 1.04) : app.th.amberSoft
                     border.width: 1; border.color: app.th.amber
                     Row {
                         id: nprow; anchors.centerIn: parent; spacing: 7
                         Rectangle { width: 8; height: 8; radius: app.th.helm ? 0 : 4; color: app.th.amber; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: app.th.up(app.needCount === 1 ? "1 needs you" : app.needCount + " need you"); anchors.verticalCenter: parent.verticalCenter
+                        Text { text: topbar.compactNeed ? String(app.needCount) : needTm.text; anchors.verticalCenter: parent.verticalCenter
                                font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; font.letterSpacing: app.th.caps ? 1 : 0; color: app.th.amberText }
                     }
-                    MouseArea { id: npma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: needMenu.open() }
+                    MouseArea { id: npma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: needMenu.open()
+                                ToolTip.visible: topbar.compactNeed && containsMouse; ToolTip.delay: 300; ToolTip.text: app.needCount === 1 ? "1 needs you" : app.needCount + " need you" }
+                }
+                // Safety page, with the number of blocked attempts today
+                IconBtn {
+                    id: safetyBtn
+                    icon: "shield"; flat: true; tip: "Safety" + ((app.safety.blocked_today || 0) > 0 ? ", " + app.safety.blocked_today + " blocked today" : "")
+                    color: app.page === "safety" ? app.th.soft : (ima2.containsMouse ? app.th.hover : "transparent")
+                    onClicked: app.page = "safety"
+                    MouseArea { id: ima2; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton }
+                    Rectangle {
+                        visible: (app.safety.blocked_today || 0) > 0
+                        x: parent.width - 17; y: 2; width: Math.max(16, sbt.implicitWidth + 8); height: 16; radius: app.th.helm ? 2 : 8; color: app.th.danger
+                        Text { id: sbt; anchors.centerIn: parent; text: app.safety.blocked_today || 0; font.family: app.th.mono; font.pixelSize: app.fs(10); font.weight: Font.Bold; color: "#ffffff" }
+                    }
                 }
                 // Notices
                 IconBtn {
@@ -619,6 +879,7 @@ ApplicationWindow {
                 }
                 IconBtn {
                     id: wifiBtn
+                    visible: !topbar.tiny
                     icon: (app.st.net || {}).wifi ? "wifi" : (app.st.net || {}).wired ? "wired" : "wifi-off"
                     tip: (app.st.net || {}).wifi ? "Wi-Fi: " + app.st.net.wifi : (app.st.net || {}).wired ? "Wired network" : "Offline"
                     flat: true
@@ -626,22 +887,45 @@ ApplicationWindow {
                 }
                 Text {
                     id: clock
-                    Layout.leftMargin: 4; Layout.rightMargin: 4
-                    font.family: app.th.hud ? app.th.mono : app.th.font; font.pixelSize: app.fs(15); font.weight: Font.DemiBold
+                    Layout.leftMargin: 2; Layout.rightMargin: 2
+                    font.family: app.th.mono; font.pixelSize: app.fs(14); font.weight: Font.DemiBold
                     color: app.th.helm ? app.th.c1 : app.th.text
                     Timer { interval: 1000; running: true; repeat: true; triggeredOnStart: true
-                            onTriggered: clock.text = Qt.formatDateTime(new Date(), "ddd hh:mm") }
+                            onTriggered: clock.text = Qt.formatDateTime(app.nowHere(), topbar.compactClock ? "hh:mm" : "ddd hh:mm") }
                 }
                 IconBtn { id: powerBtn; icon: "power"; tip: "Power"; flat: true; onClicked: powerMenu.open() }
             }
         }
 
+        // ---------------------------------------------------------------- Stop pressed: everything is frozen
+        Rectangle {
+            id: frozenBar
+            visible: app.frozen
+            anchors.top: topbar.bottom; anchors.topMargin: app.th.helm ? 5 : 0
+            width: parent.width; height: visible ? 54 : 0; z: 3
+            color: app.th.dark ? "#2a1410" : "#fde8ea"
+            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; color: app.th.danger }
+            RowLayout {
+                anchors.fill: parent; anchors.leftMargin: 20; anchors.rightMargin: 20; spacing: 14
+                Rectangle { Layout.preferredWidth: 18; Layout.preferredHeight: 18; radius: 3; color: app.th.danger }
+                Text {
+                    Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.StyledText
+                    text: "<b>All AI actions are frozen.</b> <font color='" + app.th.muted + "'>" +
+                          String(app.safety.frozen_summary || "Running tasks are paused and nothing more is sent.").replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</font>"
+                    font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text
+                }
+                Btn { text: "Review what happened"; onClicked: app.page = "safety" }
+                Btn { text: "Resume all"; kind: "primary"; onClicked: app.resumeAll() }
+            }
+        }
+
         // ---------------------------------------------------------------- pages
         Item {
-            anchors.top: topbar.bottom; anchors.topMargin: app.th.helm ? 5 : 0
+            anchors.top: topbar.bottom; anchors.topMargin: (app.th.helm ? 5 : 0) + frozenBar.height
             anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-            anchors.bottomMargin: app.page === "desk" ? 0 : 92
-            DeskPage { anchors.fill: parent; visible: app.page === "desk" }
+            anchors.bottomMargin: shell.barStrip ? 84 : app.page === "desk" || app.page === "safety" ? 0 : 92
+            DeskPage { id: deskPage; anchors.fill: parent; visible: app.page === "desk" }
+            SafetyPage { anchors.fill: parent; visible: app.page === "safety" }
             CalendarPage { anchors.fill: parent; visible: app.page === "calendar" }
             FilesPage { anchors.fill: parent; visible: app.page === "files" }
             AppsPage { anchors.fill: parent; visible: app.page === "apps" }
@@ -660,7 +944,15 @@ ApplicationWindow {
         // left of the map's side panel.
         readonly property int boxPadL: app.page === "desk" && app.deskView === "dashboard" && width >= 900 ? 300 : 0
         readonly property int boxPadR: app.page === "desk" && app.deskView === "map" && width >= 900 ? 400 : 0
+        // Home and History: the request box sits in its own strip along the bottom (no box on the Safety page)
+        readonly property bool barStrip: app.page === "desk" && (app.deskView === "home" || app.deskView === "history")
         Rectangle {
+            visible: shell.barStrip; z: 1
+            anchors.bottom: parent.bottom; width: parent.width; height: 84; color: app.th.topBar
+            Rectangle { width: parent.width; height: 1; color: app.th.line }
+        }
+        Rectangle {
+            visible: !shell.barStrip && app.page !== "safety"
             anchors.bottom: parent.bottom; x: shell.boxPadL; width: parent.width - shell.boxPadL - shell.boxPadR; height: 140
             gradient: Gradient {
                 GradientStop { position: 0.0; color: Qt.rgba(app.th.bg.r, app.th.bg.g, app.th.bg.b, 0) }
@@ -672,7 +964,7 @@ ApplicationWindow {
             id: repeatHint
             // Asked of the service a moment after typing stops, so the hint is the same reading the task will get.
             property string hint: ""
-            visible: hint !== "" && quick.text.trim() !== ""
+            visible: hint !== "" && quick.text.trim() !== "" && bottomBar.visible; z: 2
             anchors.top: bottomBar.bottom; anchors.topMargin: 2
             x: bottomBar.x + 22; width: bottomBar.width - 44
             text: hint; elide: Text.ElideRight; maximumLineCount: 1
@@ -693,17 +985,48 @@ ApplicationWindow {
             id: bottomBar
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.horizontalCenterOffset: (shell.boxPadL - shell.boxPadR) / 2
-            anchors.bottom: parent.bottom; anchors.bottomMargin: 20
+            anchors.bottom: parent.bottom; anchors.bottomMargin: shell.barStrip ? 16 : 20
             width: Math.min(784, parent.width - 40 - shell.boxPadL - shell.boxPadR)
-            spacing: 10
+            spacing: 10; z: 2
+            visible: app.page !== "safety"
             RowLayout {
                 Layout.fillWidth: true; spacing: 8
                 Rectangle {
-                    Layout.fillWidth: true; Layout.preferredHeight: 56
+                    Layout.fillWidth: true; Layout.preferredHeight: shell.barStrip ? 52 : 56
                     radius: app.th.hud ? 2 : app.th.helm ? 4 : 28
-                    color: app.th.card; border.width: 2; border.color: app.th.accent
+                    color: app.th.card; border.width: 2; border.color: app.listening ? app.th.primary : app.th.accent
+                    // Listening: the spoken words as they come, with Cancel and Send
                     RowLayout {
-                        anchors.fill: parent; anchors.leftMargin: app.useFrom ? 8 : 20; anchors.rightMargin: 6; spacing: 8
+                        visible: app.listening
+                        anchors.fill: parent; anchors.leftMargin: 18; anchors.rightMargin: 6; spacing: 12
+                        Row {
+                            spacing: 3; Layout.alignment: Qt.AlignVCenter
+                            Repeater {
+                                model: [10, 18, 26, 14, 22, 30, 16, 24, 12, 20, 28, 14]
+                                delegate: Rectangle {
+                                    width: 3; radius: 2; color: app.th.primary; anchors.verticalCenter: parent.verticalCenter
+                                    height: modelData * (shell.barStrip ? 0.85 : 1)
+                                    SequentialAnimation on scale { running: app.listening && app.motion; loops: Animation.Infinite
+                                        PauseAnimation { duration: index * 70 }
+                                        NumberAnimation { from: 1; to: 0.35; duration: 450 } NumberAnimation { from: 0.35; to: 1; duration: 450 } }
+                                }
+                            }
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true; spacing: 0
+                            Text { Layout.fillWidth: true; elide: Text.ElideLeft
+                                   text: (app.voice.partial || app.listenText || "Listening, speak now") + "|"
+                                   font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text }
+                            Text { Layout.fillWidth: true; elide: Text.ElideRight
+                                   text: app.voice.line || ("Listening · " + (app.voice.model ? app.voice.model + " voice model" : "voice model") + " · stays on this computer")
+                                   font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
+                        }
+                        Btn { text: "Cancel"; onClicked: app.stopListening(false) }
+                        Btn { text: "Send"; kind: "primary"; onClicked: app.stopListening(true) }
+                    }
+                    RowLayout {
+                        visible: !app.listening
+                        anchors.fill: parent; anchors.leftMargin: app.useFrom ? 8 : 20; anchors.rightMargin: 6; spacing: 6
                         // "Uses: <task>": the new task gets that task's result
                         Rectangle {
                             visible: app.useFrom !== ""
@@ -722,7 +1045,8 @@ ApplicationWindow {
                         TextField {
                             id: quick
                             Layout.fillWidth: true
-                            placeholderText: app.useFrom ? "What should a new task do with this result?"
+                            placeholderText: app.frozen ? "AI is stopped. Press Resume all to send requests."
+                                           : app.useFrom ? "What should a new task do with this result?"
                                            : app.page !== "desk" ? "Ask or tell your computer what to do"
                                            : app.deskView === "map" ? "Ask, or say which result to build on"
                                            : app.deskView === "dashboard" ? "Ask, or set up a task that repeats" : "Ask or tell your computer what to do"
@@ -733,8 +1057,20 @@ ApplicationWindow {
                             onAccepted: { app.ask(text); text = "" }
                             focus: true
                         }
+                        // Read the screen or a picture, and speak a request
+                        Repeater {
+                            model: [["scan", "Read the screen or a picture"], ["mic", "Speak a request"]]
+                            delegate: Rectangle {
+                                Layout.preferredWidth: 40; Layout.preferredHeight: 40; radius: app.th.hud ? 2 : app.th.helm ? 4 : 20
+                                color: (modelData[0] === "scan" && ocrPop.visible) || rbma.containsMouse ? app.th.hover : "transparent"
+                                LineIcon { anchors.centerIn: parent; width: 20; height: 20; name: modelData[0]; ink: app.th.text }
+                                MouseArea { id: rbma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                            onClicked: if (modelData[0] === "scan") app.readScreen(); else app.startListening()
+                                            ToolTip.visible: containsMouse; ToolTip.delay: 500; ToolTip.text: modelData[1] }
+                            }
+                        }
                         Rectangle {
-                            Layout.preferredHeight: 44; Layout.preferredWidth: gol.implicitWidth + 40
+                            Layout.preferredHeight: shell.barStrip ? 40 : 44; Layout.preferredWidth: gol.implicitWidth + 40
                             radius: app.th.hud ? 2 : app.th.helm ? 4 : 22
                             color: goma.containsMouse ? Qt.darker(app.th.primary, 1.1) : app.th.primary
                             Text { id: gol; anchors.centerIn: parent; text: app.th.up("Go"); font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold
@@ -747,7 +1083,7 @@ ApplicationWindow {
                 // Minimized apps: a stack that fans out
                 Rectangle {
                     id: stackBtn
-                    Layout.preferredWidth: 56; Layout.preferredHeight: 56
+                    Layout.preferredWidth: shell.barStrip ? 52 : 56; Layout.preferredHeight: shell.barStrip ? 52 : 56
                     radius: app.th.hud ? 2 : app.th.helm ? 4 : 28
                     color: app.fanOpen ? app.th.hover : app.th.card
                     border.width: 2; border.color: app.fanOpen ? app.th.accent : app.th.line
@@ -824,13 +1160,95 @@ ApplicationWindow {
             }
         }
 
+        // ---------------------------------------------------------------- AI is acting: an amber edge round the screen
+        Rectangle {
+            anchors.fill: parent; z: 60; visible: !!app.acting
+            color: "transparent"; border.width: 4; border.color: app.th.amber
+            SequentialAnimation on opacity { running: !!app.acting && app.motion; loops: Animation.Infinite
+                NumberAnimation { to: 0.35; duration: 600 } NumberAnimation { to: 1; duration: 600 } }
+        }
+
+        // ---------------------------------------------------------------- meeting notes, while a meeting is recorded
+        Rectangle {
+            id: meetCard
+            readonly property var m: app.voice.meeting || null
+            property bool keepTranscript: true      // End and save: keep the full transcript beside the notes
+            visible: !!m
+            anchors.right: parent.right; anchors.rightMargin: 24
+            // low on the screen, so Needs you and Running now stay in view during a call
+            y: Math.max(topbar.height + frozenBar.height + 18, parent.height - height - 110); z: 12
+            width: Math.min(360, parent.width - 48); height: mcol.implicitHeight
+            radius: app.th.cardRadius; color: app.th.card; border.width: 1; border.color: app.th.line
+            clip: true
+            Rectangle { z: -1; anchors.fill: parent; anchors.margins: -1; anchors.topMargin: 4; radius: parent.radius; color: Qt.rgba(0, 0, 0, app.th.dark ? 0.5 : 0.14) }
+            property int now: 0
+            Timer { interval: 1000; repeat: true; running: meetCard.visible; triggeredOnStart: true; onTriggered: meetCard.now = Date.now() / 1000 }
+            ColumnLayout {
+                id: mcol; width: parent.width; spacing: 0
+                RowLayout {
+                    Layout.fillWidth: true; Layout.margins: 12; Layout.leftMargin: 14; Layout.rightMargin: 14; spacing: 8
+                    Rectangle { Layout.preferredWidth: 10; Layout.preferredHeight: 10; radius: 5; color: app.th.danger
+                                SequentialAnimation on opacity { running: meetCard.visible && app.motion && !(meetCard.m && meetCard.m.paused); loops: Animation.Infinite
+                                    NumberAnimation { to: 0.35; duration: 600 } NumberAnimation { to: 1; duration: 600 } } }
+                    Text { Layout.fillWidth: true; elide: Text.ElideRight
+                           text: "Meeting notes" + (meetCard.m && meetCard.m.title ? " · " + meetCard.m.title : "")
+                           font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.text }
+                    Text { text: meetCard.m && meetCard.m.started && meetCard.now ? (function(sec) { sec = Math.max(0, Math.floor(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60
+                                       return (h ? h + ":" + (m < 10 ? "0" : "") : "") + m + ":" + (x < 10 ? "0" : "") + x })(meetCard.now - meetCard.m.started) : ""
+                           font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.muted }
+                }
+                Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: app.th.line }
+                ColumnLayout {
+                    Layout.fillWidth: true; Layout.margins: 14; spacing: 6
+                    Rectangle {
+                        Layout.fillWidth: true; implicitHeight: mwarn.implicitHeight + 16; radius: app.th.radius; color: app.th.amberSoft
+                        Text { id: mwarn; x: 10; y: 8; width: parent.width - 20; wrapMode: Text.WordWrap
+                               text: meetCard.m && meetCard.m.line ? meetCard.m.line   // recording, paused, Stop is on, saving
+                                     : "Let everyone know you are recording. Audio stays on this computer and is deleted once notes are saved."
+                               font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
+                    }
+                    Label2 { label: "Notes so far"; font.pixelSize: app.fs(11) }
+                    Text { visible: !(meetCard.m && (meetCard.m.notes || []).length); text: "Nothing yet. Notes appear as people talk."
+                           font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
+                    Repeater {
+                        model: meetCard.m ? (meetCard.m.notes || []).slice(-6) : []
+                        delegate: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                                         text: typeof modelData === "string" ? modelData : (modelData.text || "")
+                                         font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+                    }
+                    Label2 { visible: !!meetCard.m && (meetCard.m.actions || []).length > 0; label: "Action items"; font.pixelSize: app.fs(11); Layout.topMargin: 4 }
+                    Repeater {
+                        model: meetCard.m ? (meetCard.m.actions || []).slice(-4) : []
+                        delegate: Text { Layout.fillWidth: true; elide: Text.ElideRight
+                                         text: typeof modelData === "string" ? modelData : [modelData.text, modelData.who, modelData.when].filter(function(x) { return !!x }).join(" · ")
+                                         font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true; Layout.topMargin: 4; spacing: 8
+                        Switch2 { on: meetCard.keepTranscript; onToggled: meetCard.keepTranscript = !meetCard.keepTranscript }
+                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                               text: meetCard.keepTranscript ? "Keep the full transcript with the notes (in Documents, Meetings)"
+                                                             : "Save the notes only; the transcript is not kept"
+                               font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true; Layout.topMargin: 6; spacing: 8
+                        Btn { Layout.fillWidth: true; text: meetCard.m && meetCard.m.paused ? "Go on" : "Pause"
+                              onClicked: app.api("POST", "/api/voice/meeting", { action: meetCard.m && meetCard.m.paused ? "resume" : "pause" }, function() { app.refresh() }) }
+                        Btn { Layout.fillWidth: true; text: "End and save"; kind: "primary"
+                              onClicked: app.api("POST", "/api/voice/meeting", { action: "end", transcript: meetCard.keepTranscript }, function() { app.refresh() }) }
+                    }
+                }
+            }
+        }
+
         // ---------------------------------------------------------------- first run
         Rectangle {
             anchors.fill: parent; z: 10
             visible: app.online && !!app.st.needs_model && !app.welcomeDismissed && !(app.st.cloud || {}).active
             color: Qt.rgba(0, 0, 0, 0.45)
             MouseArea { anchors.fill: parent }
-            Welcome { anchors.centerIn: parent; width: Math.min(640, parent.width - 40) }
+            Welcome { id: welcomeBox; anchors.centerIn: parent; width: Math.min(640, parent.width - 40) }
         }
 
         // New notices: small cards at the top right
@@ -874,6 +1292,42 @@ ApplicationWindow {
             }
         }
 
+        // v0.5: a mail in its 10-second undo window, with a working Undo and a countdown
+        Rectangle {
+            id: undoBar
+            readonly property var ob: (app.st.outbox || []).filter(function(o) { return o.state === "waiting" })[0] || null
+            property real nowS: Date.now() / 1000
+            readonly property int secsLeft: ob ? Math.max(0, Math.ceil((ob.send_at || 0) - nowS)) : 0
+            Timer { interval: 250; repeat: true; running: !!undoBar.ob; onTriggered: undoBar.nowS = Date.now() / 1000 }
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 64; z: 12
+            visible: !!ob
+            radius: app.th.radius; color: app.th.text
+            width: Math.min(undoRow.implicitWidth + 28, parent.width - 40); height: undoRow.implicitHeight + 16
+            RowLayout {
+                id: undoRow; anchors.centerIn: parent; width: Math.min(implicitWidth, parent.parent.width - 68); spacing: 12
+                Text {
+                    Layout.fillWidth: true; elide: Text.ElideRight
+                    text: undoBar.ob ? (undoBar.secsLeft > 0 ? "Sending to " + [].concat(undoBar.ob.to || []).join(", ") + " in " + undoBar.secsLeft + " s"
+                                                          : "Sending to " + [].concat(undoBar.ob.to || []).join(", ") + " now") : ""
+                    color: app.th.bg; font.family: app.th.font; font.pixelSize: app.fs(13)
+                }
+                Btn {
+                    small: true; kind: "amber"; text: "Undo"
+                    onClicked: {
+                        var id = undoBar.ob ? undoBar.ob.task : ""
+                        if (!id) return
+                        app.api("POST", "/api/tasks/" + id + "/undo_send", {}, function(o, code) {
+                            if (code === 200 && o && o.ok) app.say("Undone. The mail wasn't sent, and nothing left this computer.")
+                            else if (code === 409 && o && o.error) app.say(o.error)
+                            else if (code !== 200 && !(o && o.error)) app.say("Too late to undo: the mail was already sent.")
+                            app.refresh()
+                        })
+                    }
+                }
+            }
+        }
+
         // Notices
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter
@@ -891,18 +1345,25 @@ ApplicationWindow {
     // ------------------------------------------------------------------ menus
     MenuBox {
         id: agentMenu
-        x: 10; y: 54; width: 272
+        x: 10; y: 54; width: 272; onClosed: app.menuQ = ""
         ColumnLayout {
             width: parent.width; spacing: 0
+            Field {
+                id: menuSearch; Layout.fillWidth: true; Layout.margins: 4
+                placeholder: "Find a page, e.g. inventory"
+                text: app.menuQ; onTextEdited: app.menuQ = text
+                Keys.onReturnPressed: { for (var i = 0; i < app.pages.length; i++) if (app.menuMatch(app.pages[i])) { app.page = app.pages[i][0]; agentMenu.close(); return } }
+            }
             Repeater {
                 model: app.pages
                 delegate: MenuRow {
+                    visible: app.menuMatch(modelData)
                     text: modelData[1]; checked: app.page === modelData[0]
                     hint: modelData[0] === "desk" && app.st.pending.length ? app.st.pending.length + " need you" : ""
                     onClicked: { app.page = modelData[0]; agentMenu.close() }
                 }
             }
-            MenuRow { text: "New skill…"; onClicked: { agentMenu.close(); app.page = "skills"; skillsPage.openWizard() } }
+            MenuRow { visible: app.menuQ === ""; text: "New skill…"; onClicked: { agentMenu.close(); app.page = "skills"; skillsPage.openWizard() } }
             MenuSep {}
             MenuHead { text: "THEMES" }
             Repeater {
@@ -1260,6 +1721,209 @@ ApplicationWindow {
                 Btn { text: "Cancel"; kind: "ghost"; onClicked: powerAsk.close() }
                 Btn { text: app.liveCount > 0 ? "Stop tasks and " + powerAsk.verb.toLowerCase() : powerAsk.verb
                       kind: powerAsk.action === "shutdown" || app.liveCount > 0 ? "danger" : "primary"; onClicked: powerAsk.go() }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ Stop: Super + Esc (the window manager calls the service too)
+    Shortcut { sequences: ["Meta+Escape", "Meta+Esc"]; context: Qt.ApplicationShortcut; onActivated: app.stopAll() }
+
+    // ------------------------------------------------------------------ the model is loading
+    Popup {
+        id: loadPop
+        readonly property var l: app.loading || ({})
+        readonly property real pct: Math.min(100, l.pct || 0)
+        width: 360; padding: 16; y: 56
+        x: Math.max(10, Math.min(app.width - width - 10, statusPill.mapToItem(shell, 0, 0).x + statusPill.width / 2 - width / 2))
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        background: Rectangle { color: app.th.card; radius: app.th.cardRadius; border.width: 1; border.color: app.th.line
+            Rectangle { z: -1; anchors.fill: parent; anchors.margins: -1; anchors.topMargin: 4; radius: parent.radius; color: Qt.rgba(0, 0, 0, app.th.dark ? 0.5 : 0.14) } }
+        onVisibleChanged: if (visible && !app.loading) close()
+        Connections { target: app; function onLoadingChanged() { if (!app.loading && loadPop.visible) loadPop.close() } }
+        ColumnLayout {
+            width: parent.width; spacing: 6
+            RowLayout {
+                Layout.fillWidth: true; spacing: 8
+                Text { Layout.fillWidth: true; elide: Text.ElideRight
+                       text: loadPop.pct >= 100 ? (loadPop.l.name || "The model") + " is ready" : "Loading " + (loadPop.l.name || "the model")
+                       font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.text }
+                Text { text: Math.round(loadPop.pct) + "%"; font.family: app.th.mono; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
+            }
+            Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 8; radius: 4; color: app.th.soft; clip: true
+                        Rectangle { height: parent.height; radius: 4; color: app.th.primary; width: parent.width * loadPop.pct / 100 } }
+            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: text !== ""
+                   text: loadPop.l.line || (loadPop.l.eta_s ? "About " + loadPop.l.eta_s + " s left" : "")
+                   font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
+            ColumnLayout {
+                Layout.fillWidth: true; Layout.topMargin: 6; Layout.bottomMargin: 6; spacing: 4
+                Repeater {
+                    model: loadPop.l.steps || []
+                    delegate: RowLayout {
+                        Layout.fillWidth: true; spacing: 8
+                        Rectangle { Layout.preferredWidth: 10; Layout.preferredHeight: 10; radius: 5
+                                    color: modelData.state === "done" ? app.th.good : modelData.state === "now" ? app.th.primary : app.th.line }
+                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.label || ""
+                               font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+                        Text { text: modelData.detail || (modelData.state === "done" ? "Done" : modelData.state === "now" ? "Now" : "")
+                               font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                    }
+                }
+            }
+            Rectangle {
+                visible: (loadPop.l.waiting || []).length > 0
+                Layout.fillWidth: true; implicitHeight: lwt.implicitHeight + 16; radius: app.th.radius; color: app.th.soft
+                Text { id: lwt; x: 10; y: 8; width: parent.width - 20; wrapMode: Text.WordWrap
+                       text: { var w = loadPop.l.waiting || []
+                               if (w.length === 1) return "Your request \"" + w[0] + "\" starts as soon as the model is ready."
+                               return w.length + " requests start as soon as the model is ready: " + w.map(function(x) { return "\"" + x + "\"" }).join(", ") + "." }
+                       font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+            }
+            RowLayout {
+                Layout.fillWidth: true; Layout.topMargin: 6; spacing: 8
+                Btn { Layout.fillWidth: true; visible: !!loadPop.l.small
+                      text: "Use " + (loadPop.l.small ? String(loadPop.l.small.name || "the small model").split(" ").pop() : "") + " now"
+                      onClicked: { app.api("POST", "/api/models/use_small", {}, function() { app.refresh() }); loadPop.close() } }
+                Btn { Layout.fillWidth: true; text: "Hide"; onClicked: loadPop.close() }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ approval cards for mail, invites and system changes
+    Popup {
+        id: apprPop
+        property string only: ""            // tests: show one type
+        readonly property var list: app.richPending.filter(function(p) { return !only || p.card.type === only })
+        modal: true; focus: true; padding: 0
+        x: 0; y: topbar.height; width: app.width; height: app.height - topbar.height
+        closePolicy: Popup.CloseOnEscape
+        T.Overlay.modal: Item {}
+        background: Rectangle { color: app.th.dark ? Qt.rgba(0, 0, 0, 0.62) : Qt.rgba(0.12, 0.11, 0.10, 0.45)
+                                MouseArea { anchors.fill: parent; onClicked: apprPop.close() } }
+        onListChanged: if (visible && list.length === 0) close()
+        ScrollView {
+            anchors.fill: parent; clip: true; contentWidth: availableWidth
+            Item {
+                width: parent.width; implicitHeight: Math.max(apprPop.height, aflow.implicitHeight + 60)
+                Flow {
+                    id: aflow
+                    readonly property real rowW: { var w = 0; apprPop.list.forEach(function(p) { w += (p.card.type === "mail" ? 384 : 344) + 18 }); return Math.max(0, w - 18) }
+                    // cards that don't fit in one row stack in one centred column
+                    width: rowW <= parent.width - 40 ? rowW : Math.min(parent.width - 40, 384); spacing: 18
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: Math.max(30, (apprPop.height - implicitHeight) / 2)
+                    Repeater {
+                        model: apprPop.list
+                        delegate: ApprovalCard { req: modelData; taskId: modelData.task || ""; taskTitle: modelData.title || "" }
+                    }
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ read the screen or a picture
+    Popup {
+        id: ocrPop
+        property string mode: "area"
+        property bool busy: false
+        property string text: ""
+        property bool tried: false
+        property string shot: ""           // the screenshot the service keeps for 10 minutes, forgotten on close
+        property string description: ""
+        modal: true; focus: true; padding: 0
+        x: 0; y: topbar.height; width: app.width; height: app.height - topbar.height - 84
+        closePolicy: Popup.CloseOnEscape
+        T.Overlay.modal: Item {}
+        background: Rectangle { color: app.th.dark ? Qt.rgba(0, 0, 0, 0.62) : Qt.rgba(0.12, 0.11, 0.10, 0.45) }
+        onOpened: { text = ""; tried = false; busy = false; mode = "area"; shot = ""; description = "" }
+        onClosed: { if (shot) app.api("POST", "/api/ocr/forget", { shot: shot }); shot = "" }
+        // Ask about the text or translate it: the screen's text goes as outside text, not as the user's own words
+        function askAbout(job) { app.ask(job, [], { screen_text: ocrPop.text }); ocrPop.close() }
+        function read(m, path) {
+            mode = m
+            if (m === "file" && !path) return
+            busy = true; tried = true; text = ""; description = ""
+            var b = { mode: m }; if (path) b.path = path
+            app.api("POST", "/api/ocr", b, function(o, code) {
+                ocrPop.busy = false
+                ocrPop.text = (code === 200 && o) ? String(o.text || "") : ""
+                if (code === 200 && o && o.shot) ocrPop.shot = o.shot
+                if (code === 200 && o && o.cancelled) ocrPop.tried = false
+                if (code === 404) app.say("Reading the screen needs a newer Agent-OS service.")
+                if (code === 409 && o && o.addon) { app.say(o.error); ocrPop.close(); app.openSettings("voice") }
+            })
+        }
+        TextEdit { id: copier; visible: false }
+        // the mode bar
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter; y: 14
+            width: obar.implicitWidth + 12; height: 44; radius: app.th.helm ? 4 : 22
+            color: app.th.card; border.width: 1; border.color: app.th.line
+            RowLayout {
+                id: obar; anchors.centerIn: parent; spacing: 6
+                Text { text: ocrPop.mode === "file" ? "Type the picture's path" : "Choose what to read"; leftPadding: 10; rightPadding: 6
+                       font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
+                Repeater {
+                    model: [["area", "Area"], ["window", "Window"], ["screen", "Whole screen"], ["file", "A picture file"]]
+                    delegate: Btn { small: true; text: modelData[1]; kind: ocrPop.mode === modelData[0] ? "primary" : "normal"
+                                    onClicked: ocrPop.read(modelData[0]) }
+                }
+                Btn { small: true; text: "Cancel"; onClicked: ocrPop.close() }
+            }
+        }
+        RowLayout {
+            visible: ocrPop.mode === "file"
+            anchors.horizontalCenter: parent.horizontalCenter; y: 70; width: Math.min(560, parent.width - 40); spacing: 8
+            Field { id: ocrPath; Layout.fillWidth: true; placeholder: "~/Pictures/scan.png"; onAccepted: readBtn.clicked() }
+            Btn { id: readBtn; text: "Read it"; kind: "primary"; enabled2: ocrPath.text.trim() !== ""
+                  onClicked: ocrPop.read("file", ocrPath.text.trim().replace(/^~/, app.home)) }
+        }
+        // what was found
+        Rectangle {
+            visible: ocrPop.tried
+            anchors.horizontalCenter: parent.horizontalCenter; y: ocrPop.mode === "file" ? 120 : 76
+            width: Math.min(440, parent.width - 40); height: ocol.implicitHeight + 28
+            radius: app.th.cardRadius; color: app.th.card; border.width: 1; border.color: app.th.line
+            ColumnLayout {
+                id: ocol; x: 16; y: 14; width: parent.width - 32; spacing: 8
+                Text { text: ocrPop.busy ? "Reading…" : ocrPop.text ? "Text found" : "No text found"
+                       font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.text }
+                Rectangle {
+                    visible: ocrPop.text !== ""
+                    Layout.fillWidth: true; Layout.preferredHeight: Math.min(otx.implicitHeight + 20, 220); radius: app.th.radius; color: app.th.soft; clip: true
+                    Flickable { anchors.fill: parent; anchors.margins: 10; contentHeight: otx.implicitHeight; clip: true
+                        Text { id: otx; width: parent.width; wrapMode: Text.Wrap; text: ocrPop.text
+                               font.family: app.th.mono; font.pixelSize: app.fs(12); lineHeight: 1.2; color: app.th.text } }
+                }
+                Flow {
+                    visible: ocrPop.text !== ""
+                    Layout.fillWidth: true; spacing: 6
+                    Btn { kind: "primary"; text: "Ask what this means"; onClicked: ocrPop.askAbout("What does this text from my screen mean?") }
+                    Btn { text: "Copy text"; onClicked: { copier.text = ocrPop.text; copier.selectAll(); copier.copy(); app.say("Copied.") } }
+                    Btn { text: "Translate"; onClicked: ocrPop.askAbout("Translate the text from my screen into English.") }
+                }
+                Text { visible: ocrPop.description !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: ocrPop.description
+                       font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+                RowLayout {
+                    visible: !ocrPop.busy && !!(app.st.vision || {}).model && ocrPop.shot !== "" && ocrPop.description === ""
+                    Layout.fillWidth: true; Layout.topMargin: 4; spacing: 10
+                    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Say what the picture shows, with the vision model."
+                           font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                    Btn { small: true; text: "Describe it"
+                          onClicked: { ocrPop.description = "Looking…"
+                              app.api("POST", "/api/ocr/describe", { shot: ocrPop.shot }, function(o, code) {
+                                  ocrPop.description = code === 200 && o ? String(o.text || "") : "" }) } }
+                }
+                RowLayout {
+                    visible: !ocrPop.busy && !(app.st.vision || {}).model
+                    Layout.fillWidth: true; Layout.topMargin: 4; spacing: 10
+                    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                           text: "Describe pictures too, not just text. Uses a small vision model" + ((app.st.vision || {}).size_h ? ", " + app.st.vision.size_h : "") + ", optional."
+                           font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                    Btn { small: true; text: "Get it"; onClicked: { ocrPop.close(); app.openSettings("voice") } }
+                }
+                Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                       text: "Reading happens on this computer. Nothing is saved unless you ask."
+                       font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
             }
         }
     }

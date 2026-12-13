@@ -1,0 +1,23 @@
+{
+ "voice": {
+  "model": "Whisper base",
+  "listening": false,
+  "meeting": {
+   "title": "Weekly planning",
+   "started": 1797157080,
+   "notes": [
+    "Budget for the spring event is agreed.",
+    "The new office opens in March.",
+    "Jordan will share the floor plan."
+   ],
+   "actions": [
+    "Book the venue by Friday",
+    "Send the floor plan to the team"
+   ],
+   "state": "recording",
+   "paused": false,
+   "line": "Let everyone know you are recording. Audio stays on this computer and is deleted once notes are saved."
+  },
+  "addon": true
+ }
+}

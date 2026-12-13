@@ -1,0 +1,11 @@
+{
+ "id": "h5",
+ "title": "Rename the holiday photos by date",
+ "kind": "one_off",
+ "result": "undone",
+ "when": "17:42",
+ "answer": "Its changes were undone.",
+ "acts": [],
+ "used": "Qwen3.5 4B on this computer",
+ "can_continue": true
+}

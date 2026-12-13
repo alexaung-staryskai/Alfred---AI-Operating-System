@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f5f1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Agent-OS">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<title>Agent-OS</title>
+</head>
+<body class="th-default">
+
+<!-- Pairing: compare the code, or type it, then add to the Home Screen -->
+<div id="pair" class="screen" hidden>
+<div class="pair">
+<div class="brand"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="var(--primary)" stroke-width="2.5"></circle><circle cx="12" cy="12" r="4" fill="var(--primary)"></circle></svg>Agent-OS</div>
+
+<div id="pairCompare" class="part" hidden>
+<h1 class="h1">Connect this phone to <span class="pc">your computer</span>?</h1>
+<div class="muted">You opened this page by scanning the code in Settings, Phone. Check that the numbers match what your computer shows.</div>
+<div class="codebox"><div class="lab">Code on your computer</div><div id="pairCode" class="num codebig">··· ···</div></div>
+<div id="pairNote" class="small muted">This phone then gets its own key, kept on the phone. No password is sent.</div>
+<div class="bottom">
+<button id="pairYes" class="btn primary big">The numbers match, connect</button>
+<button id="pairNo" class="btn">They don't match</button>
+</div>
+</div>
+
+<div id="pairType" class="part" hidden>
+<h1 class="h1">Connect this phone to your computer</h1>
+<div class="muted">On the computer, open Settings, Phone. Type the 6-digit code it shows.</div>
+<input id="pairInput" class="codeinput num" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" aria-label="6-digit code from your computer">
+<div class="small muted">This phone then gets its own key, kept on the phone. No password is sent.</div>
+<div class="bottom"><button id="pairTypeGo" class="btn primary big">Connect</button></div>
+</div>
+
+<div id="pairInstall" class="part" hidden>
+<div class="okline"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Connected to <span class="pc">your computer</span></div>
+<h1 class="h1">Add Agent-OS to your Home Screen</h1>
+<div class="muted">It then opens full screen like an app. Nothing to download from a store.</div>
+<div class="col">
+<div class="step"><b>iPhone</b><span>Tap Share, then Add to Home Screen.</span></div>
+<div class="step"><b>Android</b><span>Tap Install when Chrome offers it, or menu, then Add to Home screen.</span></div>
+</div>
+<div class="bottom">
+<button id="installYes" class="btn primary big">Add to Home Screen</button>
+<button id="installNo" class="btn">Not now, open it here</button>
+</div>
+</div>
+
+<div id="pairMsg" class="msg" role="status" hidden></div>
+</div>
+</div>
+
+<!-- The app -->
+<div id="app" class="screen" hidden>
+<header class="top"><div class="topin">
+<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="var(--primary)" stroke-width="2.5"></circle><circle cx="12" cy="12" r="4" fill="var(--primary)"></circle></svg>
+<div class="tt">
+<div id="pageTitle" class="title">Agent-OS</div>
+<div class="conn"><span id="connDot" class="dot"></span><span id="connLine" class="ell"></span></div>
+</div>
+<button id="stopBtn" class="stop" aria-label="Stop all AI actions on the computer"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" rx="2" fill="currentColor"></rect></svg><span id="stopLabel">Stop</span></button>
+</div></header>
+
+<main id="main">
+<div id="acting" class="acting" hidden><span class="ad pulse"></span><span id="actingText"></span></div>
+
+<div id="stopped" class="stopped" hidden>
+<div class="h">Everything is stopped on <span class="pc"></span></div>
+<p id="stoppedText"></p>
+<button id="resumeBtn" class="btn mid">Resume all</button>
+</div>
+
+<div id="offline" hidden>
+<div class="box">
+<div class="h">Can't reach <span class="pc"></span></div>
+<p id="offlineText">Check that this phone is on the same Wi-Fi as the computer. The computer may also be asleep or off. Requests you send wait here and go out when it's back.</p>
+<button id="retryBtn" class="btn mid softbg">Try again</button>
+</div>
+<div id="queuedWrap" hidden>
+<div class="lab mb6 mt16">Waiting to send</div>
+<div id="queued"></div>
+</div>
+<div class="note mt12">While it's away the phone shows only what it saved last time. Stop works again as soon as the computer answers.</div>
+</div>
+
+<section id="home" class="col" hidden>
+<div>
+<div class="lab mb6">Needs you</div>
+<div id="needs"></div>
+</div>
+<div id="runWrap">
+<div class="lab mb8">Running now</div>
+<div id="running" class="col"></div>
+</div>
+<div id="pinWrap" hidden>
+<div class="lab mb8">Pinned</div>
+<div id="pinned" class="grid2"></div>
+</div>
+</section>
+
+<section id="approve" class="col" hidden>
+<button id="backHome" class="linkbtn">‹ Home</button>
+<div id="approveBody" class="col"></div>
+</section>
+
+<section id="history" class="col" hidden>
+<label class="search"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg><input id="hSearch" type="search" placeholder="Search past tasks" aria-label="Search past tasks"></label>
+<div id="hGroups" class="col"></div>
+</section>
+
+<section id="safety" class="col" hidden>
+<div id="sStats" class="grid3"></div>
+<div>
+<div class="lab mb6">Blocked today</div>
+<div id="sBlocked" class="phonebox"></div>
+</div>
+<div>
+<div class="lab mb6">This phone</div>
+<div class="phonebox">
+<div id="sPhoneName" class="tiny"></div>
+<div>Can ask, see answers, approve cards and press Stop.</div>
+<div class="muted">Can't change permissions, turn off the guard, or approve paying or deleting.</div>
+<div id="sCheck" class="muted"></div>
+<button id="passkeyBtn" class="btn sm" hidden>Use fingerprint or face for approvals</button>
+<button id="unpairBtn" class="btn sm danger">Disconnect this phone</button>
+</div>
+</div>
+</section>
+</main>
+
+<div class="ask">
+<div id="replying" class="replying" hidden><span class="ell" id="replyingText"></span><button id="replyCancel">Cancel</button></div>
+<div class="askin">
+<input id="askInput" type="text" enterkeyhint="send" autocomplete="off" aria-label="Your request">
+<button id="micBtn" class="roundbtn" aria-label="Speak a request" hidden><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg></button>
+<button id="sendBtn" class="roundbtn go" aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 19V5M6 11l6-6 6 6"></path></svg></button>
+</div>
+</div>
+
+<nav class="tabs" aria-label="Sections">
+<button class="tab" data-tab="home"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"></path></svg>Home<span class="badge" id="homeBadge" hidden></span></button>
+<button class="tab" data-tab="history"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"></path></svg>History</button>
+<button class="tab" data-tab="safety"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"></path></svg>Safety</button>
+</nav>
+</div>
+
+<!-- The passkey page that Telegram's Verify button opens -->
+<div id="verify" class="screen" hidden>
+<div class="verifypage">
+<div class="sheethead"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg><span id="vVia" class="ell">Secure tunnel</span></div>
+<div class="sheetin">
+<div class="sheetbrand"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="var(--primary)" stroke-width="2.5"></circle><circle cx="12" cy="12" r="4" fill="var(--primary)"></circle></svg>Agent-OS on <span class="pc"></span></div>
+<div id="vTitle" class="h22">Checking</div>
+<div id="vLine" class="muted"></div>
+<div id="vRows" class="krows" hidden></div>
+<div class="tiny">This page comes from your computer, not from Telegram. Your fingerprint never leaves the phone.</div>
+<button id="vGo" class="btn primary big icon" hidden></button>
+<div id="vMsg" class="msg" role="status" hidden></div>
+</div>
+</div>
+</div>
+
+<!-- A sheet for checks inside the app (Resume, setting up a passkey) -->
+<div id="sheetDim" class="dim" hidden></div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle" hidden>
+<div class="sheethead"><svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg><span id="shVia" class="ell"></span><button id="shCancel">Cancel</button></div>
+<div class="sheetin">
+<div id="shTitle" class="h22"></div>
+<div id="shLine" class="muted"></div>
+<div id="shCheck" class="col"></div>
+</div>
+</div>
+
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

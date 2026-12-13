@@ -109,6 +109,10 @@ fi
 for d in /home/aios/.local/share/aios /home/aios/.config/aios /home/aios/Documents; do
   [ -d "$d" ] && mkdir -p "$T$d" && rsync -a "$d/" "$T$d/"
 done
+# and the time zone picked on the Welcome screen or in Settings (the image itself is on UTC)
+if [ -L /etc/localtime ] && [ -f /etc/timezone ]; then
+  cp -P /etc/localtime "$T/etc/localtime" && cp /etc/timezone "$T/etc/timezone" || true
+fi
 
 # ---- 4. settings for the installed system
 say "Step 4 of 6: writing settings"; prog 82 4 ""

@@ -72,7 +72,13 @@ PKGS="systemd-sysv udev dbus dbus-user-session sudo locales tzdata ca-certificat
   qml6-module-qtqml-workerscript qml6-module-qt-labs-folderlistmodel qml6-module-qtqml
   fonts-ubuntu fonts-inter fonts-dejavu-core fonts-noto-color-emoji
   flatpak libreoffice-writer libreoffice-calc libreoffice-gtk3
-  nano less htop zstd curl poppler-utils git $EXTRA_PKGS"
+  nano less htop zstd curl poppler-utils git
+  pipewire pipewire-pulse pipewire-alsa wireplumber alsa-utils
+  brightnessctl wl-clipboard slurp qrencode python3-cryptography openssl
+  libgl1-mesa-dri libegl-mesa0 libegl1 libgles2 $EXTRA_PKGS"
+# Voice (whisper.cpp, espeak-ng, ffmpeg) and screen reading (tesseract) are not in the ISO:
+# Settings > Voice installs them with /opt/aios/bin/aios-addon. The whisper.cpp program is a
+# signed Agent-OS pack built by the "whisper" stage (packs/ next to the ISO).
 
 log() { printf '\n==> %s\n' "$*"; }
 in_chroot() { chroot "$ROOTFS" /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin DEBIAN_FRONTEND=noninteractive LC_ALL=C "$@"; }
@@ -169,6 +175,29 @@ stage_llama() {
   fi
 }
 
+stage_whisper() {
+  # whisper.cpp (MIT): speech to text for voice requests and meeting notes. CPU only.
+  # Speech models (Whisper, MIT) are downloaded from Settings > Voice, not shipped.
+  log "build whisper.cpp for $ARCH"
+  local xflags="" src="${WHISPER_SRC:-$WORK/whisper.cpp}"
+  if [ "$ARCH" = arm64 ] && [ "$(uname -m)" != aarch64 ]; then
+    xflags="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=aarch64 -DCMAKE_C_COMPILER=${CROSS}gcc${CROSS_GCC_SUFFIX} -DCMAKE_CXX_COMPILER=${CROSS}g++${CROSS_GCC_SUFFIX}"
+  fi
+  [ -d "$src" ] || git clone --depth 1 --branch "${WHISPER_REF:-master}" https://github.com/ggml-org/whisper.cpp "$src"
+  # shellcheck disable=SC2086
+  cmake -S "$src" -B "$src/build" -DCMAKE_BUILD_TYPE=Release $xflags \
+    -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DBUILD_SHARED_LIBS=ON \
+    -DWHISPER_BUILD_TESTS=OFF -DWHISPER_BUILD_EXAMPLES=ON -DWHISPER_SDL2=OFF -DWHISPER_CURL=OFF \
+    -DCMAKE_INSTALL_RPATH='$ORIGIN'
+  cmake --build "$src/build" --target whisper-cli -j"$(nproc)"
+  rm -rf "$WORK/whisper-install"; mkdir -p "$WORK/whisper-install/bin" "$WORK/whisper-install/lib"
+  cp -a "$src"/build/bin/*.so* "$src"/build/bin/whisper-cli "$WORK/whisper-install/lib/" 2>/dev/null || true
+  find "$src/build" -name 'lib*.so*' -exec cp -a {} "$WORK/whisper-install/lib/" \;
+  printf '#!/bin/sh\nexport LD_LIBRARY_PATH=/opt/aios/whisper/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}\nexec /opt/aios/whisper/lib/whisper-cli "$@"\n' > "$WORK/whisper-install/bin/whisper-cli"
+  chmod 0755 "$WORK/whisper-install/bin/whisper-cli"
+  cp "$src/LICENSE" "$WORK/whisper-install/LICENSE.whisper.cpp"
+}
+
 stage_vec() {
   # sqlite-vec: vector search inside SQLite, for meaning search in memory (Apache-2.0 / MIT).
   local v="${SQLITE_VEC_VERSION:-0.1.6}"
@@ -179,6 +208,18 @@ stage_vec() {
     tar -xzf "$WORK/vec/vec.tgz" -C "$WORK/vec"
     curl -fsSL -o "$WORK/vec/LICENSE-APACHE" "https://raw.githubusercontent.com/asg017/sqlite-vec/v$v/LICENSE-APACHE" || true
   fi
+}
+
+stage_pack() {
+  # The voice add-on's speech-to-text program, signed with the Agent-OS key (INDEX + INDEX.sig).
+  [ -d "$WORK/whisper-install" ] || { echo "run the whisper stage first" >&2; exit 1; }
+  local pd="$DIST/packs/v$VERSION" key="${AIOS_SIGN_KEY:-/home/user/aios/keys/agent-os.key}"
+  mkdir -p "$pd"
+  tar -C "$WORK/whisper-install" --owner=0 --group=0 -czf "$pd/whisper-cli-$ARCH.tar.gz" .
+  ( cd "$pd" && sha256sum whisper-cli-*.tar.gz | sed 's/  / /' > INDEX )
+  openssl pkeyutl -sign -inkey "$key" -rawin -in "$pd/INDEX" -out "$pd/INDEX.sig"
+  openssl pkeyutl -verify -pubin -inkey "$HERE/keys/trusted/agent-os.pem" -rawin -in "$pd/INDEX" -sigfile "$pd/INDEX.sig"
+  ls -la "$pd"
 }
 
 stage_install() {
@@ -200,6 +241,8 @@ stage_install() {
   if find "$ROOTFS/opt/aios" -name '*.key' | grep -q .; then echo "a private key got into the image" >&2; exit 1; fi
   find "$ROOTFS/opt/aios" -name __pycache__ -prune -exec rm -rf {} +
   cp -a "$WORK/llama-install" "$ROOTFS/opt/aios/llama"
+  rm -rf "$ROOTFS/opt/aios/whisper"   # an add-on now (Settings > Voice), see stage_pack
+  sed -i "s/@VERSION@/$VERSION/" "$ROOTFS/etc/aios/addons.conf"
   chown -R 0:0 "$ROOTFS/opt/aios"
   stage_vec
   mkdir -p "$ROOTFS/opt/aios/lib"
@@ -211,6 +254,12 @@ stage_install() {
   echo "$VERSION" > "$ROOTFS/opt/aios/VERSION"
   chmod 0755 "$ROOTFS"/opt/aios/bin/* "$ROOTFS"/usr/local/bin/* "$ROOTFS"/opt/aios/tests/*.sh "$ROOTFS"/opt/aios/tests/*.py 2>/dev/null || true
   chmod 0440 "$ROOTFS/etc/sudoers.d/aios"
+  # The Apps page tells what came with Agent-OS from what was added later by this list of what the image holds.
+  { echo "# Packages that came with Agent-OS $VERSION (written by build-iso.sh, read by the Apps page)"
+    in_chroot dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' | awk '$1 ~ /^ii/ {print $2}'
+    in_chroot flatpak list --system --app --columns=application 2>/dev/null | sed 's/^/flatpak:/' || true
+  } > "$ROOTFS/opt/aios/base-packages.txt"
+  chmod 0644 "$ROOTFS/opt/aios/base-packages.txt"
   in_chroot /bin/sh -c '
     set -e
     sed -i "s/^# *en_US.UTF-8/en_US.UTF-8/" /etc/locale.gen; locale-gen
@@ -261,8 +310,10 @@ case "$STAGE" in
   base) stage_base ;;
   packages) stage_packages ;;
   llama) stage_llama ;;
+  whisper) stage_whisper ;;
+  pack) stage_pack ;;
   install) stage_install ;;
   iso) stage_iso ;;
-  all) stage_base; stage_llama; stage_install; stage_iso ;;
+  all) stage_base; stage_llama; stage_whisper; stage_install; stage_pack; stage_iso ;;
   *) echo "unknown stage $STAGE" >&2; exit 1 ;;
 esac

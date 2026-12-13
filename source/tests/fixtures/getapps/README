@@ -1,0 +1,2 @@
+Desk fixture for the Apps page's "Get apps" tab with an app to install (Firefox isn't on the computer here).
+Use it in front of the v05 fixture:  --fixture=<src>/tests/fixtures/getapps,<src>/tests/fixtures/v05 --snapshot=/tmp/x.png:5000:apps/get

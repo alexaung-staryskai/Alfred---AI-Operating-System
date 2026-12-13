@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Visual Studio Code
+Name[de]=Ignored
+Exec=/usr/share/code/code %F
+Icon=vscode
+Terminal=false

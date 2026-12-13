@@ -1,0 +1,47 @@
+{
+ "pending": [
+  {
+   "task": "t-rm-gimp",
+   "title": "Remove GNU Image Manipulation Program",
+   "id": "r-rm-gimp",
+   "kind": "system.change",
+   "scope": "remove GNU Image Manipulation Program",
+   "reason": "You asked to remove this app.",
+   "options": [
+    "once",
+    "deny"
+   ],
+   "asked": 1797158520,
+   "by_user": true,
+   "card": {
+    "type": "system",
+    "what": "app_remove",
+    "what_words": "remove GNU Image Manipulation Program",
+    "rows": [
+     {
+      "label": "Remove",
+      "from": "",
+      "to": "GNU Image Manipulation Program"
+     },
+     {
+      "label": "Version",
+      "from": "",
+      "to": "2.10.36 \u00b7 apt"
+     },
+     {
+      "label": "Also removes",
+      "from": "",
+      "to": "gimp-plugin-extra"
+     },
+     {
+      "label": "Stays",
+      "from": "",
+      "to": "glibc 2.39, GTK 3, Mesa (other apps use them)"
+     }
+    ],
+    "why": "You pressed Remove on the Apps page.",
+    "note": "Your own files for it (settings and documents in your home folder) stay. It needs administrator rights, which Agent-OS's removal helper has."
+   }
+  }
+ ]
+}

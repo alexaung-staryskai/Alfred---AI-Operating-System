@@ -1,0 +1,11 @@
+{
+ "id": "h4",
+ "title": "Morning summary",
+ "kind": "recurring",
+ "result": "done",
+ "when": "08:01",
+ "answer": "Finished. The details are in the task.",
+ "acts": [],
+ "used": "Qwen3.5 4B on this computer",
+ "can_continue": true
+}

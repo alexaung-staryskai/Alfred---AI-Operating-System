@@ -1,0 +1,11 @@
+{
+ "id": "h6",
+ "title": "Find a cheaper phone plan",
+ "kind": "one_off",
+ "result": "stopped",
+ "when": "15:10",
+ "answer": "You stopped it before it finished.",
+ "acts": [],
+ "used": "Qwen3.5 4B on this computer",
+ "can_continue": true
+}

@@ -1,0 +1,5 @@
+{
+ "secret": "JBSWY3DPEHPK3PXP",
+ "uri": "otpauth://totp/Agent-OS?secret=JBSWY3DPEHPK3PXP",
+ "qr_svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 21 21\"><rect width=\"21\" height=\"21\" fill=\"#fff\"/><path d=\"M0 0h7v7H0zM14 0h7v7h-7zM0 14h7v7H0z\" fill=\"#000\"/><path d=\"M1 1h5v5H1zM15 1h5v5h-5zM1 15h5v5H1z\" fill=\"#fff\"/><path d=\"M2 2h3v3H2zM16 2h3v3h-3zM2 16h3v3H2zM9 1h2v2H9zM8 4h3v2H8zM9 8h4v2H9zM14 9h3v3h-3zM8 12h2v4H8zM12 14h4v2h-4zM17 17h3v3h-3zM12 18h3v2h-3z\" fill=\"#000\"/></svg>"
+}

@@ -1,27 +1,94 @@
 import QtQuick
 import QtQuick.Layouts
 
-// First run: no model yet.
+// First run: no model yet. Also the time zone: the live system starts on UTC, so the first screen says which zone the
+// clock uses (the service's best offline guess) and lets you pick yours (step "tz": a searchable list).
 Panel {
     id: w
     property var cat: []
+    property var tz: null                // GET /api/timezone
+    property string step: ""             // "" | "tz"
+    property string tzBusy: ""
     glow: true
     function load() { app.api("GET", "/api/models", null, function(o) { if (o) w.cat = o.catalogue }) }
+    function loadTz() { app.api("GET", "/api/timezone", null, function(o, code) { if (code === 200 && o && o.zone) w.tz = o }) }
+    onVisibleChanged: if (visible) loadTz()
+    Component.onCompleted: loadTz()
+    function setTz(zone) {
+        w.tzBusy = zone
+        app.api("POST", "/api/timezone", { zone: zone, from: "welcome" }, function(o, code) {
+            w.tzBusy = ""
+            if (code === 200 && o && o.ok) { app.say(o.words); w.step = ""; w.loadTz(); app.refresh() }
+        })
+    }
+    readonly property var tzShown: !w.tz ? null : (w.tz.chosen ? { zone: w.tz.zone, label: w.tz.label, offset_words: w.tz.offset_words }
+                                                                : w.tz.guess)
+    readonly property bool tzIsUtc: !!w.tzShown && w.tzShown.label === "UTC"
     Timer { interval: 1000; running: w.visible; repeat: true; triggeredOnStart: true; onTriggered: w.load() }
     pad: 26
     ColumnLayout {
         width: parent.width; spacing: 14
         Text { text: "Welcome to Agent-OS"; font.family: app.th.font; font.pixelSize: app.fs(26); font.weight: Font.Bold; color: app.th.text }
-        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+        // ---- step "tz": pick the time zone
+        Text { visible: w.step === "tz"; Layout.fillWidth: true; wrapMode: Text.WordWrap
+               text: "Pick your time zone. The clock, reminders and History use it. It's set for the whole computer and kept when you install Agent-OS to a disk."
+               font.family: app.th.font; font.pixelSize: app.fs(15); color: app.th.text }
+        TzPicker {
+            id: tzPick
+            visible: w.step === "tz"
+            Layout.fillWidth: true
+            listHeight: Math.max(160, Math.min(300, app.height - 380))
+            zones: w.tz ? (w.tz.zones || []) : []
+            current: w.tzShown ? w.tzShown.zone : ""
+            busy: w.tzBusy
+            onPicked: function(zone) { w.setTz(zone) }
+        }
+        RowLayout {
+            visible: w.step === "tz"
+            Layout.fillWidth: true; spacing: 8
+            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Click a row to use it. You can change it later in Settings, Display."
+                   font.family: app.th.font; font.pixelSize: app.fs(12.5); color: app.th.muted }
+            Btn { text: "Back"; kind: "ghost"; onClicked: w.step = "" }
+        }
+        // ---- the first screen
+        Rectangle {
+            visible: w.step === "" && !!w.tzShown
+            Layout.fillWidth: true; implicitHeight: tzRow.implicitHeight + 20
+            radius: app.th.radius; color: app.th.soft; border.width: 1; border.color: app.th.line
+            RowLayout {
+                id: tzRow
+                anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                anchors.leftMargin: 12; anchors.rightMargin: 12; spacing: 10
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 2
+                    Text { Layout.fillWidth: true; elide: Text.ElideRight
+                           text: !w.tzShown ? "" : (!w.tz.chosen && w.tzIsUtc) ? "Time zone not set yet"
+                                 : "Time zone: " + w.tzShown.label + (w.tzIsUtc ? "" : " (" + w.tzShown.offset_words + ")")
+                           font.family: app.th.font; font.pixelSize: app.fs(14.5); font.weight: Font.DemiBold; color: app.th.text }
+                    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                           text: !w.tz ? "" : w.tz.chosen ? "The clock shows your time. It's " + w.tz.time_words + " now."
+                                 : w.tzIsUtc ? "The clock shows UTC, the time with no time zone. Pick yours so times are right."
+                                 : w.tz.guess.why + " Use it, or pick another."
+                           font.family: app.th.font; font.pixelSize: app.fs(12.5); color: w.tz && !w.tz.chosen && w.tzIsUtc ? app.th.amberText : app.th.muted }
+                }
+                Btn { visible: !!w.tz && !w.tz.chosen && !w.tzIsUtc; small: true; kind: "primary"
+                      text: w.tzBusy ? "Setting…" : "Use " + (w.tzShown ? w.tzShown.label.split(",")[0] : "")
+                      onClicked: if (!w.tzBusy) w.setTz(w.tzShown.zone) }
+                Btn { small: true; kind: !!w.tz && !w.tz.chosen && w.tzIsUtc ? "primary" : "normal"
+                      text: !!w.tz && w.tz.chosen ? "Change" : w.tzIsUtc ? "Pick time zone" : "Pick another"
+                      onClicked: { w.step = "tz"; tzPick.focusSearch() } }
+            }
+        }
+        Text { visible: w.step === ""; Layout.fillWidth: true; wrapMode: Text.WordWrap
                text: "The assistant runs on this computer, with no cloud. It needs a model first. Qwen3.5 4B is the default: about 3 GB to download, and it runs on 8 GB of memory."
                font.family: app.th.font; font.pixelSize: app.fs(15); color: app.th.text }
         Repeater {
-            model: w.cat.filter(function(m) { return m.id !== "qwen3.5-9b" })
+            model: w.step === "" ? w.cat.filter(function(m) { return m.id !== "qwen3.5-9b" }) : []
             delegate: ModelOffer { Layout.fillWidth: true; m: modelData; onChanged: w.load() }
         }
-        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+        Text { visible: w.step === ""; Layout.fillWidth: true; wrapMode: Text.WordWrap
                text: "No internet? Copy .gguf files to a USB drive named AIOS-MODELS and plug it in." + (app.st.live ? " To keep models after a restart, install to a disk or set up a data disk in Settings." : "")
                font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
-        Btn { text: "Look around first"; kind: "ghost"; onClicked: app.welcomeDismissed = true }
+        Btn { visible: w.step === ""; text: "Look around first"; kind: "ghost"; onClicked: app.welcomeDismissed = true }
     }
 }

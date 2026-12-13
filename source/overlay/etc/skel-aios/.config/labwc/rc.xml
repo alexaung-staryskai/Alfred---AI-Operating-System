@@ -7,6 +7,8 @@
     <default />
     <keybind key="W-Return"><action name="Execute" command="foot" /></keybind>
     <keybind key="W-e"><action name="Execute" command="pcmanfm-qt" /></keybind>
+    <!-- Stop: freezes every AI action at once (the same as the Stop button on the desk). -->
+    <keybind key="W-Escape"><action name="Execute" command="/opt/aios/bin/aios-stop" /></keybind>
   </keyboard>
   <windowRules>
     <windowRule title="Agent-OS" serverDecoration="no">

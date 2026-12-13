@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""aios-stop: the Stop button from the keyboard (Super+Esc). Freezes every AI action at once: running tasks pause,
+waiting actions are refused, mail in its undo window is held back, and typing and the clipboard are handed back.
+Resume all is on the red bar at the top of the desk.
+
+Every outcome is said on screen. When the service doesn't answer, it is sent a stop signal (SIGUSR1), and the
+message says plainly that the stop couldn't be confirmed.
+
+Licensed under the Apache License, Version 2.0.
+"""
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+
+B = os.environ.get("AIOS_URL", "http://127.0.0.1:7700")
+
+
+def token():
+    """The service's key for this boot, in a file only you can read (the same places as the ai command)."""
+    if os.environ.get("AIOS_TOKEN"):
+        return os.environ["AIOS_TOKEN"]
+    for p in (os.environ.get("AIOS_TOKEN_FILE", ""),
+              os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}", "aios-token"),
+              os.path.expanduser("~/.local/state/aios-token"), os.path.expanduser("~/.local/share/aios/api-token"),
+              "/var/lib/aios-data/api-token"):
+        try:
+            if p:
+                return open(p).read().strip()
+        except OSError:
+            pass
+    return ""
+
+
+def tell(text, title="Agent-OS stopped"):
+    """Say it on screen (a notification, or a small terminal window when there is no notification tool) and always
+    on the terminal."""
+    print(text, flush=True)
+    if shutil.which("notify-send"):
+        try:
+            subprocess.Popen(["notify-send", "-a", "Agent-OS", "-u", "critical", title, text],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+            return
+        except OSError:
+            pass
+    if os.environ.get("WAYLAND_DISPLAY") and shutil.which("foot") and not sys.stdout.isatty():
+        try:
+            subprocess.Popen(["foot", "--title", title, "sh", "-c", 'printf "%s\\n\\nPress Enter to close." "$1"; read _',
+                              "aios-stop", text], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+        except OSError:
+            pass
+
+
+def service_pids():
+    """Your own running aiosd processes."""
+    try:
+        out = subprocess.run(["pgrep", "-u", str(os.getuid()), "-f", "aiosd.py"], capture_output=True, text=True,
+                             timeout=5).stdout
+        return [int(x) for x in out.split() if x.isdigit() and int(x) != os.getpid()]
+    except (OSError, subprocess.SubprocessError):
+        return []
+
+
+def signal_stop():
+    """Try harder: send the service the stop signal. Returns how many processes got it."""
+    n = 0
+    for pid in service_pids():
+        try:
+            os.kill(pid, signal.SIGUSR1)
+            n += 1
+        except OSError:
+            pass
+    return n
+
+
+def main():
+    req = urllib.request.Request(B + "/api/safety/stop", data=json.dumps({"by": "Super+Esc"}).encode(), method="POST",
+                                 headers={"Content-Type": "application/json", "X-AIOS-Token": token()})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            out = json.load(r)
+    except urllib.error.HTTPError as e:
+        sent = signal_stop()
+        tell(f"Agent-OS couldn't confirm the stop: the AI service refused it ({e.code})." +
+             (" Its key file wasn't found or is out of date; log out and back in." if e.code == 401 else "") +
+             (" A stop signal was sent to the service instead. Look at the desk to check that the red bar shows."
+              if sent else ""), "Agent-OS: stop not confirmed")
+        return 1
+    except (ConnectionRefusedError, urllib.error.URLError) as e:
+        if not isinstance(e, ConnectionRefusedError) and not isinstance(getattr(e, "reason", None), ConnectionRefusedError):
+            # a timeout or another network trouble: the service may be busy or stuck
+            sent = signal_stop()
+            tell("Agent-OS couldn't confirm the stop; the AI service isn't answering." +
+                 (" A stop signal was sent to it. Look at the desk to check that the red bar shows, or log out to end "
+                  "everything." if sent else " Log out to end everything."), "Agent-OS: stop not confirmed")
+            return 1
+        if signal_stop():
+            tell("Agent-OS couldn't confirm the stop; the AI service isn't answering. A stop signal was sent to it. "
+                 "Look at the desk to check that the red bar shows, or log out to end everything.",
+                 "Agent-OS: stop not confirmed")
+            return 1
+        tell("The AI service isn't running, so nothing is acting.", "Agent-OS isn't running")
+        return 0
+    except (OSError, ValueError):
+        # A timeout or a broken answer: the service may be busy or stuck.
+        sent = signal_stop()
+        tell("Agent-OS couldn't confirm the stop; the AI service isn't answering." +
+             (" A stop signal was sent to it. Look at the desk to check that the red bar shows, or log out to end "
+              "everything." if sent else " Log out to end everything."), "Agent-OS: stop not confirmed")
+        return 1
+    tell("Stopped. " + (out.get("summary") or "") + " Press Resume all on the desk to carry on.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

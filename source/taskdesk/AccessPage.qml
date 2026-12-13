@@ -26,6 +26,11 @@ Item {
         if (g.kind === "calendar.read") return "Look at your calendar"
         if (g.kind === "web.search" || g.kind === "weather.read") return AskWords.grantWords(g.kind)
         if (g.kind === "cloud.send") return "Send to the cloud model (" + sc + ")"
+        // One file, not a folder: "Read ~/Documents/invoices.csv", not "Read files in ...".
+        var oneFile = /\.[A-Za-z0-9]{1,6}$/.test(sc.split("/").pop() || "")
+        if (oneFile && g.kind === "file.read") return "Read " + sc
+        if (oneFile && g.kind === "file.write") return "Change " + sc
+        if (g.kind === "mail.send") return "Send one mail (" + sc + ")"
         return AskWords.grantWords(g.kind) + " " + sc
     }
     function revoke(id) { app.api("POST", "/api/access/revoke", { id: id }, function() { acp.load(); app.refresh() }) }
@@ -40,7 +45,9 @@ Item {
                    font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
             Text { Layout.fillWidth: true; elide: Text.ElideRight
                    text: (gr.g.standing ? "Every run, until you take it back" : gr.g.level === "always" ? "Always" : gr.g.level === "once" ? "Once" : "For this task") +
-                         (gr.showTask && gr.g.task_title ? " · " + gr.g.task_title : "") + (gr.g.model ? " · " + gr.g.model : "")
+                         (gr.showTask && gr.g.task_title ? " · " + gr.g.task_title : "") + (gr.g.model ? " · " + gr.g.model : "") +
+                         (gr.g.open_task && ["thinking", "running", "needs_you", "queued"].indexOf(gr.g.task_status) < 0
+                          ? " · task finished; works again only if you reply to it" : "")
                    font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
         }
         Btn { small: true; text: "Take back"; onClicked: acp.revoke(gr.g.id) }

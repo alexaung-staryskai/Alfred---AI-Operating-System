@@ -1,0 +1,11 @@
+{
+ "id": "h1",
+ "title": "Write the weekly notes",
+ "kind": "one_off",
+ "result": "running",
+ "when": "10:20",
+ "answer": "Still working on it.",
+ "acts": [],
+ "used": "Qwen3.5 4B on this computer",
+ "can_continue": false
+}

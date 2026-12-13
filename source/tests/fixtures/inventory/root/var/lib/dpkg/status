@@ -1,0 +1,244 @@
+Package: base-files
+Status: install ok installed
+Priority: required
+Section: admin
+Installed-Size: 400
+Essential: yes
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 13ubuntu10.1
+Description: Debian base system miscellaneous files
+ Longer description line.
+
+Package: libc6
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 13000
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 2.39-0ubuntu8.4
+Description: GNU C Library: Shared libraries
+ Longer description line.
+
+Package: libgtk-3-0t64
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 9000
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 3.24.41-4ubuntu1.2
+Depends: libc6 (>= 2.34), libgl1-mesa-dri
+Description: GTK graphical user interface library
+ Longer description line.
+
+Package: libnss3
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 4000
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 2:3.98-1build1
+Depends: libc6
+Description: Network Security Service libraries
+ Longer description line.
+
+Package: libgl1-mesa-dri
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 30000
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 25.0.7-0ubuntu0.24.04.2
+Depends: libc6
+Description: free implementation of the OpenGL API -- DRI modules
+ Longer description line.
+
+Package: libpipewire-0.3-0t64
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 900
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 1.0.5-1ubuntu3.3
+Depends: libc6
+Description: libraries for the PipeWire multimedia server
+ Longer description line.
+
+Package: libqt6gui6t64
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 9000
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 6.4.2+dfsg-21.1build5
+Depends: libc6, libgl1-mesa-dri
+Description: Qt 6 GUI module
+ Longer description line.
+
+Package: python3.12
+Status: install ok installed
+Priority: optional
+Section: python
+Installed-Size: 600
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 3.12.3-1ubuntu0.9
+Depends: libc6
+Description: Interactive high-level object-oriented language
+ Longer description line.
+
+Package: bubblewrap
+Status: install ok installed
+Priority: optional
+Section: admin
+Installed-Size: 130
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 0.9.0-1ubuntu0.3
+Depends: libc6
+Description: utility for unprivileged chroot and namespace manipulation
+ Longer description line.
+
+Package: foot
+Status: install ok installed
+Priority: optional
+Section: x11
+Installed-Size: 1100
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 1.16.2-1
+Depends: libc6 (>= 2.34)
+Description: fast, lightweight and minimalistic Wayland terminal emulator
+ Longer description line.
+
+Package: libreoffice-writer
+Status: install ok installed
+Priority: optional
+Section: editors
+Installed-Size: 34000
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 4:24.2.7-0ubuntu0.24.04.7
+Depends: libgtk-3-0t64, libgl1-mesa-dri, libc6 (>= 2.38)
+Description: office productivity suite -- word processor
+ Longer description line.
+
+Package: code
+Status: install ok installed
+Priority: optional
+Section: devel
+Installed-Size: 393000
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 1.96.0-1733888194
+Depends: libgtk-3-0t64, libnss3 (>= 2:3.30), libc6 (>= 2.28)
+Description: Code editing. Redefined.
+ Longer description line.
+
+Package: gimp
+Status: install ok installed
+Priority: optional
+Section: graphics
+Installed-Size: 21000
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 2.10.36-3build3
+Depends: gimp-data (>= 2.10.36), libgtk-3-0t64, libc6, libbabl-0.1-0 | libbabl-missing
+Description: GNU Image Manipulation Program
+ Longer description line.
+
+Package: gimp-data
+Status: install ok installed
+Priority: optional
+Section: graphics
+Installed-Size: 60000
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 2.10.36-3build3
+Description: Data files for GIMP
+ Longer description line.
+
+Package: gimp-plugin-extra
+Status: install ok installed
+Priority: optional
+Section: graphics
+Installed-Size: 500
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 1.0-1
+Depends: gimp (>= 2.10)
+Description: Extra plug-ins for GIMP
+ Longer description line.
+
+Package: htop
+Status: install ok installed
+Priority: optional
+Section: utils
+Installed-Size: 400
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 3.3.0-4build1
+Depends: libc6, libncursesw6
+Description: interactive processes viewer
+ Longer description line.
+
+Package: libncursesw6
+Status: install ok installed
+Priority: optional
+Section: libs
+Installed-Size: 400
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 6.4+20240113-1ubuntu2
+Depends: libc6
+Description: shared libraries for terminal handling (wide character)
+ Longer description line.
+
+Package: vlc
+Status: install ok installed
+Priority: optional
+Section: video
+Installed-Size: 300
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 3.0.20-3build6
+Depends: libc6, libpipewire-0.3-0t64, libqt6gui6t64
+Description: multimedia player and streamer
+ Longer description line.
+
+Package: rm-forbidden
+Status: install ok installed
+Priority: optional
+Section: misc
+Installed-Size: 10
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 1.0
+Depends: base-files
+Description: a user package that a system package needs
+ Longer description line.
+
+Package: base-needs-it
+Status: install ok installed
+Priority: optional
+Section: misc
+Installed-Size: 10
+Maintainer: Test <test@example.com>
+Architecture: amd64
+Version: 1.0
+Depends: rm-forbidden
+Description: a system package that needs a user package
+ Longer description line.
+
+Package: removed-pkg
+Status: deinstall ok config-files
+Priority: optional
+Architecture: amd64
+Version: 1.0
+Description: gone

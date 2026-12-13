@@ -1,0 +1,14 @@
+{
+ "safety": {
+  "frozen": false,
+  "acting": null,
+  "blocked_today": 2,
+  "guard_on": true,
+  "sandbox_on": true,
+  "seal": {
+   "ok": false,
+   "broken_at": 1797155880,
+   "note": ""
+  }
+ }
+}

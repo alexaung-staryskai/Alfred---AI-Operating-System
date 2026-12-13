@@ -1,0 +1,93 @@
+{
+ "sessions": [
+  {
+   "id": "s3",
+   "title": "This session",
+   "sub": "Started today at 08:02 · 4 tasks",
+   "started": 1797148920,
+   "rows": [
+    {
+     "id": "h1",
+     "title": "Write the weekly notes",
+     "kind": "one_off",
+     "result": "running",
+     "time": "10:20",
+     "ts": 1797157200
+    },
+    {
+     "id": "h2",
+     "title": "Reply to the supplier",
+     "kind": "one_off",
+     "result": "needs_you",
+     "time": "10:05",
+     "ts": 1797156300
+    },
+    {
+     "id": "h3",
+     "title": "Why is the fan loud?",
+     "kind": "one_off",
+     "result": "done",
+     "time": "09:20",
+     "ts": 1797153600
+    },
+    {
+     "id": "h4",
+     "title": "Morning summary",
+     "kind": "recurring",
+     "result": "done",
+     "time": "08:01",
+     "ts": 1797148860
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "title": "Yesterday",
+   "sub": "Saturday 12 December, 09:15 to 18:30 · 4 tasks",
+   "started": 1797066900,
+   "rows": [
+    {
+     "id": "h5",
+     "title": "Rename the holiday photos by date",
+     "kind": "one_off",
+     "result": "undone",
+     "time": "17:42",
+     "ts": 1797097320
+    },
+    {
+     "id": "h6",
+     "title": "Find a cheaper phone plan",
+     "kind": "one_off",
+     "result": "stopped",
+     "time": "15:10",
+     "ts": 1797088200
+    },
+    {
+     "id": "h7",
+     "title": "Convert the lease to text",
+     "kind": "one_off",
+     "result": "failed",
+     "time": "11:03",
+     "ts": 1797073380
+    },
+    {
+     "id": "h8",
+     "title": "Back up photos",
+     "kind": "recurring",
+     "result": "done",
+     "time": "18:00",
+     "ts": 1797098400
+    }
+   ]
+  }
+ ],
+ "counts": {
+  "when": {
+   "today": 4,
+   "week": 28,
+   "month": 96,
+   "all": 214
+  }
+ },
+ "days": 90
+}

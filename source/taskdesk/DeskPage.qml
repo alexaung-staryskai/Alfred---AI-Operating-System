@@ -2,12 +2,13 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
 
-// Desk: one desk, three views of the same tasks. The switch in the top bar picks
-// Dashboard (pinned answers, home), Deck (the status dial) or Map (how tasks feed each other).
+// Desk: one desk, several views. The switch in the top bar picks Home (v0.5, the first screen),
+// Dashboard (pinned answers), Deck (the status dial), Map (how tasks feed each other) or History.
 // The install-to-disk progress shows above every view while aios-install runs.
 Item {
     id: desk
     readonly property var ip: app.st.install_progress || null
+    function homeHook(what) { deskHome.hook(what) }   // tests: pictures of the Home board
 
     ColumnLayout {
         anchors.fill: parent
@@ -76,6 +77,8 @@ Item {
 
         Item {
             Layout.fillWidth: true; Layout.fillHeight: true
+            DeskHome { id: deskHome; anchors.fill: parent; visible: app.deskView === "home" }
+            HistoryPage { anchors.fill: parent; visible: app.deskView === "history" }
             DeskDashboard { anchors.fill: parent; visible: app.deskView === "dashboard" }
             DeskDeck { anchors.fill: parent; visible: app.deskView === "deck" }
             DeskMap { anchors.fill: parent; visible: app.deskView === "map" }

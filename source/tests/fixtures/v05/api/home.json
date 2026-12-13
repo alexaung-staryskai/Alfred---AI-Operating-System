@@ -1,0 +1,226 @@
+{
+ "today": {
+  "date_line": "Sunday 13 December",
+  "started": 1797148920,
+  "coming": [
+   {
+    "time": "11:30",
+    "title": "Call with the landlord"
+   },
+   {
+    "time": "15:00",
+    "title": "Team planning"
+   }
+  ],
+  "week": [
+   {
+    "d": "Mon",
+    "n": 4
+   },
+   {
+    "d": "Tue",
+    "n": 6
+   },
+   {
+    "d": "Wed",
+    "n": 3
+   },
+   {
+    "d": "Thu",
+    "n": 7
+   },
+   {
+    "d": "Fri",
+    "n": 5
+   },
+   {
+    "d": "Sat",
+    "n": 1
+   },
+   {
+    "d": "Sun",
+    "n": 2,
+    "today": true
+   }
+  ],
+  "week_line": "28 tasks finished this week, 3 saved you about an hour",
+  "pinned": [
+   {
+    "id": "p1",
+    "title": "Disk space left",
+    "value": "212 GB",
+    "when": "every morning"
+   },
+   {
+    "id": "p2",
+    "title": "Unread mail that needs a reply",
+    "value": "4",
+    "when": "every hour"
+   }
+  ],
+  "calendar_connected": true
+ },
+ "agent_line": "2 running · 1 needs you · 3 routines",
+ "dots": [
+  {
+   "id": "a1",
+   "name": "Writer",
+   "ring": "apps",
+   "area": "work",
+   "line": "Open",
+   "hint": "Tasks can type here when you allow it"
+  },
+  {
+   "id": "a2",
+   "name": "Mail",
+   "ring": "apps",
+   "area": "mail",
+   "line": "Connected"
+  },
+  {
+   "id": "a3",
+   "name": "Files",
+   "ring": "apps",
+   "area": "files",
+   "line": "Home folder"
+  },
+  {
+   "id": "a4",
+   "name": "Browser",
+   "ring": "apps",
+   "area": "personal",
+   "line": "Closed"
+  },
+  {
+   "id": "r1",
+   "name": "Morning summary",
+   "ring": "routines",
+   "area": "work",
+   "line": "Every day at 08:00"
+  },
+  {
+   "id": "r2",
+   "name": "Back up photos",
+   "ring": "routines",
+   "area": "files",
+   "line": "Every Sunday"
+  },
+  {
+   "id": "m1",
+   "name": "Notes about the move",
+   "ring": "memory",
+   "area": "personal",
+   "line": "12 notes"
+  },
+  {
+   "id": "m2",
+   "name": "Supplier contacts",
+   "ring": "memory",
+   "area": "mail",
+   "line": "5 contacts"
+  },
+  {
+   "id": "s1",
+   "name": "Proofread",
+   "ring": "skills",
+   "area": "work"
+  },
+  {
+   "id": "s2",
+   "name": "Fix my PC",
+   "ring": "skills",
+   "area": "system"
+  },
+  {
+   "id": "s3",
+   "name": "Tidy files",
+   "ring": "skills",
+   "area": "files"
+  }
+ ],
+ "markers": [
+  {
+   "id": "t-mail",
+   "title": "Reply to the supplier",
+   "state": "need",
+   "ring": "routines",
+   "area": "mail",
+   "line": "Wants to send an email"
+  },
+  {
+   "id": "t-notes",
+   "title": "Write the weekly notes",
+   "state": "run",
+   "ring": "apps",
+   "area": "work",
+   "line": "Typing in Writer"
+  },
+  {
+   "id": "t-sort",
+   "title": "Sort Downloads",
+   "state": "run",
+   "ring": "skills",
+   "area": "files",
+   "line": "41 of 120 files"
+  },
+  {
+   "id": "t-bk",
+   "title": "Back up photos",
+   "state": "sched",
+   "ring": "routines",
+   "area": "files",
+   "line": "Next at 18:00"
+  },
+  {
+   "id": "t-sum",
+   "title": "Morning summary",
+   "state": "done",
+   "ring": "routines",
+   "area": "work",
+   "line": "Done at 08:01"
+  },
+  {
+   "id": "t-fix",
+   "title": "Why is the fan loud?",
+   "state": "done",
+   "ring": "skills",
+   "area": "system",
+   "line": "Done at 09:20"
+  }
+ ],
+ "running": [
+  {
+   "id": "t-notes",
+   "title": "Write the weekly notes",
+   "state": "Typing",
+   "pct": 60
+  },
+  {
+   "id": "t-sort",
+   "title": "Sort Downloads",
+   "state": "Working",
+   "pct": 34
+  }
+ ],
+ "routines": [
+  {
+   "id": "t-sum",
+   "title": "Morning summary",
+   "when": "08:00",
+   "next": "Done"
+  },
+  {
+   "id": "t-bk",
+   "title": "Back up photos",
+   "when": "Sundays",
+   "next": "18:00"
+  },
+  {
+   "id": "t-inv",
+   "title": "Chase unpaid invoices",
+   "when": "Fri",
+   "next": "09:00"
+  }
+ ],
+ "safety_line": "Guard on · 2 blocked today"
+}

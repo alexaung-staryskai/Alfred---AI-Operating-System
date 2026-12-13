@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Foot
+Name[de]=Ignored
+Exec=foot
+Icon=foot
+Terminal=false

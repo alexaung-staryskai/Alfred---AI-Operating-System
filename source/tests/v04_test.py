@@ -119,7 +119,7 @@ def p(*x):
 
 wait(lambda: call("GET", "/api/state").get("model", {}).get("status") == "ready", 60)
 st = call("GET", "/api/state")
-check("version is 0.4.0", st.get("version") == "0.4.0", st.get("version"))
+check("version is 0.5.0", st.get("version") == "0.5.0", st.get("version"))
 check("state has task states, notices and projects", all(k in st for k in ("states", "notices", "unseen", "projects", "needs_you")))
 
 # ---- 1. a task is a conversation you continue, and it never closes by itself
@@ -334,7 +334,7 @@ tid = new("SCN edit Documents/app.py|'helo'|'hello'")
 req = card(tid)
 check("an edit first asks to read the file it changes", req and req["kind"] == "file.read", req and req["kind"])
 decide(tid, "once", req)
-time.sleep(1)
+time.sleep(1 * SCALE)
 req = card(tid)
 check("an edit shows a diff", req and "-    print('helo')" in req["preview"] and "+    print('hello')" in req["preview"], req and req["preview"])
 decide(tid, "once", req)
@@ -511,7 +511,7 @@ call("POST", f"/api/tasks/{tid}/done")
 n0 = len(call("GET", "/api/notices")["notices"])
 tid = new("SCN conv quick one")
 settled(tid)
-time.sleep(0.5)
+time.sleep(0.5 * SCALE)
 check("a finished one-off task doesn't add a notice", len(call("GET", "/api/notices")["notices"]) == n0)
 
 # standing permissions of repeating tasks are shown

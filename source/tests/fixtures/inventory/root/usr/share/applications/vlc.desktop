@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=VLC media player
+Name[de]=Ignored
+Exec=fakeapp-vlc --started-from-file %U
+Icon=vlc
+Terminal=false

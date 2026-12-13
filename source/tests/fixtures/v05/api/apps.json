@@ -1,0 +1,1072 @@
+{
+ "apps": [
+  {
+   "id": "aios:agent-os",
+   "pkg": "",
+   "kind": "app",
+   "name": "Agent-OS desk and AI service",
+   "summary": "The desk you are using and the AI service behind it.",
+   "version": "0.5.0",
+   "ver": "0.5.0",
+   "source": "Agent-OS",
+   "by": "system",
+   "by_words": "Came with Agent-OS",
+   "system": true,
+   "essential": true,
+   "size": 63963136,
+   "size_h": "61 MB",
+   "installed_at": 1793616120,
+   "date": "2 Nov 2026",
+   "arch": "",
+   "desktop": "",
+   "icon": "",
+   "exec": "",
+   "terminal": false,
+   "also": [],
+   "homepage": "",
+   "chains": [
+    [
+     "me",
+     "qt6",
+     "gfx",
+     1
+    ],
+    [
+     "agent",
+     "python",
+     "fs",
+     1
+    ],
+    [
+     "agent",
+     "python",
+     "net",
+     1
+    ],
+    [
+     "agent",
+     "bwrap",
+     "box",
+     1
+    ],
+    [
+     "agent",
+     "pipewire",
+     "snd",
+     1
+    ]
+   ],
+   "path": {
+    "full": "/opt/aios",
+    "short": "/opt/aios",
+    "perm": "root:root 755",
+    "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files"
+   },
+   "installed": true,
+   "detail": "Agent-OS \u00b7 61 MB",
+   "removable": false,
+   "why_not": "Part of Agent-OS, so it can't be removed here.",
+   "can_open": false,
+   "meta": "Agent-OS \u00b7 61 MB"
+  },
+  {
+   "id": "flatpak:org.mozilla.firefox",
+   "pkg": "org.mozilla.firefox",
+   "kind": "app",
+   "name": "Firefox",
+   "summary": "",
+   "version": "133.0",
+   "ver": "133.0",
+   "source": "Flatpak",
+   "scope": "system",
+   "by": "you",
+   "by_words": "You installed",
+   "system": false,
+   "essential": false,
+   "size": 274726912,
+   "size_h": "262 MB",
+   "installed_at": 1796380920,
+   "date": "4 Dec 2026",
+   "arch": "org.mozilla.firefox",
+   "desktop": "/var/lib/flatpak/app/org.mozilla.firefox/current/active/export/share/applications/org.mozilla.firefox.desktop",
+   "icon": "org.mozilla.firefox",
+   "exec": "flatpak run org.mozilla.firefox",
+   "terminal": false,
+   "also": [],
+   "homepage": "",
+   "chains": [
+    [
+     "sbx",
+     "rt:org.freedesktop.Platform/24.08",
+     "box",
+     1
+    ],
+    [
+     "sbx",
+     "rt:org.freedesktop.Platform/24.08",
+     "gfx",
+     1
+    ],
+    [
+     "sbx",
+     "rt:org.freedesktop.Platform/24.08",
+     "net",
+     1
+    ],
+    [
+     "sbx",
+     "rt:org.freedesktop.Platform/24.08",
+     "snd",
+     1
+    ],
+    [
+     "sbx",
+     "rt:org.freedesktop.Platform/24.08",
+     "fs",
+     1
+    ]
+   ],
+   "flatpak": {
+    "runtime": "org.freedesktop.Platform/x86_64/24.08",
+    "may": [
+     [
+      "Files",
+      "Downloads",
+      "ok"
+     ],
+     [
+      "Internet",
+      "Yes",
+      "ok"
+     ],
+     [
+      "Sound and microphone",
+      "Yes",
+      "ok"
+     ],
+     [
+      "Screen",
+      "Wayland",
+      "ok"
+     ],
+     [
+      "Devices",
+      "Graphics card",
+      "ok"
+     ]
+    ],
+    "scope": "system",
+    "filesystems": [
+     "xdg-download"
+    ],
+    "shared": [
+     "ipc",
+     "network"
+    ],
+    "sockets": [
+     "fallback-x11",
+     "pulseaudio",
+     "wayland"
+    ],
+    "devices": [
+     "dri"
+    ]
+   },
+   "path": {
+    "full": "/var/lib/flatpak/app/org.mozilla.firefox",
+    "short": "\u2026/org.mozilla.firefox",
+    "perm": "root:root 755",
+    "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files",
+    "files": 3,
+    "more": [
+     "~/.var/app/org.mozilla.firefox \u00b7 root:root 700 \u00b7 your data for it",
+     "/var/lib/flatpak/exports/bin/org.mozilla.firefox \u00b7 root:root 755"
+    ]
+   },
+   "installed": true,
+   "detail": "Flatpak \u00b7 262 MB",
+   "removable": true,
+   "why_not": "",
+   "can_open": true,
+   "meta": "Flatpak \u00b7 262 MB"
+  },
+  {
+   "id": "flatpak:org.mozilla.firefox.Esr",
+   "pkg": "org.mozilla.firefox.Esr",
+   "kind": "app",
+   "name": "Firefox ESR",
+   "summary": "",
+   "version": "128.5",
+   "ver": "128.5",
+   "source": "Flatpak",
+   "scope": "system",
+   "by": "system",
+   "by_words": "Came with Agent-OS",
+   "system": true,
+   "essential": false,
+   "size": 258998272,
+   "size_h": "247 MB",
+   "installed_at": 1793616120,
+   "date": "2 Nov 2026",
+   "arch": "org.mozilla.firefox.Esr",
+   "desktop": "/var/lib/flatpak/app/org.mozilla.firefox.Esr/current/active/export/share/applications/org.mozilla.firefox.Esr.desktop",
+   "icon": "org.mozilla.firefox.Esr",
+   "exec": "flatpak run org.mozilla.firefox.Esr",
+   "terminal": false,
+   "also": [],
+   "homepage": "",
+   "chains": [
+    [
+     "sbx",
+     "rt:org.freedesktop.Platform/24.08",
+     "box",
+     1
+    ],
+    [
+     "sbx",
+     "rt:org.freedesktop.Platform/24.08",
+     "gfx",
+     1
+    ],
+    [
+     "sbx",
+     "rt:org.freedesktop.Platform/24.08",
+     "net",
+     1
+    ],
+    [
+     "sbx",
+     "rt:org.freedesktop.Platform/24.08",
+     "fs",
+     1
+    ]
+   ],
+   "flatpak": {
+    "runtime": "org.freedesktop.Platform/x86_64/24.08",
+    "may": [
+     [
+      "Files",
+      "Only its own folder",
+      "no"
+     ],
+     [
+      "Internet",
+      "Yes",
+      "ok"
+     ],
+     [
+      "Sound and microphone",
+      "No",
+      "no"
+     ],
+     [
+      "Screen",
+      "Wayland",
+      "ok"
+     ],
+     [
+      "Devices",
+      "Graphics card",
+      "ok"
+     ]
+    ],
+    "scope": "system",
+    "filesystems": [],
+    "shared": [
+     "network"
+    ],
+    "sockets": [
+     "wayland"
+    ],
+    "devices": [
+     "dri"
+    ]
+   },
+   "path": {
+    "full": "/var/lib/flatpak/app/org.mozilla.firefox.Esr",
+    "short": "\u2026/org.mozilla.firefox.Esr",
+    "perm": "root:root 755",
+    "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files",
+    "files": 3,
+    "more": []
+   },
+   "installed": true,
+   "detail": "Flatpak \u00b7 247 MB",
+   "removable": false,
+   "why_not": "Came with Agent-OS, so it can't be removed here.",
+   "can_open": true,
+   "meta": "Flatpak \u00b7 247 MB"
+  },
+  {
+   "id": "deb:foot",
+   "pkg": "foot",
+   "kind": "app",
+   "name": "Foot",
+   "summary": "fast, lightweight and minimalistic Wayland terminal emulator",
+   "version": "1.16.2-1",
+   "ver": "1.16.2",
+   "source": "apt",
+   "by": "system",
+   "by_words": "Came with Agent-OS",
+   "system": true,
+   "essential": false,
+   "size": 1126400,
+   "size_h": "1.1 MB",
+   "installed_at": 1793616120,
+   "date": "2 Nov 2026",
+   "arch": "amd64",
+   "desktop": "/usr/share/applications/foot.desktop",
+   "icon": "foot",
+   "exec": "foot",
+   "terminal": false,
+   "also": [],
+   "homepage": "",
+   "chains": [
+    [
+     "me",
+     "glibc",
+     "fs",
+     1
+    ]
+   ],
+   "path": {
+    "full": "/usr/bin/foot",
+    "short": "/usr/bin/foot",
+    "perm": "root:root 755",
+    "words": "755 \u00b7 owner root: read, change and run \u00b7 group root: read and run \u00b7 everyone else: read and run",
+    "files": 3,
+    "bin": ""
+   },
+   "installed": true,
+   "detail": "apt \u00b7 1.1 MB",
+   "removable": false,
+   "why_not": "Came with Agent-OS, so it can't be removed here.",
+   "can_open": true,
+   "meta": "apt \u00b7 1.1 MB"
+  },
+  {
+   "id": "deb:gimp",
+   "pkg": "gimp",
+   "kind": "app",
+   "name": "GNU Image Manipulation Program",
+   "summary": "GNU Image Manipulation Program",
+   "version": "2.10.36-3build3",
+   "ver": "2.10.36",
+   "source": "apt",
+   "by": "you",
+   "by_words": "You installed",
+   "system": false,
+   "essential": false,
+   "size": 127926272,
+   "size_h": "122 MB",
+   "installed_at": 1795171320,
+   "date": "20 Nov 2026",
+   "arch": "amd64",
+   "desktop": "/usr/share/applications/gimp.desktop",
+   "icon": "gimp",
+   "exec": "gimp-2.10 %U",
+   "terminal": false,
+   "also": [],
+   "homepage": "",
+   "chains": [
+    [
+     "me",
+     "gtk3",
+     "gfx",
+     1
+    ],
+    [
+     "me",
+     "mesa",
+     "gfx",
+     1
+    ],
+    [
+     "me",
+     "glibc",
+     "fs",
+     1
+    ]
+   ],
+   "path": {
+    "full": "/usr/lib/gimp",
+    "short": "/usr/lib/gimp",
+    "perm": "root:root 755",
+    "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files",
+    "files": 6,
+    "bin": "/usr/bin/gimp-2.10"
+   },
+   "installed": true,
+   "detail": "apt \u00b7 122 MB",
+   "removable": true,
+   "why_not": "",
+   "can_open": true,
+   "meta": "apt \u00b7 122 MB"
+  },
+  {
+   "id": "deb:htop",
+   "pkg": "htop",
+   "kind": "tool",
+   "name": "htop",
+   "summary": "interactive processes viewer",
+   "version": "3.3.0-4build1",
+   "ver": "3.3.0",
+   "source": "apt",
+   "by": "you",
+   "by_words": "You installed",
+   "system": false,
+   "essential": false,
+   "size": 409600,
+   "size_h": "400 KB",
+   "installed_at": 1795171320,
+   "date": "20 Nov 2026",
+   "arch": "amd64",
+   "desktop": "",
+   "icon": "",
+   "exec": "",
+   "terminal": false,
+   "also": [],
+   "homepage": "",
+   "chains": [
+    [
+     "me",
+     "glibc",
+     "fs",
+     1
+    ]
+   ],
+   "path": {
+    "full": "/usr/bin/htop",
+    "short": "/usr/bin/htop",
+    "perm": "root:root 755",
+    "words": "755 \u00b7 owner root: read, change and run \u00b7 group root: read and run \u00b7 everyone else: read and run",
+    "files": 2,
+    "bin": ""
+   },
+   "installed": true,
+   "detail": "apt \u00b7 400 KB",
+   "removable": true,
+   "why_not": "",
+   "can_open": false,
+   "meta": "apt \u00b7 400 KB"
+  },
+  {
+   "id": "deb:libreoffice-writer",
+   "pkg": "libreoffice-writer",
+   "kind": "app",
+   "name": "LibreOffice Writer",
+   "summary": "office productivity suite -- word processor",
+   "version": "4:24.2.7-0ubuntu0.24.04.7",
+   "ver": "24.2.7",
+   "source": "apt",
+   "by": "system",
+   "by_words": "Came with Agent-OS",
+   "system": true,
+   "essential": false,
+   "size": 34816000,
+   "size_h": "33.2 MB",
+   "installed_at": 1793616120,
+   "date": "2 Nov 2026",
+   "arch": "amd64",
+   "desktop": "/usr/share/applications/libreoffice-writer.desktop",
+   "icon": "libreoffice-writer",
+   "exec": "libreoffice --writer %U",
+   "terminal": false,
+   "also": [],
+   "homepage": "",
+   "chains": [
+    [
+     "me",
+     "gtk3",
+     "gfx",
+     1
+    ],
+    [
+     "me",
+     "mesa",
+     "gfx",
+     1
+    ],
+    [
+     "me",
+     "glibc",
+     "fs",
+     1
+    ]
+   ],
+   "path": {
+    "full": "/usr/lib/libreoffice",
+    "short": "/usr/lib/libreoffice",
+    "perm": "root:root 755",
+    "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files",
+    "files": 4,
+    "bin": ""
+   },
+   "installed": true,
+   "detail": "apt \u00b7 33.2 MB",
+   "removable": false,
+   "why_not": "Came with Agent-OS, so it can't be removed here.",
+   "can_open": true,
+   "meta": "apt \u00b7 33.2 MB"
+  },
+  {
+   "id": "flatpak:org.gnome.TextEditor",
+   "pkg": "org.gnome.TextEditor",
+   "kind": "app",
+   "name": "Text Editor",
+   "summary": "",
+   "version": "47.2",
+   "ver": "47.2",
+   "source": "Flatpak",
+   "scope": "user",
+   "by": "you",
+   "by_words": "You installed",
+   "system": false,
+   "essential": false,
+   "size": 6291456,
+   "size_h": "6 MB",
+   "installed_at": 1796899320,
+   "date": "10 Dec 2026",
+   "arch": "org.gnome.TextEditor",
+   "desktop": "~/.local/share/flatpak/app/org.gnome.TextEditor/current/active/export/share/applications/org.gnome.TextEditor.desktop",
+   "icon": "org.gnome.TextEditor",
+   "exec": "flatpak run org.gnome.TextEditor",
+   "terminal": false,
+   "also": [],
+   "homepage": "",
+   "chains": [
+    [
+     "sbx",
+     "rt:org.gnome.Platform/47",
+     "box",
+     1
+    ],
+    [
+     "sbx",
+     "rt:org.gnome.Platform/47",
+     "gfx",
+     1
+    ],
+    [
+     "sbx",
+     "rt:org.gnome.Platform/47",
+     "fs",
+     1
+    ]
+   ],
+   "flatpak": {
+    "runtime": "org.gnome.Platform/x86_64/47",
+    "may": [
+     [
+      "Files",
+      "your whole home folder, the session's runtime folder (read only)",
+      "ok"
+     ],
+     [
+      "Internet",
+      "No",
+      "no"
+     ],
+     [
+      "Sound and microphone",
+      "No",
+      "no"
+     ],
+     [
+      "Screen",
+      "Wayland and X11 (it can see other X11 windows)",
+      "ok"
+     ],
+     [
+      "Devices",
+      "No",
+      "no"
+     ]
+    ],
+    "scope": "user",
+    "filesystems": [
+     "home",
+     "xdg-run/gvfsd:ro"
+    ],
+    "shared": [],
+    "sockets": [
+     "wayland",
+     "x11"
+    ],
+    "devices": []
+   },
+   "path": {
+    "full": "~/.local/share/flatpak/app/org.gnome.TextEditor",
+    "short": "\u2026/org.gnome.TextEditor",
+    "perm": "root:root 755",
+    "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files",
+    "files": 3,
+    "more": []
+   },
+   "installed": true,
+   "detail": "Flatpak \u00b7 6 MB",
+   "removable": true,
+   "why_not": "",
+   "can_open": true,
+   "meta": "Flatpak \u00b7 6 MB"
+  },
+  {
+   "id": "deb:code",
+   "pkg": "code",
+   "kind": "app",
+   "name": "Visual Studio Code",
+   "summary": "Code editing. Redefined.",
+   "version": "1.96.0-1733888194",
+   "ver": "1.96.0",
+   "source": ".deb file",
+   "by": "you",
+   "by_words": "You installed",
+   "system": false,
+   "essential": false,
+   "size": 402432000,
+   "size_h": "384 MB",
+   "installed_at": 1796121720,
+   "date": "1 Dec 2026",
+   "arch": "amd64",
+   "desktop": "/usr/share/applications/code.desktop",
+   "icon": "vscode",
+   "exec": "/usr/share/code/code %F",
+   "terminal": false,
+   "also": [],
+   "homepage": "",
+   "chains": [
+    [
+     "me",
+     "gtk3",
+     "gfx",
+     1
+    ],
+    [
+     "me",
+     "mesa",
+     "gfx",
+     1
+    ],
+    [
+     "me",
+     "nss",
+     "net",
+     1
+    ],
+    [
+     "me",
+     "glibc",
+     "fs",
+     1
+    ]
+   ],
+   "path": {
+    "full": "/usr/share/code",
+    "short": "/usr/share/code",
+    "perm": "root:root 755",
+    "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files",
+    "files": 6,
+    "bin": "/usr/share/code/code"
+   },
+   "installed": true,
+   "detail": ".deb file \u00b7 384 MB",
+   "removable": true,
+   "why_not": "",
+   "can_open": true,
+   "meta": ".deb file \u00b7 384 MB"
+  },
+  {
+   "id": "deb:vlc",
+   "pkg": "vlc",
+   "kind": "app",
+   "name": "VLC media player",
+   "summary": "multimedia player and streamer",
+   "version": "3.0.20-3build6",
+   "ver": "3.0.20",
+   "source": ".deb file",
+   "by": "you",
+   "by_words": "You installed",
+   "system": false,
+   "essential": false,
+   "size": 8388608,
+   "size_h": "8 MB",
+   "installed_at": 1796726520,
+   "date": "8 Dec 2026",
+   "arch": "amd64",
+   "desktop": "/usr/share/applications/vlc.desktop",
+   "icon": "vlc",
+   "exec": "fakeapp-vlc --started-from-file %U",
+   "terminal": false,
+   "also": [],
+   "homepage": "",
+   "chains": [
+    [
+     "me",
+     "qt6",
+     "gfx",
+     1
+    ],
+    [
+     "me",
+     "mesa",
+     "gfx",
+     1
+    ],
+    [
+     "me",
+     "pipewire",
+     "snd",
+     1
+    ],
+    [
+     "me",
+     "glibc",
+     "fs",
+     1
+    ]
+   ],
+   "path": {
+    "full": "/usr/lib/x86_64-linux-gnu/vlc",
+    "short": "\u2026/vlc",
+    "perm": "root:root 755",
+    "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files",
+    "files": 5,
+    "bin": "/usr/bin/vlc"
+   },
+   "installed": true,
+   "detail": ".deb file \u00b7 8 MB",
+   "removable": true,
+   "why_not": "",
+   "can_open": true,
+   "meta": ".deb file \u00b7 8 MB"
+  }
+ ],
+ "users": {
+  "me": {
+   "label": "alex (you)",
+   "sub": "sudo, audio, video, render +2",
+   "title": "alex",
+   "kicker": "Your account",
+   "user": "alex",
+   "groups": [
+    "alex",
+    "sudo",
+    "audio",
+    "video",
+    "render",
+    "input",
+    "netdev"
+   ],
+   "sudo": true,
+   "rows": [
+    [
+     "Groups",
+     "alex, sudo, audio, video, render, input, netdev"
+    ],
+    [
+     "Admin (sudo)",
+     "Yes, after your password"
+    ],
+    [
+     "Home folder",
+     "~ \u00b7 root:root 755"
+    ]
+   ],
+   "note": "Apps you start run as you, so they can read everything in your home folder."
+  },
+  "sbx": {
+   "label": "alex, sandboxed",
+   "sub": "no extra groups",
+   "title": "alex, in a sandbox",
+   "kicker": "Sandboxed account",
+   "user": "alex",
+   "groups": [],
+   "sudo": false,
+   "rows": [
+    [
+     "Runs as",
+     "alex, inside a Flatpak sandbox"
+    ],
+    [
+     "Groups",
+     "alex only, the rest are dropped"
+    ],
+    [
+     "Can see",
+     "What each app's permissions allow (see its details)"
+    ]
+   ],
+   "note": "A sandboxed app sees only what its permissions allow, not your whole home folder."
+  },
+  "agent": {
+   "label": "AI agent",
+   "sub": "sandboxed \u00b7 no sudo",
+   "title": "AI agent",
+   "kicker": "AI agent account",
+   "user": "alex",
+   "groups": [
+    "alex",
+    "sudo",
+    "audio",
+    "video",
+    "render",
+    "input",
+    "netdev"
+   ],
+   "sudo": false,
+   "rows": [
+    [
+     "Account",
+     "alex, the same account as you; the AI's commands run in a sandbox"
+    ],
+    [
+     "Groups",
+     "Dropped inside the sandbox"
+    ],
+    [
+     "Admin (sudo)",
+     "No. Installs and removals use Agent-OS helpers, each after your OK on a card"
+    ],
+    [
+     "Its data",
+     "/var/lib/aios \u00b7 root:root 755 and ~/.local/share/aios"
+    ]
+   ],
+   "note": "The AI agent reaches your files only through folders you share with it and the approval cards. Model files and its own keys are never open to its file tools."
+  }
+ },
+ "deps": {
+  "gtk3": {
+   "id": "gtk3",
+   "label": "GTK 3",
+   "pkg": "libgtk-3-0t64",
+   "version": "3.24.41-4ubuntu1.2",
+   "path": "/usr/lib/x86_64-linux-gnu/libgtk-3.so.0",
+   "note": "Draws windows and buttons for GTK apps.",
+   "kernel": [
+    "gfx"
+   ]
+  },
+  "mesa": {
+   "id": "mesa",
+   "label": "Mesa",
+   "pkg": "libgl1-mesa-dri",
+   "version": "25.0.7-0ubuntu0.24.04.2",
+   "path": "/usr/lib/x86_64-linux-gnu/dri/swrast_dri.so",
+   "note": "Graphics drivers that turn drawing commands into pixels.",
+   "kernel": [
+    "gfx"
+   ]
+  },
+  "nss": {
+   "id": "nss",
+   "label": "NSS",
+   "pkg": "libnss3",
+   "version": "2:3.98-1build1",
+   "path": "/usr/lib/x86_64-linux-gnu/libnss3.so",
+   "note": "Handles secure web connections and certificates.",
+   "kernel": [
+    "net"
+   ]
+  },
+  "glibc": {
+   "id": "glibc",
+   "label": "glibc 2.39",
+   "pkg": "libc6",
+   "version": "2.39-0ubuntu8.4",
+   "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+   "note": "The base C library almost every program on the system uses.",
+   "kernel": [
+    "fs"
+   ]
+  },
+  "self": {
+   "id": "self",
+   "label": "No shared libraries",
+   "pkg": "",
+   "version": "",
+   "path": "",
+   "note": "It uses only its own files.",
+   "kernel": [
+    "fs"
+   ]
+  },
+  "qt6": {
+   "id": "qt6",
+   "label": "Qt 6",
+   "pkg": "libqt6gui6t64",
+   "version": "6.4.2+dfsg-21.1build5",
+   "path": "/usr/lib/x86_64-linux-gnu/libQt6Gui.so.6",
+   "note": "Draws windows for Qt apps, the Agent-OS desk among them.",
+   "kernel": [
+    "gfx"
+   ]
+  },
+  "pipewire": {
+   "id": "pipewire",
+   "label": "PipeWire",
+   "pkg": "libpipewire-0.3-0t64",
+   "version": "1.0.5-1ubuntu3.3",
+   "path": "/usr/lib/x86_64-linux-gnu/libpipewire-0.3.so.0",
+   "note": "Sound and microphone through the desktop's sound service.",
+   "kernel": [
+    "snd"
+   ]
+  },
+  "rt:org.freedesktop.Platform/24.08": {
+   "id": "rt:org.freedesktop.Platform/24.08",
+   "label": "Freedesktop 24.08",
+   "pkg": "Flatpak runtime org.freedesktop.Platform",
+   "version": "24.08",
+   "path": "/var/lib/flatpak/runtime/org.freedesktop.Platform",
+   "note": "Flatpak apps bring their own libraries in a runtime, kept apart from the system ones.",
+   "kernel": []
+  },
+  "rt:org.gnome.Platform/47": {
+   "id": "rt:org.gnome.Platform/47",
+   "label": "GNOME runtime 47",
+   "pkg": "Flatpak runtime org.gnome.Platform",
+   "version": "47",
+   "path": "~/.local/share/flatpak/runtime/org.gnome.Platform",
+   "note": "Flatpak apps bring their own libraries in a runtime, kept apart from the system ones.",
+   "kernel": []
+  },
+  "python": {
+   "id": "python",
+   "label": "Python 3 3.12.3",
+   "pkg": "python3.12",
+   "version": "3.12.3-1ubuntu0.9",
+   "path": "/usr/bin/python3.12",
+   "note": "Runs programs written in Python.",
+   "kernel": [
+    "fs",
+    "net"
+   ]
+  },
+  "bwrap": {
+   "id": "bwrap",
+   "label": "bubblewrap",
+   "pkg": "bubblewrap",
+   "version": "0.9.0-1ubuntu0.3",
+   "path": "/usr/bin/bwrap",
+   "note": "Builds the sandbox the AI's commands run in.",
+   "kernel": [
+    "box"
+   ]
+  }
+ },
+ "kernel": {
+  "fs": {
+   "label": "File systems",
+   "sub": "owner \u00b7 group \u00b7 others",
+   "groups": [],
+   "access": "File owner, group and everyone else (the permissions on each file)",
+   "note": "Reading and writing files on your disks (ext4).",
+   "id": "fs",
+   "in_groups": []
+  },
+  "net": {
+   "label": "Network",
+   "sub": "no group needed",
+   "groups": [
+    "netdev"
+   ],
+   "access": "No group needed to connect out; group netdev may change Wi-Fi and wired settings",
+   "note": "Wi-Fi, wired and internet connections.",
+   "id": "net",
+   "in_groups": [
+    "netdev"
+   ]
+  },
+  "gfx": {
+   "label": "Graphics",
+   "sub": "groups: video, render",
+   "groups": [
+    "video",
+    "render"
+   ],
+   "dev": "/dev/dri",
+   "access": "Groups video and render (/dev/dri)",
+   "note": "The screen and the graphics card (DRM). The desktop session also hands it to the apps it starts.",
+   "id": "gfx",
+   "in_groups": [
+    "video",
+    "render"
+   ]
+  },
+  "snd": {
+   "label": "Sound",
+   "sub": "group: audio",
+   "groups": [
+    "audio"
+   ],
+   "dev": "/dev/snd",
+   "access": "Group audio (/dev/snd), or the desktop session's sound service",
+   "note": "Speakers and microphone (ALSA, through PipeWire).",
+   "id": "snd",
+   "in_groups": [
+    "audio"
+   ]
+  },
+  "input": {
+   "label": "Input devices",
+   "sub": "group: input",
+   "groups": [
+    "input"
+   ],
+   "dev": "/dev/input",
+   "access": "Group input (/dev/input)",
+   "note": "Keyboards, mice and touch screens read directly. Ordinary apps get keys from the desktop instead.",
+   "id": "input",
+   "in_groups": [
+    "input"
+   ]
+  },
+  "cam": {
+   "label": "Camera",
+   "sub": "group: video",
+   "groups": [
+    "video"
+   ],
+   "dev": "/dev/video*",
+   "access": "Group video (/dev/video*)",
+   "note": "Webcams and other video capture devices.",
+   "id": "cam",
+   "in_groups": [
+    "video"
+   ]
+  },
+  "box": {
+   "label": "Sandbox",
+   "sub": "Flatpak and the AI's commands",
+   "groups": [],
+   "access": "Set up by Flatpak or bubblewrap (no group)",
+   "note": "Walls around Flatpak apps and the AI's commands (namespaces and seccomp).",
+   "id": "box",
+   "in_groups": []
+  },
+  "mem": {
+   "label": "CPU and memory",
+   "sub": "capped for the AI",
+   "groups": [],
+   "access": "Capped for the AI by Agent-OS",
+   "note": "Where local models run. Agent-OS caps what the AI may use so the desktop stays smooth.",
+   "id": "mem",
+   "in_groups": []
+  }
+ },
+ "kernel_version": "6.8",
+ "base_list": {
+  "found": true,
+  "path": "/opt/aios/base-packages.txt",
+  "count": 13
+ },
+ "packages": 20,
+ "checked": 1797158520,
+ "scan_ms": 84,
+ "summary": {
+  "apps": 10,
+  "you": 6,
+  "system": 4
+ }
+}

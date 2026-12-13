@@ -1,0 +1,8 @@
+/.
+/usr/bin/vlc
+/usr/lib/x86_64-linux-gnu/vlc
+/usr/lib/x86_64-linux-gnu/vlc/plugins
+/usr/lib/x86_64-linux-gnu/vlc/plugins/a.so
+/usr/lib/x86_64-linux-gnu/vlc/plugins/b.so
+/usr/lib/x86_64-linux-gnu/vlc/plugins/c.so
+/usr/share/applications/vlc.desktop

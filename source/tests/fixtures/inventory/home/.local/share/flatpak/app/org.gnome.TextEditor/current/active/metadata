@@ -1,0 +1,9 @@
+[Application]
+name=org.gnome.TextEditor
+runtime=org.gnome.Platform/x86_64/47
+sdk=x
+command=run
+
+[Context]
+sockets=wayland;x11;
+filesystems=home;xdg-run/gvfsd:ro;

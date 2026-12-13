@@ -782,6 +782,11 @@ def column_totals(text, cut=False):
             need = 1 if amountish else 2
             # A "-" or "nil" cell counts toward the column being a column of amounts (it is a zero).
             if len(good) + nil < need or len(good) < int(len(vals) * 0.8):
+                dates = sum(1 for v in vals if re.fullmatch(r"\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}|\d{1,2}\s+[A-Za-z]{3,9}\.?\s+\d{2,4}|"
+                                                         r"[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{2,4}", v))
+                if dates >= max(1, len(vals) // 2) or re.search(r"\bdate\b|\bdated\b|\bon\b", label, re.I) and not good:
+                    skipped_cols.append(label)      # a date column ("Due date", "Date paid"): skipped, no warning
+                    continue
                 if _AMOUNT_HEAD.search(label) and not _ID_TAIL.search(label) and (good or len(vals) >= 2):
                     bad = next((v for i, v in enumerate(vals) if parsed[i] is None), "")
                     cols.append(f"- {label}: not added up, because {len(vals) - len(good)} of {len(vals)} cells couldn't be "

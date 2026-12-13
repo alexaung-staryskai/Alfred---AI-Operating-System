@@ -1,0 +1,3 @@
+Desk fixture for the first start: no model yet and the time zone not chosen (the live ISO starts on UTC).
+Use it in front of the v05 fixture with the welcome hooks:
+  --fixture=<src>/tests/fixtures/firststart,<src>/tests/fixtures/v05 --snapshot=/tmp/w.png:5000:desk::welcome      (or welcome-tz)

@@ -19,15 +19,36 @@ say "tools wlrctl=$(command -v wlrctl >/dev/null && echo yes || echo no) swayloc
 # slow under emulation, so answers are capped at 64 tokens during the test.
 setmax() { python3 -c "import json,urllib.request as u;u.urlopen(u.Request('http://127.0.0.1:7700/api/settings',data=json.dumps({'max_tokens':$1}).encode(),method='POST',headers={'Content-Type':'application/json','X-AIOS-Token':__import__('os').environ['AIOS_TOKEN']})).read()" 2>&1 | tail -n 1; }
 setmax 64
+# Waits in the test suites scale with this. Under emulation (QEMU without KVM, "TCG") and on arm64 everything runs
+# several times slower, so the waits are longer there; the result is the same, it just takes longer.
+SCALE=4
+VIRT=$(systemd-detect-virt 2>/dev/null || true)
+if [ "$(uname -m)" = aarch64 ] || [ "$VIRT" = qemu ]; then    # "qemu" means emulated; with KVM it says "kvm"
+  SCALE=8
+fi
+[ -n "${AIOS_TEST_TIMEOUT_SCALE:-}" ] && SCALE=$AIOS_TEST_TIMEOUT_SCALE
+export AIOS_TEST_TIMEOUT_SCALE=$SCALE
+say "test waits scaled by $SCALE (arch=$(uname -m) virt=${VIRT:-none})"
 python3 /opt/aios/tests/api_test.py --hold-approval "${AIOS_HOLD:-75}" --model-timeout 900 2>&1 | while IFS= read -r l; do say "$l"; done
 # v0.2 features (sandbox, calendar, input cards, charts, memory tiers, connectors...)
 # against a throw-away copy of the service and a scripted stand-in model.
-AIOS_TEST_TIMEOUT_SCALE=4 /opt/aios/tests/run-agent-test.sh 2>&1 | while IFS= read -r l; do say "agent $l"; done
+/opt/aios/tests/run-agent-test.sh 2>&1 | while IFS= read -r l; do say "agent $l"; done
 # v0.3: task slots, pause, load per task, cloud mode against a stand-in, power checks.
 /opt/aios/tests/run-v03-test.sh 2>&1 | while IFS= read -r l; do say "v03 $l"; done
 # v0.4: conversations, schedules and triggers, task links, tool-call repair, outside-text guard,
 # action log and undo, long files, documents, file tools, git, APIs, MCP servers, memory notes, skills wizard.
-AIOS_TEST_TIMEOUT_SCALE=4 /opt/aios/tests/run-v04-test.sh 2>&1 | while IFS= read -r l; do say "v04 $l"; done
+/opt/aios/tests/run-v04-test.sh 2>&1 | while IFS= read -r l; do say "v04 $l"; done
+# v0.5: Stop and Resume all, History, Home, system controls, mail and invites with their cards, contacts,
+# the model loading card, the action log's seal.
+/opt/aios/tests/run-v05-test.sh 2>&1 | while IFS= read -r l; do say "v05 $l"; done
+# v0.5 also: phone and Telegram, voice and screen-reading add-ons, file paths, Apps inventory,
+# time zone, and the model comparison (all against stand-ins).
+for t in v05-integration paths inventory timezone model-compare; do
+  /opt/aios/tests/run-$t-test.sh 2>&1 | while IFS= read -r l; do say "$t $l"; done
+done
+for t in remote media; do
+  (cd /tmp && python3 /opt/aios/tests/${t}_test.py) 2>&1 | while IFS= read -r l; do say "$t $l"; done
+done
 # v0.3.1: the file manager opens from the desk button, and the way Super+E and the
 # right-click menu start it (labwc's own settings), and with Wayland alone.
 W="env WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/run/user/$(id -u)"

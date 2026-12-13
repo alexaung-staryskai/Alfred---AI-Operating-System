@@ -1,0 +1,30 @@
+{
+ "loading": {
+  "name": "Qwen3.5 4B",
+  "path": "/data/models/qwen3.5-4b.gguf",
+  "pct": 42,
+  "eta_s": 18,
+  "steps": [
+   {
+    "label": "Reading the model file",
+    "state": "done"
+   },
+   {
+    "label": "Setting up memory",
+    "state": "now"
+   },
+   {
+    "label": "Warming up",
+    "state": "next"
+   }
+  ],
+  "line": "2.7 GB from the data disk · about 18 s left",
+  "small": {
+   "path": "/data/models/qwen3.5-0.8b.gguf",
+   "name": "Qwen3.5 0.8B"
+  },
+  "waiting": [
+   "Summarise lease.pdf"
+  ]
+ }
+}

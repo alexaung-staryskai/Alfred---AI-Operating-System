@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=GIMP helper
+Name[de]=Ignored
+Exec=gimp-helper
+Icon=gimp
+Terminal=false
+NoDisplay=true

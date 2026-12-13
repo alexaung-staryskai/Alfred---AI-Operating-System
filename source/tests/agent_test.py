@@ -45,7 +45,7 @@ def call(method, path, body=None, raw=False):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(B + path, data=data, method=method, headers={"Content-Type": "application/json", "X-AIOS-Token": TOKEN})
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
+        with urllib.request.urlopen(req, timeout=60 * SCALE) as r:
             b = r.read()
             return b.decode() if raw else json.loads(b)
     except urllib.error.HTTPError as e:

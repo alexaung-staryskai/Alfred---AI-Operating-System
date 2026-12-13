@@ -310,7 +310,7 @@ class Registry:
                 argv = self.sandbox_argv(argv, s.get("network", False), os.path.dirname(prog) if prog else None)
             c = StdioClient(argv)
         c.call("initialize", {"protocolVersion": PROTOCOL, "capabilities": {},
-                              "clientInfo": {"name": "agent-os", "version": "0.4"}}, timeout=30)
+                              "clientInfo": {"name": "agent-os", "version": "0.5"}}, timeout=30)
         c.notify("notifications/initialized")
         self.clients[s["id"]] = c
         return c

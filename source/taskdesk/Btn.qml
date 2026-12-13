@@ -9,7 +9,7 @@ Rectangle {
     property bool small: false
     signal clicked()
     implicitHeight: small ? 28 : 34
-    implicitWidth: Math.ceil(label.contentWidth || label.implicitWidth) + (small ? 22 : 28) + (b.text.indexOf("…") >= 0 ? 6 : 0)
+    implicitWidth: Math.ceil(label.implicitWidth) + (small ? 22 : 28) + (b.text.indexOf("…") >= 0 ? 6 : 0)
     radius: app.th.radius
     opacity: enabled2 ? 1 : 0.45
     color: {
@@ -24,6 +24,10 @@ Rectangle {
     Text {
         id: label
         anchors.centerIn: parent
+        // shrinks a little, then elides, when the button is narrower than its words
+        width: Math.min(implicitWidth, b.width - 10)
+        fontSizeMode: Text.HorizontalFit; minimumPixelSize: Math.min(font.pixelSize, 10)
+        elide: Text.ElideRight; horizontalAlignment: Text.AlignHCenter
         text: app.th.helm ? b.text.toUpperCase() : b.text
         font.letterSpacing: app.th.helm ? 1 : 0
         font.family: app.th.font

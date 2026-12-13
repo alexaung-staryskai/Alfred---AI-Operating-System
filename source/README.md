@@ -1,15 +1,17 @@
-# Agent-OS, v0.4 (test build)
+# Agent-OS, v0.5 (test build)
 
 A small Linux system built around an AI assistant. By default it runs on this
 computer's processor, with no cloud; cloud mode with your own Claude or ChatGPT
 key is an option. You work on the **desk**: type what you want in the box at
 the bottom, watch your tasks run side by side, and approve every file read,
-file write, command, calendar change and install on an amber **Needs you** card.
+file write, command, calendar change, mail and install on a **Needs you** card.
 
-v0.4 makes tasks into conversations you keep going, adds a new desk with three
-views (Dashboard, Deck, Map), a Memory app, an Action log with Undo, safer
-tools and connectors, and checks for money figures and bank-detail scams. It is
-still a test build, meant for a virtual machine.
+v0.5 adds a **Stop** button that freezes every AI action at once, a **Safety**
+page and **History** of every task, system controls behind cards, sending mail
+and answering invites (only after you press a button, with 10 seconds to undo a
+mail), contacts, voice and screen reading as add-ons, and reaching the computer
+from your **phone** on the same Wi-Fi or from **Telegram**. It is still a test
+build, meant for a virtual machine.
 
 ## Download
 
@@ -17,14 +19,45 @@ The ISOs are split into parts of at most 95 MB so they fit on GitHub. Download
 every part of the one you need, then join them as `JOIN-THE-ISO.txt` says:
 
 ```
-cat agent-os-0.4.0-ubuntu-amd64.iso.part-* > agent-os-0.4.0-ubuntu-amd64.iso
-sha256sum -c agent-os-0.4.0-ubuntu-amd64.iso.sha256
+cat agent-os-0.5.0-ubuntu-amd64.iso.part-* > agent-os-0.5.0-ubuntu-amd64.iso
+sha256sum -c agent-os-0.5.0-ubuntu-amd64.iso.sha256
 ```
 
 - `amd64`: Intel and AMD PCs, Intel Macs, VirtualBox, VMware
 - `arm64`: Apple Silicon Macs in UTM (Virtualize, no emulation), ARM Linux
 
 See `docs/VM-HOWTO.md` for UTM and VirtualBox settings.
+
+## What's new in v0.5
+
+| # | Change | State |
+|---|---|---|
+| 1 | **Stop** in the top bar and **Super+Esc**: running tasks pause, waiting actions are refused, a mail in its undo window is held back, typing and the clipboard are handed back. **Resume all** on the red bar carries on, and offers a held mail again. If the AI service doesn't answer, Super+Esc says so on screen and sends it a stop signal | Real, tested |
+| 2 | **Safety page**: what the AI did today, what was blocked and why, what it may touch, with Undo (asks first) for file changes. Each row says how it was allowed and from where (desk, phone or Telegram, and which check) | Real, tested |
+| 3 | **History** of every task, by session, kept 90 days across restarts, with real outcomes: finished, declined, blocked, failed, stopped, undone, and mail not sent because of Stop | Real, tested |
+| 4 | **System controls** behind cards: volume, brightness, display, Wi-Fi, Bluetooth, power. **Fix my PC** reads the real network, sound (`wpctl status`) and disk state, and changes nothing | Real; tested against stand-ins for the system tools |
+| 5 | **Mail and invites**: switch them on per connector in Settings > Privacy and connectors (off by default). A mail goes only after you press Send, with 10 seconds to undo on the desk. An unknown address, a changed bank account or a calendar overlap shows as a warning on the card, and then there is no one-click Send | Real; tested against a stand-in mail service, not Google or Microsoft |
+| 6 | **Contacts**, so the AI knows which addresses are yours to trust | Real, tested |
+| 7 | **Model loading card** with steps, a percentage and time left, and Use the small model now | Real, tested |
+| 8 | **Voice** (speak a request, meeting notes, spoken answers) and **Screen reading** (text from the screen or a picture) as add-ons from Settings > Voice; the button shows the whole download | Real; tested with stand-ins for Whisper and Tesseract |
+| 9 | **Phone**: pair with a 6-digit code, then use the phone's browser on the same Wi-Fi at the address shown next to the code. Approving a mail, invite or system card needs your authenticator code each time; any card can be declined; Stop works always | Real, tested. Same Wi-Fi uses plain http (see below) |
+| 10 | **Telegram**: a bot that runs on this computer and answers only your account. It shows the mail text on mail cards, asks for an authenticator code to approve, and /stop freezes everything | Real; tested against a stand-in for Telegram |
+| 11 | **Authenticator app** (6-digit codes), set up once in Settings > Phone or Settings > Telegram and shared by both. Wrong codes lock only the way they came in; Clear lock in Settings > Phone | Real, tested |
+
+## Known limits in v0.5
+
+- **Phone reach is same Wi-Fi only, over plain http.** Others on the same Wi-Fi
+  could read what passes, so use it only on a network you trust. Fingerprint and
+  face checks (passkeys) need https, so they don't work; each approval asks for
+  the authenticator code instead. Reaching the computer from outside your Wi-Fi
+  ("Anywhere") is not in this version; away from home, use Telegram.
+- Reading text on screen is English only.
+- Meeting notes don't turn into tasks or calendar entries by themselves.
+- Sending through Gmail needs a permission Google calls restricted; until your
+  own Google app is verified, only the test users you list can allow it.
+- The real Google, Microsoft, Zoom and Telegram servers, real speech models and
+  a real Wi-Fi card were not available where this was built, so those parts were
+  tested against stand-ins only.
 
 ## What's new in v0.4
 
@@ -46,9 +79,9 @@ See `docs/VM-HOWTO.md` for UTM and VirtualBox settings.
 | 14 | **Model test set**: `aios-model-eval` scores the loaded model on 20 cases (right tool, valid call, ignores hidden instructions) | Real; run against a test model only |
 | 15 | **Power and log out** in the Agent-OS menu; Help and a problem report that removes keys and passwords before saving | Real, tested |
 
-Not in v0.4: model-loading progress (not decided), system controls, sending
+Not in v0.4 (added in v0.5): model-loading progress, system controls, sending
 mail and calendar changes, the everyday skills pack, reading text in pictures,
-voice, and reaching you on your phone. These are planned for v0.5.
+voice, and reaching you on your phone.
 
 ## What's new in v0.3.1
 
@@ -131,35 +164,39 @@ Vulkan backend on amd64 unless `LLAMA_VULKAN=0`), `install` (copy Agent-OS in), 
 
 ```
 aiosd/                AI service: HTTP API on 127.0.0.1:7700, model runtime, broker, memory,
-                      calendar, cards, connectors, sandbox, web reader, GPU status
+                      calendar, cards, connectors, sandbox, web reader, GPU status, Stop and
+                      Safety, history, system controls, contacts, phone, Telegram, voice
 taskdesk/*.qml        The desk (Qt 6 QML, software rendering)
 skills/*/SKILL.md     Skill folders
-overlay/              Files copied into the image (session, ai CLI, storage setup, install,
-                      NVIDIA setup, self-test)
+overlay/              Files copied into the image (session, ai CLI, aios-stop for Super+Esc,
+                      storage setup, install, NVIDIA setup, self-test)
 build/                build-iso.sh and grub.cfg
-tests/                api_test.py (23 checks), agent_test.py (50), v03_test.py (87), v04_test.py (408),
-                      model-eval/ (20 cases), stand-ins for the model, the cloud and the network
-                      helper, desk-demo.sh
+tests/                api_test.py, agent_test.py, v03_test.py, v04_test.py, v05_test.py,
+                      v05_integration_test.py, remote_test.py (phone, Telegram, authenticator),
+                      media_test.py (voice, screen reading), model-eval/ (20 cases), stand-ins
+                      for the model, the cloud, mail, Telegram and the system tools, desk-demo.sh
 tools/                make-test-model.py
 docs/                 VM how-to, connectors, admin guide, test results, screenshots
 ```
 
 ## Tests
 
-See `docs/TEST-RESULTS.md`. v0.4 was tested in nine rounds, each time as a
-developer, an IT project manager, an accountant and a sales executive, and
-fixed after each round. On the build machine: 408 of 408 v0.4 checks, 50 of 50
-agent checks, 87 of 87 v0.3 checks and 23 of 23 base checks pass. The same
-suites also run inside both ISOs at boot (self-test entry); see TEST-RESULTS.
+Each test runner starts its own copy of the service with stand-ins and checks it
+through the same API the desk uses: `tests/run-v05-test.sh`,
+`tests/run-v05-integration-test.sh`, `tests/run-paths-test.sh`,
+`python3 tests/remote_test.py`, `python3 tests/media_test.py`,
+`tests/run-v04-test.sh`, `tests/run-model-compare-test.sh`, and the agent and v0.3 runners. v0.5 was tried by four
+testers (a developer, an IT project manager, an accountant and a sales
+executive) and fixed after their findings.
 
-Earlier: the v0.2 ISO boots under BIOS and
-UEFI in QEMU, passes 22 of 22 base checks and 50 of 50 new checks inside the
-VM, installs to a blank disk, and the installed disk starts on both BIOS and
-UEFI. Real models, a real NVIDIA card and the real Google, Microsoft and Zoom
-servers were not available, so those parts are untested.
+Real models, a real NVIDIA card, a real Wi-Fi card and the real Google,
+Microsoft, Zoom and Telegram servers were not available, so those parts are
+untested.
 
 ## Licences
 
 Agent-OS code: Apache-2.0 (`LICENSE`). llama.cpp: MIT. sqlite-vec:
 Apache-2.0. Qwen3.5 and Qwen3 Embedding models: Apache-2.0. all-MiniLM-L6-v2:
-Apache-2.0.
+Apache-2.0. Gemma 4 E4B and E2B (on the Models page for comparing models only, see
+`docs/ADMIN.md`): Apache-2.0. LFM3 1.7B is not shipped or downloaded; the model comparison
+can include it if you copy it in yourself under its own licence (LFM Open License v1.0).

@@ -1,0 +1,16 @@
+{
+ "safety": {
+  "frozen": true,
+  "frozen_at": 1797158460,
+  "acting": null,
+  "blocked_today": 2,
+  "guard_on": true,
+  "sandbox_on": true,
+  "frozen_summary": "3 tasks paused, mouse and keyboard handed back to you, nothing was sent.",
+  "seal": {
+   "ok": true,
+   "broken_at": null,
+   "note": ""
+  }
+ }
+}

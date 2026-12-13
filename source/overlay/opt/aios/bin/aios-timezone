@@ -1,0 +1,30 @@
+#!/bin/bash
+# Agent-OS: set the computer's time zone, after you pick one on the Welcome screen or in Settings > Display.
+#   aios-timezone set <Area/City>      for example: aios-timezone set Europe/Berlin
+# The name must be a zone file under /usr/share/zoneinfo (not posix/ or right/). Uses timedatectl when systemd's
+# timedated answers, else points /etc/localtime at the zone file; /etc/timezone is written either way.
+# Prints DONE <words> or ERROR <sentence>.
+# Licensed under the Apache License, Version 2.0.
+set -u
+export LC_ALL=C
+ZI=/usr/share/zoneinfo
+fail() { echo "ERROR $*"; exit 1; }
+[ "$(id -u)" = 0 ] || fail "Setting the time zone needs administrator rights."
+[ $# -eq 2 ] && [ "$1" = set ] || fail "Use: aios-timezone set <Area/City>, for example Europe/Berlin."
+z="$2"
+[[ "$z" =~ ^[A-Za-z0-9_+-]{1,40}(/[A-Za-z0-9_+-]{1,40}){0,2}$ ]] || fail "That isn't a time zone name."
+case "$z" in -*|posix/*|right/*) fail "That isn't a time zone name." ;; esac
+f="$ZI/$z"
+real=$(readlink -f -- "$f" 2>/dev/null) || fail "$z isn't a time zone on this computer."
+case "$real" in "$(readlink -f "$ZI")"/*) ;; *) fail "$z isn't a time zone on this computer." ;; esac
+[ -f "$real" ] && [ "$(head -c 4 -- "$real" 2>/dev/null)" = TZif ] || fail "$z isn't a time zone on this computer."
+if command -v timedatectl >/dev/null 2>&1 && timeout 20 timedatectl set-timezone "$z" >/dev/null 2>&1; then
+  how=timedatectl
+else
+  ln -sfn -- "$f" /etc/localtime.aios-new && mv -fT /etc/localtime.aios-new /etc/localtime || fail "/etc/localtime couldn't be changed."
+  how=localtime
+fi
+printf '%s\n' "$z" > /etc/timezone.aios-new && mv -f /etc/timezone.aios-new /etc/timezone || fail "/etc/timezone couldn't be written."
+chmod 0644 /etc/timezone 2>/dev/null
+[ "$(readlink -f /etc/localtime)" = "$real" ] || fail "The time zone was set, but /etc/localtime doesn't point at $z."
+echo "DONE Time zone set to $z ($how)."

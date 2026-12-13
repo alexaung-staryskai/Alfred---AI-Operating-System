@@ -1,0 +1,9 @@
+{
+ "voice": {
+  "model": "Whisper base",
+  "listening": true,
+  "meeting": null,
+  "line": "Listening · Whisper base voice model · stays on this computer",
+  "addon": true
+ }
+}

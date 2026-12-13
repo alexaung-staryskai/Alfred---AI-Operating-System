@@ -1,0 +1,8 @@
+root:x:0:
+sudo:x:27:alex
+audio:x:29:alex
+video:x:44:alex
+render:x:105:alex
+input:x:106:alex
+netdev:x:107:alex
+alex:x:1000:

@@ -1,0 +1,10 @@
+[Application]
+name=org.mozilla.firefox.Esr
+runtime=org.freedesktop.Platform/x86_64/24.08
+sdk=x
+command=run
+
+[Context]
+shared=network;
+sockets=wayland;
+devices=dri;

@@ -91,8 +91,42 @@ def outputs():
     return []
 
 
-def auto_mode(o):
+# Simple VM display cards keep the picture in a fixed block of video memory. A mode that
+# needs more than about half of it (two 32-bit buffers, plus room) shows a black screen, for example
+# 1920x1080 on QEMU's standard VGA with 16 MB. Their memory size is the card's first PCI region.
+SMALL_VRAM_DRIVERS = ("bochs-drm", "bochs", "cirrus", "cirrus-qemu", "vboxvideo", "qxl", "vmwgfx")
+DRM = "/sys/class/drm"
+
+
+def vram_limit():
+    """Bytes of video memory on a simple VM display card, or None when unknown or not such a card."""
+    try:
+        cards = sorted(c for c in os.listdir(DRM) if re.match(r"^card\d+$", c))
+    except OSError:
+        return None
+    for c in cards:
+        dev = os.path.join(DRM, c, "device")
+        try:
+            drv = os.path.basename(os.path.realpath(os.path.join(dev, "driver")))
+            if drv not in SMALL_VRAM_DRIVERS:
+                continue
+            with open(os.path.join(dev, "resource"), encoding="ascii") as f:
+                start, end = (int(x, 16) for x in f.readline().split()[:2])
+            if end > start:
+                return end - start + 1
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+def auto_mode(o, vram=None):
     fit = [m for m in o["modes"] if m["w"] <= MAX_AUTO[0] and m["h"] <= MAX_AUTO[1]]
+    if vram:
+        fit = [m for m in fit if m["w"] * m["h"] * 4 * 2 <= vram * 0.9]  # 1920x1080 on 16 MB was black, 1680x1050 worked
+        if not fit:
+            pref = [m for m in o["modes"] if m.get("preferred")]
+            return pref[0] if pref else None
+    fit.sort(key=lambda m: (m["w"] * m["h"], m.get("hz") or 0), reverse=True)
     return fit[0] if fit else (o["modes"][-1] if o["modes"] else None)
 
 
@@ -154,7 +188,7 @@ def auto():
         want = saved.get(o["name"]) or {}
         mode = want.get("mode")
         if not mode or not any(f"{m['w']}x{m['h']}" == mode for m in o["modes"]):
-            am = auto_mode(o)
+            am = auto_mode(o, vram_limit())
             mode = f"{am['w']}x{am['h']}" if am else None
         scale = want.get("scale")
         try:

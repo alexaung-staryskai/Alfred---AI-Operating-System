@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=Text Editor
+Exec=/usr/bin/flatpak run org.gnome.TextEditor
+Icon=org.gnome.TextEditor

@@ -1,0 +1,75 @@
+{
+ "id": "deb:htop",
+ "pkg": "htop",
+ "kind": "tool",
+ "name": "htop",
+ "summary": "interactive processes viewer",
+ "version": "3.3.0-4build1",
+ "ver": "3.3.0",
+ "source": "apt",
+ "by": "you",
+ "by_words": "You installed",
+ "system": false,
+ "essential": false,
+ "size": 409600,
+ "size_h": "400 KB",
+ "installed_at": 1795171320,
+ "date": "20 Nov 2026",
+ "arch": "amd64",
+ "desktop": "",
+ "icon": "",
+ "exec": "",
+ "terminal": false,
+ "also": [],
+ "homepage": "",
+ "chains": [
+  [
+   "me",
+   "glibc",
+   "fs",
+   1
+  ]
+ ],
+ "path": {
+  "full": "/usr/bin/htop",
+  "short": "/usr/bin/htop",
+  "perm": "root:root 755",
+  "words": "755 \u00b7 owner root: read, change and run \u00b7 group root: read and run \u00b7 everyone else: read and run",
+  "files": 2,
+  "bin": ""
+ },
+ "installed": true,
+ "detail": "apt \u00b7 400 KB",
+ "removable": true,
+ "why_not": "",
+ "can_open": false,
+ "meta": "apt \u00b7 400 KB",
+ "more": [],
+ "files": 2,
+ "paths": [
+  {
+   "path": "/usr/bin/htop",
+   "perm": "root:root 755",
+   "words": "755 \u00b7 owner root: read, change and run \u00b7 group root: read and run \u00b7 everyone else: read and run",
+   "note": "where it is installed"
+  }
+ ],
+ "runs_as": [
+  "alex (you)"
+ ],
+ "uses": [
+  "glibc 2.39"
+ ],
+ "kernel_parts": [
+  "File systems"
+ ],
+ "note": "Uses the shared system libraries, which update with Ubuntu security fixes.",
+ "remove": {
+  "ok": true,
+  "why": "",
+  "also": [],
+  "stays": [
+   "glibc 2.39"
+  ]
+ }
+}

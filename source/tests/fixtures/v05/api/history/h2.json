@@ -1,0 +1,11 @@
+{
+ "id": "h2",
+ "title": "Reply to the supplier",
+ "kind": "one_off",
+ "result": "needs_you",
+ "when": "10:05",
+ "answer": "Waiting for your answer.",
+ "acts": [],
+ "used": "Qwen3.5 4B on this computer",
+ "can_continue": true
+}

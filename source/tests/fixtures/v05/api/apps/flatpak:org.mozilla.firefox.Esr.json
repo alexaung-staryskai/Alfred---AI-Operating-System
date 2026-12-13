@@ -1,0 +1,136 @@
+{
+ "id": "flatpak:org.mozilla.firefox.Esr",
+ "pkg": "org.mozilla.firefox.Esr",
+ "kind": "app",
+ "name": "Firefox ESR",
+ "summary": "",
+ "version": "128.5",
+ "ver": "128.5",
+ "source": "Flatpak",
+ "scope": "system",
+ "by": "system",
+ "by_words": "Came with Agent-OS",
+ "system": true,
+ "essential": false,
+ "size": 258998272,
+ "size_h": "247 MB",
+ "installed_at": 1793616120,
+ "date": "2 Nov 2026",
+ "arch": "org.mozilla.firefox.Esr",
+ "desktop": "/var/lib/flatpak/app/org.mozilla.firefox.Esr/current/active/export/share/applications/org.mozilla.firefox.Esr.desktop",
+ "icon": "org.mozilla.firefox.Esr",
+ "exec": "flatpak run org.mozilla.firefox.Esr",
+ "terminal": false,
+ "also": [],
+ "homepage": "",
+ "chains": [
+  [
+   "sbx",
+   "rt:org.freedesktop.Platform/24.08",
+   "box",
+   1
+  ],
+  [
+   "sbx",
+   "rt:org.freedesktop.Platform/24.08",
+   "gfx",
+   1
+  ],
+  [
+   "sbx",
+   "rt:org.freedesktop.Platform/24.08",
+   "net",
+   1
+  ],
+  [
+   "sbx",
+   "rt:org.freedesktop.Platform/24.08",
+   "fs",
+   1
+  ]
+ ],
+ "flatpak": {
+  "runtime": "org.freedesktop.Platform/x86_64/24.08",
+  "may": [
+   [
+    "Files",
+    "Only its own folder",
+    "no"
+   ],
+   [
+    "Internet",
+    "Yes",
+    "ok"
+   ],
+   [
+    "Sound and microphone",
+    "No",
+    "no"
+   ],
+   [
+    "Screen",
+    "Wayland",
+    "ok"
+   ],
+   [
+    "Devices",
+    "Graphics card",
+    "ok"
+   ]
+  ],
+  "scope": "system",
+  "filesystems": [],
+  "shared": [
+   "network"
+  ],
+  "sockets": [
+   "wayland"
+  ],
+  "devices": [
+   "dri"
+  ]
+ },
+ "path": {
+  "full": "/var/lib/flatpak/app/org.mozilla.firefox.Esr",
+  "short": "\u2026/org.mozilla.firefox.Esr",
+  "perm": "root:root 755",
+  "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files",
+  "files": 3,
+  "more": []
+ },
+ "installed": true,
+ "detail": "Flatpak \u00b7 247 MB",
+ "removable": false,
+ "why_not": "Came with Agent-OS, so it can't be removed here.",
+ "can_open": true,
+ "meta": "Flatpak \u00b7 247 MB",
+ "more": [],
+ "files": 3,
+ "paths": [
+  {
+   "path": "/var/lib/flatpak/app/org.mozilla.firefox.Esr",
+   "perm": "root:root 755",
+   "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files",
+   "note": "where it is installed"
+  }
+ ],
+ "runs_as": [
+  "alex, sandboxed"
+ ],
+ "uses": [
+  "Freedesktop 24.08"
+ ],
+ "kernel_parts": [
+  "Sandbox",
+  "Graphics",
+  "Network",
+  "File systems"
+ ],
+ "note": "Runs in a sandbox with its own runtime, so it cannot read your files unless you allow it.",
+ "remove": {
+  "ok": false,
+  "why": "Came with Agent-OS, so it can't be removed here.",
+  "also": [],
+  "stays": []
+ }
+}

@@ -1,3 +1,4 @@
 # aiosd runs these only after you press OK on a card that names what they do,
-# or (aios-net) when you press a button in Settings > Network or the Wi-Fi menu.
-aios ALL=(root) NOPASSWD: /opt/aios/bin/aios-storage-setup, /opt/aios/bin/aios-install, /opt/aios/bin/aios-nvidia-setup, /opt/aios/bin/aios-net, /usr/bin/systemctl reboot, /usr/bin/systemctl poweroff
+# or (aios-net) when you press a button in Settings > Network or the Wi-Fi menu,
+# or (aios-timezone) when you pick a time zone on the Welcome screen or in Settings > Display.
+aios ALL=(root) NOPASSWD: /opt/aios/bin/aios-storage-setup, /opt/aios/bin/aios-install, /opt/aios/bin/aios-nvidia-setup, /opt/aios/bin/aios-net, /opt/aios/bin/aios-addon, /opt/aios/bin/aios-app-remove, /opt/aios/bin/aios-timezone, /usr/bin/systemctl reboot, /usr/bin/systemctl poweroff

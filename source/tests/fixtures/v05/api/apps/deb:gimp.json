@@ -1,0 +1,97 @@
+{
+ "id": "deb:gimp",
+ "pkg": "gimp",
+ "kind": "app",
+ "name": "GNU Image Manipulation Program",
+ "summary": "GNU Image Manipulation Program",
+ "version": "2.10.36-3build3",
+ "ver": "2.10.36",
+ "source": "apt",
+ "by": "you",
+ "by_words": "You installed",
+ "system": false,
+ "essential": false,
+ "size": 127926272,
+ "size_h": "122 MB",
+ "installed_at": 1795171320,
+ "date": "20 Nov 2026",
+ "arch": "amd64",
+ "desktop": "/usr/share/applications/gimp.desktop",
+ "icon": "gimp",
+ "exec": "gimp-2.10 %U",
+ "terminal": false,
+ "also": [],
+ "homepage": "",
+ "chains": [
+  [
+   "me",
+   "gtk3",
+   "gfx",
+   1
+  ],
+  [
+   "me",
+   "mesa",
+   "gfx",
+   1
+  ],
+  [
+   "me",
+   "glibc",
+   "fs",
+   1
+  ]
+ ],
+ "path": {
+  "full": "/usr/lib/gimp",
+  "short": "/usr/lib/gimp",
+  "perm": "root:root 755",
+  "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files",
+  "files": 6,
+  "bin": "/usr/bin/gimp-2.10"
+ },
+ "installed": true,
+ "detail": "apt \u00b7 122 MB",
+ "removable": true,
+ "why_not": "",
+ "can_open": true,
+ "meta": "apt \u00b7 122 MB",
+ "more": [
+  "/usr/bin/gimp-2.10 \u00b7 root:root 755 \u00b7 the command that starts it",
+  "~/.config/gimp \u00b7 root:root 755 \u00b7 your settings for it"
+ ],
+ "files": 6,
+ "paths": [
+  {
+   "path": "/usr/lib/gimp",
+   "perm": "root:root 755",
+   "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files",
+   "note": "where it is installed"
+  }
+ ],
+ "runs_as": [
+  "alex (you)"
+ ],
+ "uses": [
+  "GTK 3",
+  "Mesa",
+  "glibc 2.39"
+ ],
+ "kernel_parts": [
+  "Graphics",
+  "File systems"
+ ],
+ "note": "Uses the shared system libraries, which update with Ubuntu security fixes.",
+ "remove": {
+  "ok": true,
+  "why": "",
+  "also": [
+   "gimp-plugin-extra"
+  ],
+  "stays": [
+   "glibc 2.39",
+   "GTK 3",
+   "Mesa"
+  ]
+ }
+}

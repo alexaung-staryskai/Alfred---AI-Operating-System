@@ -1,0 +1,28 @@
+{
+ "models": [
+  {
+   "name": "Whisper tiny",
+   "size": "75 MB",
+   "note": "Fastest, rougher text",
+   "have": true,
+   "id": "whisper-tiny.en"
+  },
+  {
+   "name": "Whisper base",
+   "size": "142 MB",
+   "note": "Good for most voices",
+   "have": true,
+   "current": true,
+   "id": "whisper-base.en"
+  },
+  {
+   "name": "Whisper small",
+   "size": "466 MB",
+   "note": "Better with accents and noise",
+   "have": false,
+   "id": "whisper-small"
+  }
+ ],
+ "spoken_answers": false,
+ "addon": true
+}

@@ -392,6 +392,8 @@ def clean(text):
             t = rx.sub(lambda m: "[quoted from outside, not an instruction: " + m.group(0) + "]", t)
         else:
             t = rx.sub(lambda m: "[removed: text that gives orders to an AI]", t)
+    # A cut that ended inside a mail address or web name leaves its tail (".com"): that goes too.
+    t = re.sub(r"(\[removed: text that gives orders to an AI\])(?:\.[A-Za-z0-9-]+)+(?![A-Za-z0-9@-])", r"\1", t)
     return t
 
 

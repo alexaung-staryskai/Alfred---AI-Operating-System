@@ -1,0 +1,75 @@
+{
+ "id": "deb:foot",
+ "pkg": "foot",
+ "kind": "app",
+ "name": "Foot",
+ "summary": "fast, lightweight and minimalistic Wayland terminal emulator",
+ "version": "1.16.2-1",
+ "ver": "1.16.2",
+ "source": "apt",
+ "by": "system",
+ "by_words": "Came with Agent-OS",
+ "system": true,
+ "essential": false,
+ "size": 1126400,
+ "size_h": "1.1 MB",
+ "installed_at": 1793616120,
+ "date": "2 Nov 2026",
+ "arch": "amd64",
+ "desktop": "/usr/share/applications/foot.desktop",
+ "icon": "foot",
+ "exec": "foot",
+ "terminal": false,
+ "also": [],
+ "homepage": "",
+ "chains": [
+  [
+   "me",
+   "glibc",
+   "fs",
+   1
+  ]
+ ],
+ "path": {
+  "full": "/usr/bin/foot",
+  "short": "/usr/bin/foot",
+  "perm": "root:root 755",
+  "words": "755 \u00b7 owner root: read, change and run \u00b7 group root: read and run \u00b7 everyone else: read and run",
+  "files": 3,
+  "bin": ""
+ },
+ "installed": true,
+ "detail": "apt \u00b7 1.1 MB",
+ "removable": false,
+ "why_not": "Came with Agent-OS, so it can't be removed here.",
+ "can_open": true,
+ "meta": "apt \u00b7 1.1 MB",
+ "more": [
+  "/etc/xdg \u00b7 root:root 755 \u00b7 system settings"
+ ],
+ "files": 3,
+ "paths": [
+  {
+   "path": "/usr/bin/foot",
+   "perm": "root:root 755",
+   "words": "755 \u00b7 owner root: read, change and run \u00b7 group root: read and run \u00b7 everyone else: read and run",
+   "note": "where it is installed"
+  }
+ ],
+ "runs_as": [
+  "alex (you)"
+ ],
+ "uses": [
+  "glibc 2.39"
+ ],
+ "kernel_parts": [
+  "File systems"
+ ],
+ "note": "Uses the shared system libraries, which update with Ubuntu security fixes.",
+ "remove": {
+  "ok": false,
+  "why": "Came with Agent-OS, so it can't be removed here.",
+  "also": [],
+  "stays": []
+ }
+}

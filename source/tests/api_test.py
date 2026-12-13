@@ -23,6 +23,8 @@ ap.add_argument("--model-timeout", type=float, default=600)
 args = ap.parse_args()
 B = args.base
 results = []
+# A slow virtual machine (no hardware help, arm64, emulation) gets longer waits: the ISO self-test sets this.
+SCALE = max(1.0, float(os.environ.get("AIOS_TEST_TIMEOUT_SCALE") or 1))
 
 
 def _token():
@@ -44,7 +46,7 @@ def call(method, path, body=None):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(B + path, data=data, method=method,
                                  headers={"Content-Type": "application/json", "X-AIOS-Token": TOKEN})
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with urllib.request.urlopen(req, timeout=60 * SCALE) as r:
         return json.load(r)
 
 
@@ -55,6 +57,7 @@ def check(name, ok, detail=""):
 
 
 def wait(pred, timeout, step=0.5):
+    timeout *= SCALE
     t0 = time.time()
     while time.time() - t0 < timeout:
         v = pred()

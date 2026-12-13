@@ -15,7 +15,8 @@ Item {
     property bool asking: false
     property bool undoing: false
     readonly property int taskW: Math.max(110, Math.min(220, (width - 820) / 2.2))
-    readonly property int howW: 160
+    readonly property int howW: narrow ? 96 : 160
+    readonly property bool narrow: width < 1000   // small screens: tighter filters and a narrower side panel
     // the service's groups (aiosd/actionlog.py GROUPS)
     // (blocked first: a command you said no to counts as blocked here)
     readonly property var groups: ({ blocked: ["guard.block", "tool.fixed", "tool.stopped", "guard.ask", "guard.note", "access.denied", "command.denied"],
@@ -189,7 +190,7 @@ Item {
                             [al.counts.blocked || 0, "blocked", app.th.c3], [al.counts.fixed || 0, "tool calls fixed", app.th.c4],
                             [al.counts.undoable || 0, "can be undone", app.th.c5]]
                     delegate: Rectangle {
-                        Layout.fillWidth: true; implicitHeight: 46; radius: app.th.radius
+                        Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.minimumWidth: 0; clip: true; implicitHeight: 46; radius: app.th.radius
                         color: app.th.card; border.width: 1; border.color: app.th.line
                         Rectangle { visible: app.th.helm; width: 4; height: parent.height; color: modelData[2] }
                         Row {
@@ -209,14 +210,14 @@ Item {
             }
             RowLayout {
                 Layout.fillWidth: true; spacing: 6
-                Field { Layout.fillWidth: true; Layout.minimumWidth: 110; Layout.maximumWidth: 260; implicitHeight: 30; placeholder: "Search"; font.pixelSize: app.fs(13)
+                Field { Layout.fillWidth: true; Layout.minimumWidth: al.narrow ? 70 : 110; Layout.maximumWidth: 260; implicitHeight: 30; placeholder: "Search"; font.pixelSize: app.fs(13)
                         onEdited: function(v) { al.q = v; typing.restart() } }
-                Field { Layout.preferredWidth: 150; implicitHeight: 30; placeholder: "From YYYY-MM-DD"; font.pixelSize: app.fs(12)
+                Field { Layout.preferredWidth: al.narrow ? 108 : 150; implicitHeight: 30; placeholder: "From YYYY-MM-DD"; font.pixelSize: app.fs(12)
                         onEdited: function(v) { al.fromDate = v; typing.restart() } }
-                Field { Layout.preferredWidth: 140; implicitHeight: 30; placeholder: "To YYYY-MM-DD"; font.pixelSize: app.fs(12)
+                Field { Layout.preferredWidth: al.narrow ? 100 : 140; implicitHeight: 30; placeholder: "To YYYY-MM-DD"; font.pixelSize: app.fs(12)
                         onEdited: function(v) { al.toDate = v; typing.restart() } }
                 Btn { small: true; text: "Export"; onClicked: al.exportLog() }   // what the page shows, as a CSV file in Documents
-                Btn { small: true; text: "Check the log"; onClicked: al.checkSeal() }
+                Btn { small: true; text: al.narrow ? "Check" : "Check the log"; onClicked: al.checkSeal() }
                 Item { Layout.fillWidth: true; Layout.minimumWidth: 0 }
                 Text { visible: al.total > al.rows.length; elide: Text.ElideRight; Layout.maximumWidth: 260
                        text: "Showing the newest " + al.rows.length + " of " + al.total + ". Narrow the dates or search to see older ones; Export saves them all."
@@ -234,7 +235,7 @@ Item {
                             anchors.fill: parent; anchors.leftMargin: 15; anchors.rightMargin: 12; spacing: 8
                             Repeater {
                                 model: [["Time", 54], ["", 26], ["What", -1], ["Task", al.taskW], ["Allowed", al.howW], ["", 84]]
-                                Text { Layout.preferredWidth: modelData[1] > 0 ? modelData[1] : -1; Layout.fillWidth: modelData[1] < 0
+                                Text { visible: !(al.narrow && index === 3); Layout.preferredWidth: modelData[1] > 0 ? modelData[1] : -1; Layout.fillWidth: modelData[1] < 0
                                        text: modelData[0].toUpperCase(); font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold
                                        font.letterSpacing: 0.6; color: app.th.muted }
                             }
@@ -266,7 +267,7 @@ Item {
                                            text: al.kindLabel(modelData.kind) + (modelData.undo_note && !modelData.undone ? " · No undo: " + modelData.undo_note.charAt(0).toLowerCase() + modelData.undo_note.slice(1) : "")
                                            font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                                 }
-                                Cell { Layout.preferredWidth: al.taskW; text: modelData.task_title || "—" }
+                                Cell { visible: !al.narrow; Layout.preferredWidth: al.taskW; text: modelData.task_title || "—" }
                                 Cell { Layout.preferredWidth: al.howW; text: al.who(modelData) }
                                 Cell { Layout.preferredWidth: 84; font.pixelSize: app.fs(11); font.weight: Font.Bold
                                        text: modelData.undone ? "Undone " + Qt.formatTime(new Date(modelData.undone * 1000), "hh:mm") : modelData.can_undo ? "Can undo" : ""
@@ -285,7 +286,7 @@ Item {
 
         // ------------------------------------------------ the chosen action
         ScrollView {
-            Layout.preferredWidth: Math.max(280, Math.min(360, al.width * 0.3)); Layout.fillHeight: true; clip: true
+            Layout.preferredWidth: al.narrow ? 230 : Math.max(280, Math.min(360, al.width * 0.3)); Layout.fillHeight: true; clip: true
             contentWidth: availableWidth
             ColumnLayout {
                 width: parent.width; spacing: 12

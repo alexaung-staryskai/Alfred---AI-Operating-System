@@ -1,0 +1,15 @@
+{
+ "available": true,
+ "enabled": true,
+ "why_not": "",
+ "mode": "wifi",
+ "url": "http://192.168.1.20:7701",
+ "paired": [
+  {
+   "id": "ph1",
+   "name": "Pixel 8",
+   "paired": 1796947200,
+   "last_seen": 1797156720
+  }
+ ]
+}

@@ -19,12 +19,33 @@ class Calendar:
         self.s.x("CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY, title TEXT NOT NULL, start REAL NOT NULL, "
                  "end REAL NOT NULL, all_day INTEGER DEFAULT 0, kind TEXT DEFAULT 'you', notes TEXT DEFAULT '', "
                  "uid TEXT, source TEXT DEFAULT '', created REAL)")
+        # v0.5: invites. organizer is who invited you ('' for your own events), response your answer so far
+        # ('', accept, decline, tentative), remote_id the event's id in Google or Microsoft (to answer there).
+        cols = {r["name"] for r in self.s.q("PRAGMA table_info(events)")}
+        for col in ("organizer", "response", "remote_id"):
+            if col not in cols:
+                self.s.x(f"ALTER TABLE events ADD COLUMN {col} TEXT DEFAULT ''")
 
     def list(self, start, end):
         return self.s.q("SELECT * FROM events WHERE end > ? AND start < ? ORDER BY start", (start, end))
 
     def get(self, eid):
         return self.s.q("SELECT * FROM events WHERE id=?", (eid,), one=True)
+
+    def respond(self, eid, answer):
+        if answer not in ("accept", "decline", "tentative"):
+            raise ValueError("The answer must be accept, decline or tentative.")
+        self.s.x("UPDATE events SET response=? WHERE id=?", (answer, eid))
+        return self.get(eid)
+
+    def set_invite(self, eid, organizer="", response="", remote_id=""):
+        self.s.x("UPDATE events SET organizer=?, response=?, remote_id=? WHERE id=?",
+                 ((organizer or "")[:200], response or "", (remote_id or "")[:300], eid))
+
+    def invites(self, start=None):
+        """Invites from someone else that you haven't answered yet."""
+        return self.s.q("SELECT * FROM events WHERE organizer != '' AND (response IS NULL OR response = '') AND end > ? "
+                        "ORDER BY start", (start if start is not None else time.time(),))
 
     def add(self, title, start, end, kind="you", all_day=False, notes="", uid=None, source=""):
         title = (title or "").strip()[:200]
@@ -116,7 +137,11 @@ class Calendar:
                 end = start + (86400 if all_day else 3600)
             title = _unesc(props.get("SUMMARY", ("", "(no title)"))[1])
             notes = _unesc(props.get("DESCRIPTION", ("", ""))[1])
-            self.add(title, start, end, kind=kind, all_day=all_day, notes=notes, uid=uid, source="ics")
+            ev = self.add(title, start, end, kind=kind, all_day=all_day, notes=notes, uid=uid, source="ics")
+            org = props.get("ORGANIZER", ("", ""))[1]
+            if org:
+                # an invite someone sent you as a file: its organizer is kept, so it can be answered
+                self.set_invite(ev["id"], re.sub(r"(?i)^mailto:", "", org).strip())
             known.add(uid)
             added += 1
         return {"added": added, "skipped": skipped}

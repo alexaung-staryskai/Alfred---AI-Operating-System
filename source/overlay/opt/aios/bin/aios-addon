@@ -1,0 +1,93 @@
+#!/bin/bash
+# Agent-OS add-ons: programs left out of the ISO to keep it small, installed from Settings.
+#   aios-addon status                 one JSON line
+#   aios-addon install voice|ocr      PROGRESS <pct> <words> ... then DONE <words> or ERROR <sentence>
+#   aios-addon remove  voice|ocr
+# voice: whisper.cpp speech-to-text (signed Agent-OS pack), espeak-ng, ffmpeg (Ubuntu packages)
+# ocr:   tesseract-ocr + English data (Ubuntu packages)
+# Licensed under the Apache License, Version 2.0.
+set -u
+export DEBIAN_FRONTEND=noninteractive LC_ALL=C
+CONF=/etc/aios/addons.conf
+[ -f "$CONF" ] && . "$CONF"
+PACK_BASE="${AIOS_PACK_BASE:-${PACK_BASE:-}}"
+KEY=/opt/aios/keys/trusted/agent-os.pem
+WDIR=/opt/aios/whisper
+ARCH=$(dpkg --print-architecture)
+VOICE_PKGS="espeak-ng ffmpeg"
+OCR_PKGS="tesseract-ocr tesseract-ocr-eng"
+
+have_pkg() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q "install ok installed"; }
+missing_of() { local out=""; for p in "$@"; do have_pkg "$p" || out="$out $p"; done; echo "$out"; }
+json_list() { local s="" x; for x in "$@"; do s="$s${s:+,}\"$x\""; done; echo "[$s]"; }
+
+status() {
+  local vm om vw=true
+  vm=$(missing_of $VOICE_PKGS); om=$(missing_of $OCR_PKGS)
+  [ -x "$WDIR/bin/whisper-cli" ] || { vm="whisper-cli $vm"; vw=false; }
+  local vi=false oi=false
+  [ -z "${vm// }" ] && vi=true
+  [ -z "${om// }" ] && oi=true
+  printf '{"voice":{"installed":%s,"size_mb":190,"parts":["Whisper speech-to-text program","espeak-ng (spoken answers)","ffmpeg (voice notes from your phone)"],"missing":%s},' "$vi" "$(json_list $vm)"
+  printf '"ocr":{"installed":%s,"size_mb":30,"parts":["Tesseract text reader (English)"],"missing":%s}}\n' "$oi" "$(json_list $om)"
+}
+
+say() { echo "PROGRESS $1 $2"; }
+fail() { echo "ERROR $*"; exit 1; }
+
+apt_get() {
+  # $1 pct start, $2 pct end, rest: packages
+  local a=$1 b=$2; shift 2
+  say "$a" "Getting the package list"
+  apt-get update -qq >/tmp/aios-addon-apt.log 2>&1 || fail "Agent-OS couldn't reach the Ubuntu package server. Check the internet connection and try again."
+  say $(( (a + b) / 2 )) "Downloading and installing $*"
+  apt-get install -y -q --no-install-recommends "$@" >>/tmp/aios-addon-apt.log 2>&1 || fail "Installing $* didn't finish. Try again; the details are in /tmp/aios-addon-apt.log."
+  say "$b" "Installed $*"
+}
+
+install_whisper() {
+  [ -x "$WDIR/bin/whisper-cli" ] && { say 60 "The speech-to-text program is already here"; return; }
+  [ -n "$PACK_BASE" ] || fail "No download address is set for the speech-to-text program (/etc/aios/addons.conf)."
+  local t; t=$(mktemp -d) || fail "Agent-OS couldn't make a temporary folder."
+  trap 'rm -rf "$t"' RETURN
+  say 10 "Downloading the speech-to-text program"
+  curl -fsSL --retry 3 -o "$t/INDEX" "$PACK_BASE/INDEX" && curl -fsSL --retry 3 -o "$t/INDEX.sig" "$PACK_BASE/INDEX.sig" \
+    || fail "Agent-OS couldn't download the speech-to-text program. Check the internet connection and try again."
+  openssl pkeyutl -verify -pubin -inkey "$KEY" -rawin -in "$t/INDEX" -sigfile "$t/INDEX.sig" >/dev/null 2>&1 \
+    || fail "The download list isn't signed by Agent-OS, so nothing was installed."
+  local line sum file
+  line=$(grep " whisper-cli-$ARCH.tar.gz\$" "$t/INDEX" | head -n1)
+  [ -n "$line" ] || fail "There's no speech-to-text program for this computer type ($ARCH) yet."
+  sum=${line%% *}; file=${line##* }
+  curl -fsSL --retry 3 -o "$t/$file" "$PACK_BASE/$file" || fail "Agent-OS couldn't download the speech-to-text program. Try again."
+  echo "$sum  $t/$file" | sha256sum -c --status || fail "The downloaded speech-to-text program didn't match its signed checksum, so nothing was installed."
+  say 50 "Installing the speech-to-text program"
+  rm -rf "$WDIR.new"; mkdir -p "$WDIR.new"
+  tar -xzf "$t/$file" -C "$WDIR.new" --no-same-owner || fail "The speech-to-text program couldn't be unpacked."
+  chown -R 0:0 "$WDIR.new"; chmod -R go-w "$WDIR.new"
+  rm -rf "$WDIR"; mv "$WDIR.new" "$WDIR"
+  "$WDIR/bin/whisper-cli" --help >/dev/null 2>&1 || fail "The speech-to-text program was installed but won't start on this computer."
+  say 60 "The speech-to-text program is installed"
+}
+
+case "${1:-}" in
+  status) status ;;
+  install)
+    [ "$(id -u)" = 0 ] || fail "Installing add-ons needs administrator rights."
+    case "${2:-}" in
+      voice) install_whisper; apt_get 62 98 $VOICE_PKGS; echo "DONE Voice is ready. Pick a speech model in Settings, Voice." ;;
+      ocr) apt_get 5 98 $OCR_PKGS; echo "DONE Screen reading is ready." ;;
+      *) fail "Unknown add-on. Use voice or ocr." ;;
+    esac ;;
+  remove)
+    [ "$(id -u)" = 0 ] || fail "Removing add-ons needs administrator rights."
+    case "${2:-}" in
+      voice) say 20 "Removing the speech-to-text program"; rm -rf "$WDIR"
+             say 50 "Removing espeak-ng and ffmpeg"; apt-get remove -y -q $VOICE_PKGS >/tmp/aios-addon-apt.log 2>&1
+             apt-get autoremove -y -q >>/tmp/aios-addon-apt.log 2>&1; echo "DONE Voice was removed. Your speech models are still in your models folder." ;;
+      ocr) say 30 "Removing the text reader"; apt-get remove -y -q $OCR_PKGS >/tmp/aios-addon-apt.log 2>&1
+           apt-get autoremove -y -q >>/tmp/aios-addon-apt.log 2>&1; echo "DONE Screen reading was removed." ;;
+      *) fail "Unknown add-on. Use voice or ocr." ;;
+    esac ;;
+  *) echo "usage: aios-addon status | install voice|ocr | remove voice|ocr" >&2; exit 2 ;;
+esac

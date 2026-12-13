@@ -1,0 +1,11 @@
+{
+ "id": "h8",
+ "title": "Back up photos",
+ "kind": "recurring",
+ "result": "done",
+ "when": "18:00",
+ "answer": "Finished. The details are in the task.",
+ "acts": [],
+ "used": "Qwen3.5 4B on this computer",
+ "can_continue": true
+}
