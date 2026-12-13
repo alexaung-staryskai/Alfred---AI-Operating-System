@@ -85,8 +85,8 @@ downloads are blocked there). The full list is in [TEST-RESULTS](docs/TEST-RESUL
 
 ## Source
 
-The source, build script and tests are in [source/](source). The Agent-OS code
-inside it is under Apache-2.0 ([source/LICENSE](source/LICENSE)). Built on Ubuntu
+The source, build script and tests are in [source/](source). Agent-OS is under
+Apache-2.0 ([LICENSE](LICENSE)). Built on Ubuntu
 24.04 LTS packages from a bare debootstrap base, with llama.cpp for the on-device
 model and a Qt 6 QML desk. Build steps are in the source README.
 
