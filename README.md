@@ -1,5 +1,55 @@
 # Alfred---AI-Operating-System
 
+## Why an agentic OS?
+
+Today an AI agent is an app bolted onto an operating system that was never built for it. The OS can't tell the AI apart from the person, can't ask before the AI acts, and keeps no record of what the AI did. Each agent vendor builds its own partial controls, so a company ends up with ten agents and ten different rulebooks.
+
+Agent-OS puts the controls where they belong: in the operating system itself. The AI is a first-class user with its own permissions, its own sandbox, its own log and its own stop button. Every app, file, connector and command goes through the same broker, so one set of rules covers every agent and every task.
+
+> **Analogy:** a building where visitors walk in with no badge versus one with a front desk. The front desk doesn't do the visitors' work. It checks who they are, which floors they may go to, logs when they came and left, and can lock the doors in one move. Agent-OS is the front desk for AI.
+
+## Why now?
+
+- **Agents are arriving inside the software companies already use.** Gartner predicted in August 2025 that 40% of enterprise apps would include task-specific AI agents by the end of 2026, up from less than 5% in 2025 ([Gartner, 26 Aug 2025](https://www.gartner.com/en/newsroom/press-releases/2025-08-26-gartner-predicts-40-percent-of-enterprise-apps-will-feature-task-specific-ai-agents-by-2026-up-from-less-than-5-percent-in-2025)).
+- **The security community now names agent risks separately from chatbot risks.** OWASP published its first Top 10 for Agentic Applications on 9 December 2025, covering risks such as agent goal hijack, tool misuse, identity and privilege abuse, unexpected code execution, memory and context poisoning and rogue agents ([OWASP, 9 Dec 2025](https://genai.owasp.org/2025/12/09/owasp-top-10-for-agentic-applications-the-benchmark-for-agentic-security-in-the-age-of-autonomous-ai/)).
+- **Small open models became good enough to run on ordinary laptops.** Open models with Apache-2.0 licences, like Qwen3.5 4B, now run on a CPU with 8 GB of RAM at usable speed, so the AI no longer has to live in someone else's cloud.
+- **Regulated buyers still can't send their data to public AI.** Banks, insurers, government and healthcare in ASEAN hold back on cloud AI over data residency and audit. A local, logged agent removes that blocker.
+
+## Why does it matter?
+
+- **For the business:** staff get an assistant that finishes real work (mail, files, reports, schedules) instead of only answering questions, on hardware the company already owns.
+- **For security:** every AI action is checked, sandboxed and logged in one place, so the company can answer "what did the AI do, and who allowed it?" in minutes, not weeks.
+- **For control:** the company sets the rules once, the user approves what matters, and anyone can stop the AI instantly. The AI never has more power than the person using it.
+
+### How Agent-OS answers the OWASP agentic risks
+
+| OWASP risk | What Agent-OS does |
+|---|---|
+| ASI01 Agent goal hijack | Injection guard strips hidden text and orders aimed at an AI from files, mail and web pages; standing rules don't apply to tasks holding outside text |
+| ASI02 Tool misuse | Every tool call checked against the tool's rules; approval cards for any change |
+| ASI03 Identity and privilege abuse | Per-task grants that end with the task; per-app, per-connector and per-model permissions; every app starts on Asks first (coming in v0.6) |
+| ASI04 Agentic supply chain | Skills and MCP tools signed with ed25519; tool descriptions scanned for hidden instructions |
+| ASI05 Unexpected code execution | Commands run in a bubblewrap sandbox; command rules Allowed / Asks first / Blocked (coming in v0.6) |
+| ASI06 Memory and context poisoning | Memory is plain notes the user can read, pin and forget; outside text is cleaned before it reaches the model |
+| ASI09 Human-agent trust exploitation | Fraud warning on payee changes; full warnings on cards; 10-second undo on mail |
+| ASI10 Rogue agents | Stop and Super+Esc freeze all AI actions; sealed action log with Undo |
+
+ASI07 (inter-agent communication) and ASI08 (cascading failures) are covered only in part today: tasks can feed each other on the Map, but each step still goes through the same broker.
+
+## Why Agentic OS compared to the usual options
+
+|  | Public cloud AI chat | Cloud AI agents | Agent-OS |
+|---|---|---|---|
+| Where data is processed | Vendor's cloud | Vendor's cloud | The employee's laptop |
+| Can act (mail, files, apps) | No | Yes | Yes, behind approval cards |
+| Stop button and action log | No | Varies | Yes, sealed log with Undo |
+| Works offline | No | No | Yes |
+| Hardware | Any | Any | 8 GB laptop, no GPU |
+| Licence | Subscription | Subscription | Apache-2.0 open source |
+
+---
+
+
 **Agent-OS** is a small Linux system built around an AI assistant. By default the
 AI runs on the computer's own processor, with no GPU and no cloud, on machines with
 8 GB of memory. Cloud mode with your own Claude or ChatGPT key is an option.
