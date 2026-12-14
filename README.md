@@ -2,11 +2,13 @@
 
 ## Why an agentic OS?
 
+*Svareon was called Agent-OS up to v0.6.*
+
 Today an AI agent is an app bolted onto an operating system that was never built for it. The OS can't tell the AI apart from the person, can't ask before the AI acts, and keeps no record of what the AI did. Each agent vendor builds its own partial controls, so a company ends up with ten agents and ten different rulebooks.
 
-Agent-OS puts the controls where they belong: in the operating system itself. The AI is a first-class user with its own permissions, its own sandbox, its own log and its own stop button. Every app, file, connector and command goes through the same broker, so one set of rules covers every agent and every task.
+Svareon puts the controls where they belong: in the operating system itself. The AI is a first-class user with its own permissions, its own sandbox, its own log and its own stop button. Every app, file, connector and command goes through the same broker, so one set of rules covers every agent and every task.
 
-> **Analogy:** a building where visitors walk in with no badge versus one with a front desk. The front desk doesn't do the visitors' work. It checks who they are, which floors they may go to, logs when they came and left, and can lock the doors in one move. Agent-OS is the front desk for AI.
+> **Analogy:** a building where visitors walk in with no badge versus one with a front desk. The front desk doesn't do the visitors' work. It checks who they are, which floors they may go to, logs when they came and left, and can lock the doors in one move. Svareon is the front desk for AI.
 
 ## Why now?
 
@@ -21,27 +23,28 @@ Agent-OS puts the controls where they belong: in the operating system itself. Th
 - **For security:** every AI action is checked, sandboxed and logged in one place, so the company can answer "what did the AI do, and who allowed it?" in minutes, not weeks.
 - **For control:** the company sets the rules once, the user approves what matters, and anyone can stop the AI instantly. The AI never has more power than the person using it.
 
-### How Agent-OS answers the OWASP agentic risks
+### How Svareon answers the OWASP agentic risks
 
-| OWASP risk | What Agent-OS does |
+| OWASP risk | What Svareon does |
 |---|---|
-| ASI01 Agent goal hijack | Injection guard strips hidden text and orders aimed at an AI from files, mail and web pages; standing rules don't apply to tasks holding outside text |
+| ASI01 Agent goal hijack | Injection guard, always on with no off switch: every tool call is checked before it runs, text from web pages, mail and files is marked as outside text, and hidden orders in it are stopped and logged with the quote; standing rules don't apply to tasks holding outside text |
 | ASI02 Tool misuse | Every tool call checked against the tool's rules; approval cards for any change |
-| ASI03 Identity and privilege abuse | Per-task grants that end with the task; per-app, per-connector and per-model permissions; every app starts on Asks first |
+| ASI03 Identity and privilege abuse | The AI can't change its own system prompt, profile, policies, settings or permissions: those are human-only and need the computer password. Per-task grants that end with the task; per-app, per-connector and per-model permissions; every app starts on Asks first |
 | ASI04 Agentic supply chain | Skills and MCP tools signed with ed25519; tool descriptions scanned for hidden instructions |
 | ASI05 Unexpected code execution | Commands run in a bubblewrap sandbox; command rules Allowed / Asks first / Blocked |
-| ASI06 Memory and context poisoning | Memory is plain notes the user can read, pin and forget; outside text is cleaned before it reaches the model |
-| ASI09 Human-agent trust exploitation | Fraud warning on payee changes; full warnings on cards; 10-second undo on mail |
-| ASI10 Rogue agents | Stop and Super+Esc freeze all AI actions; sealed action log with Undo |
+| ASI06 Memory and context poisoning | Memory is plain notes the user can read, pin and forget; outside text is cleaned before it reaches the model; your locked profile and system prompt can't be rewritten by a task |
+| ASI09 Human-agent trust exploitation | Fraud warning on payee changes; full warnings on cards; the AI only drafts mail in Thunderbird and you press Send |
+| ASI10 Rogue agents | Stop and Super+Esc freeze all AI actions; sealed action log with Undo; your own Policies are checked on every task card before the AI reads the prompt |
 
 ASI07 (inter-agent communication) and ASI08 (cascading failures) are covered only in part today: tasks can feed each other on the Map, but each step still goes through the same broker.
 
 ## Why Agentic OS compared to the usual options
 
-|  | Public cloud AI chat | Cloud AI agents | Agent-OS |
+|  | Public cloud AI chat | Cloud AI agents | Svareon |
 |---|---|---|---|
 | Where data is processed | Vendor's cloud | Vendor's cloud | The employee's laptop |
 | Can act (mail, files, apps) | No | Yes | Yes, behind approval cards |
+| Can the AI change its own rules? | n/a | Often | No: prompt, profile, policies and permissions are human-only |
 | Stop button and action log | No | Varies | Yes, sealed log with Undo |
 | Works offline | No | No | Yes |
 | Hardware | Any | Any | 8 GB laptop, no GPU |
@@ -50,57 +53,84 @@ ASI07 (inter-agent communication) and ASI08 (cascading failures) are covered onl
 ---
 
 
-**Agent-OS** is a small Linux system built around an AI assistant. By default the
+**Svareon** is a small Linux system built around an AI assistant. By default the
 AI runs on the computer's own processor, with no GPU and no cloud, on machines with
 8 GB of memory. Cloud mode with your own Claude or ChatGPT key is an option.
 
-> **v0.6.0 is the current test build** (ISO parts in `iso/v0.6.0`). v0.5.0 stays in
-> `iso/v0.5.0`.
+> **v0.7.0 is the current test build** (ISO parts in `iso/v0.7.0`, on the `beta` branch until it is
+> merged). v0.6.0 and v0.5.0 stay in `iso/v0.6.0` and `iso/v0.5.0`.
 
 You work on the **desk**: type what you want in the box at the bottom, keep each
 task going as a conversation, and approve every file read, file write, command,
-mail, calendar answer and install on an amber **Needs you** card. A red **Stop**
+mail draft, calendar answer and install on a **Needs you** card. A red **Stop**
 button (or Super+Esc) freezes every AI action at once.
 
-![Agent-OS v0.6 home](docs/screenshots/v0.6/pages/home.png)
+![Svareon v0.7 desk on first start](docs/screenshots/v0.7/vm/x86-virtio-vga.png)
 
 ## Download
 
-The ISOs are in [iso/v0.6.0](iso/v0.6.0), split into parts of at most 95 MB so they
+The ISOs are in [iso/v0.7.0](iso/v0.7.0), split into parts of at most 95 MB so they
 fit GitHub's 100 MB file limit.
 
 | Your computer | ISO | Parts |
 |---|---|---|
-| Mac with Apple Silicon (M1 to M5), in UTM **Virtualize** | `agent-os-0.6.0-ubuntu-arm64.iso` | 13 parts, 1.20 GB |
-| Windows or Linux PC, Intel Mac | `agent-os-0.6.0-ubuntu-amd64.iso` | 13 parts, 1.23 GB |
+| Mac with Apple Silicon (M1 to M5), in UTM **Virtualize** | `svareon-0.7.0-ubuntu-arm64.iso` | 13 parts, 1.23 GB |
+| Windows or Linux PC, Intel Mac | `svareon-0.7.0-ubuntu-amd64.iso` | 13 parts, 1.26 GB |
 
 Download every part of your ISO and its `.sha256` file into one folder, then join
 them. On a Mac or Linux:
 
 ```
-cat agent-os-0.6.0-ubuntu-arm64.iso.part-* > agent-os-0.6.0-ubuntu-arm64.iso
-shasum -a 256 -c agent-os-0.6.0-ubuntu-arm64.iso.sha256
+cat svareon-0.7.0-ubuntu-arm64.iso.part-* > svareon-0.7.0-ubuntu-arm64.iso
+shasum -a 256 -c svareon-0.7.0-ubuntu-arm64.iso.sha256
 ```
 
-Windows steps and the expected sizes are in [JOIN-THE-ISO.txt](iso/v0.6.0/JOIN-THE-ISO.txt).
-To get only this branch's files, download the parts from the [iso/v0.6.0](iso/v0.6.0)
+Windows steps and the expected sizes are in [JOIN-THE-ISO.txt](iso/v0.7.0/JOIN-THE-ISO.txt).
+To get only this branch's files, download the parts from the [iso/v0.7.0](iso/v0.7.0)
 folder rather than cloning.
 
 On a Mac with Apple Silicon, create the VM with **Virtualize > Linux** in UTM and leave
 the display card as UTM sets it. The [VM guide](docs/VM-HOWTO.md) has a table of every
 display card that was tested.
 
-v0.6 is signed with a new Agent-OS key. Voice (speech to text) and screen reading
+v0.7 is signed with a new Svareon key. Voice (speech to text) and screen reading
 aren't in the ISO, to keep it small. Get them in **Settings > AI vision and voice**;
-they download from [packs/v0.6.0](packs/v0.6.0) and are checked against the new
+they download from [packs/v0.7.0](packs/v0.7.0) and are checked against the new
 signature before they install.
 
 ## Manuals
 
 - [Try it in a virtual machine](docs/VM-HOWTO.md): UTM, VirtualBox, VMware and QEMU settings, display cards, first start, install to disk, troubleshooting
-- [Admin guide](docs/ADMIN.md): the v0.6 settings, the hosts Agent-OS contacts, tokens and how to take them back, Stop, the action log, phone and Telegram, Apps inventory, comparing models
-- [Connect Google Workspace, Microsoft 365, Zoom and git](docs/CONNECTORS.md)
-- [Test results](docs/TEST-RESULTS.md) and [every review finding with what was done](docs/FINDINGS-v0.6.md)
+- [Admin guide](docs/ADMIN.md): settings, the locked system prompt and profile, Policies, the hosts Svareon contacts, tokens, Stop, the action log, phone and Telegram, Apps inventory, comparing models
+- [Security in v0.7](docs/SECURITY-v0.7.md): what is locked, how the injection guard works, and the routes that are still open
+- [Connect Google, Microsoft 365, Zoom, Thunderbird and git](docs/CONNECTORS.md)
+- [Test results](docs/TEST-RESULTS.md) and review findings ([v0.6](docs/FINDINGS-v0.6.md))
+
+## What's new in v0.7
+
+- **Locked system prompt and profile** (Settings > System prompt and profile): the AI reads them in every chat, task and routine and can't change them; every save asks for the computer password
+- **Injection guard**, always on, no off switch: hidden orders in web pages, mail and files are stopped, logged with the quote on Safety, and never followed
+- **Policies** (Settings > Policies): your own rules, like "never send client names to cloud models"; every task card shows a **Policy check** step first
+- **Svareon look**: the wings logo, the Aurora theme (default on new installs) beside Default, HUD and Helm, eight Deck photos (made with ChatGPT, credited in About), a Svareon boot menu and start-up screen, and a welcome screen with Don't show this again
+- **Tools and connections** page: Google Calendar, Drive, Docs, Sheets, Slides and Contacts each connected on its own, Microsoft 365, Zoom and git
+- **Mail through Thunderbird**: the AI searches, reads and drafts; you press Send
+- **One Firefox** for you and the AI, with the AI's tabs in their own container so your sign-ins stay out
+- **Search and news**: Tavily, Brave, SearXNG and DuckDuckGo in your order, plus news feeds for the morning brief
+- **Home window** setting (1 to 30 days, 8 to 20 tasks) and plainer words everywhere
+
+| Boot menu | Start-up screen |
+|---|---|
+| ![Boot menu](docs/screenshots/v0.7/boot/boot-menu.png) | ![Start-up screen](docs/screenshots/v0.7/boot/start-up-screen.png) |
+
+The display-card pictures are in [docs/screenshots/v0.7](docs/screenshots/v0.7).
+
+## Known limits in v0.7
+
+- The live system's `aios` account has the password `aios` and sudo; change it after installing.
+- Programs that already run as you can still call the AI service; app permissions and "Always" grants aren't in the locked store yet. See [SECURITY-v0.7](docs/SECURITY-v0.7.md).
+- Drafts in Thunderbird can't carry attachments yet.
+- Firefox and Thunderbird install from Flathub the first time they are needed.
+- Svareon's own Google sign-in app isn't registered yet, so Google needs your own client ID under Advanced.
 
 ## What's new in v0.6
 
@@ -129,17 +159,18 @@ The screenshots use test data. The display-card pictures are in
 ## Not tested yet
 
 Real models, real cloud keys, real Google, GitHub, GitLab, Microsoft and Zoom
-sign-ins, Telegram's real servers, real Wi-Fi, a real microphone, and UTM,
+sign-ins, real Firefox, Thunderbird, Tavily and Brave, Telegram's real servers, real Wi-Fi, a real microphone, and UTM,
 VirtualBox and VMware themselves. All were tested against stand-ins on the build
-machine (model downloads are blocked there). Google sign-in with one press needs the
-Agent-OS Google app, which Google hasn't verified yet; until then add your own client
-ID. The full list is in [TEST-RESULTS](docs/TEST-RESULTS.md).
+machine (model downloads are blocked there). Google sign-in with one press needs
+Svareon's own Google sign-in app, which isn't registered yet; until then add your own client
+ID under Advanced. The full list is in [TEST-RESULTS](docs/TEST-RESULTS.md).
 
 ## Source
 
-The source, build script and tests are in [source/](source). Agent-OS is under
+The source, build script and tests are in [source/](source). Svareon is under
 Apache-2.0 ([LICENSE](LICENSE)). Built on Ubuntu
 24.04 LTS packages from a bare debootstrap base, with llama.cpp for the on-device
 model and a Qt 6 QML desk. Build steps are in the source README.
 
 Earlier screenshots and test results stay in [docs/](docs).
+The Deck photos were made with ChatGPT and are credited in About.
