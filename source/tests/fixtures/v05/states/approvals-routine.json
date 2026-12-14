@@ -1,0 +1,36 @@
+{
+ "pending": [
+  {
+   "task": "t-routine",
+   "title": "Every weekday at 8 summarize my mail",
+   "id": "r-routine",
+   "kind": "routine.save",
+   "scope": "Summarize my mail",
+   "reason": "Save this routine? Nothing runs now.",
+   "options": [
+    "once",
+    "deny"
+   ],
+   "asked": 1797158200,
+   "preview": "Routine: Summarize my mail\nWhen: every weekday at 08:00\nNext run: Mon 14 Dec 2026, 08:00\nEach run: Summarize my new mail: who wrote, what they want, and anything I need to answer today.\n\nEach run still asks you before it uses files, commands, the web, mail or your calendar, unless you already allowed that in Access. Ask any time to pause, change or delete it.",
+   "card": {
+    "type": "routine",
+    "action": "create",
+    "title": "Summarize my mail",
+    "rows": [
+     {
+      "label": "When",
+      "to": "Every weekday at 08:00"
+     },
+     {
+      "label": "Next run",
+      "to": "Mon 14 Dec 2026, 08:00"
+     }
+    ],
+    "what": "Summarize my new mail: who wrote, what they want, and anything I need to answer today.",
+    "note": "Each run still asks you before it uses files, commands, the web, mail or your calendar, unless you already allowed that in Access. Ask any time to pause, change or delete it.",
+    "warning": ""
+   }
+  }
+ ]
+}

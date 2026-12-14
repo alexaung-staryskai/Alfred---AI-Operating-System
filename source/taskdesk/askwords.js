@@ -64,6 +64,12 @@ function _remote(req) {
     return ""
 }
 
+// A routine card's verb: change, delete or turn back on.
+function _routineAsk(req) {
+    var a = ((req || {}).card || {}).action
+    return ({ "delete": "Delete", resume: "Turn back on" })[a] || "Change"
+}
+
 // The card's heading: one short question.
 function heading(req) {
     req = req || {}
@@ -91,12 +97,20 @@ function heading(req) {
     case "cloud.send": return "Send to the cloud model?"
     case "git.commit": return "Save this commit?"
     case "git.push": return _remote(req) ? "Send to " + _remote(req) + "?" : "Send your commits to the server?"
+    case "git.read": return "Read " + (sc || "a repository") + "?"
+    case "git.clone": return "Copy " + (sc || "a repository") + " to this computer?"
+    case "git.branch": return "Push to the AI's branch?"
+    case "git.pr": return /comment/i.test(String(req.reason || "")) ? "Post this comment?" : "Open a pull request?"
+    case "git.ci": return "Start a workflow?"
+    case "google.edit": return "Change this in Google?"
     case "api.call": return "Read from " + (sc || "an API") + "?"
     case "api.write": return "Change something in " + (sc || "an API") + "?"
     case "mcp.call":
     case "mcp.risky": return mcpAction(sc) ? "Use " + (_server(sc) || "a connected tool") + " to " + mcpAction(sc) + "?"
                                            : "Use the " + (_server(sc) || "connected") + " tool?"
     case "skill.save": return "Save this skill?"
+    case "routine.save": return "Save this routine?"
+    case "routine.change": return _routineAsk(req) + " this routine?"
     case "card": return "The AI asks you"
     }
     return "Allow this?"
@@ -129,11 +143,19 @@ function line(req, home) {
     case "cloud.send": return "Send to the cloud model (" + sc + ")?"
     case "git.commit": return "Commit in " + sc + "?"
     case "git.push": return "Send commits from " + _base(sc) + " to " + (_remote(req) || "the server") + "?"
+    case "git.read": return "Read " + sc + "?"
+    case "git.clone": return "Copy " + sc + " to this computer?"
+    case "git.branch": return "Push to " + (pv || sc) + "?"
+    case "git.pr": return "Open on " + sc + ": " + (pv || "a pull request") + "?"
+    case "git.ci": return "Start " + (pv || "a workflow") + " on " + sc + "?"
+    case "google.edit": return "Change in Google: " + (pv || sc) + "?"
     case "api.call": return "Read from " + sc + "?"
     case "api.write": return "Change something in " + sc + "?"
     case "mcp.call": return mcpAction(sc) ? "Use " + _server(sc) + " to " + mcpAction(sc) + "?" : "Use " + sc + "?"
     case "mcp.risky": return (mcpAction(sc) ? "Use " + _server(sc) + " to " + mcpAction(sc) : "Use " + sc) + " (it can change things)?"
     case "skill.save": return "Save the skill “" + sc + "”?"
+    case "routine.save": return "Save the routine “" + sc + "”?"
+    case "routine.change": return _routineAsk(req) + " the routine “" + sc + "”?"
     case "card": return "Asks you a question"
     }
     return "Allow " + sc + "?"
@@ -146,8 +168,11 @@ function grantWords(kind) {
               "command.run": "Run the command", "web.read": "Read pages on", "web.search": "Search the web",
               "weather.read": "Get the weather", "calendar.read": "Look at", "calendar.add": "Add to your calendar",
               "calendar.move": "Move calendar events", "connector.read": "Read from", "cloud.send": "Send to the cloud model",
-              "git.commit": "Commit in", "git.push": "Send commits from", "api.call": "Read from", "api.write": "Change things in",
-              "mcp.call": "Use the tool", "mcp.risky": "Use the tool", "skill.save": "Save skills", "app.install": "Install" })[kind] || "Use"
+              "git.commit": "Commit in", "git.push": "Send commits from", "git.read": "Read the repository", "git.clone": "Copy the repository",
+              "git.branch": "Push to the AI's branch", "git.pr": "Open pull requests on", "git.ci": "Start workflows on",
+              "google.edit": "Change in Google", "api.call": "Read from", "api.write": "Change things in",
+              "mcp.call": "Use the tool", "mcp.risky": "Use the tool", "skill.save": "Save skills", "app.install": "Install",
+              "routine.save": "Save routines", "routine.change": "Change routines" })[kind] || "Use"
 }
 
 // Activity rows: what was asked (the outcome column says if it was allowed), or what happened.
@@ -162,8 +187,12 @@ function activity(kind) {
               "calendar.read": "Look at calendar", "calendar.add": "Add to calendar", "calendar.move": "Move an event",
               "connector.read": "Read a service", "connector.connect": "Service connected", "connector.disconnect": "Service removed",
               "cloud.send": "Send to the cloud", "cloud.key": "Cloud key changed",
-              "git.commit": "Save a commit", "git.push": "Send commits", "api.call": "Read from an API", "api.write": "Change via an API",
+              "git.commit": "Save a commit", "git.push": "Send commits", "git.read": "Read a repository", "git.clone": "Copy a repository",
+              "git.branch": "Push to an ai/ branch", "git.pr": "Open a pull request", "git.ci": "Start a workflow",
+              "git.connect": "Git service connected", "git.disconnect": "Git service removed",
+              "mail.draft": "Wrote an email draft", "google.edit": "Change in Google", "api.call": "Read from an API", "api.write": "Change via an API",
               "mcp.call": "Use a tool", "mcp.risky": "Use a tool (changes)", "skill.save": "Save a skill",
+              "routine.save": "Save a routine", "routine.change": "Change a routine",
               "task.start": "Task started", "task.done": "Task finished", "task.reply": "You replied",
               "access.revoke": "Access taken back", "access.restore": "Access brought back", "log.prune": "Old log rows removed",
               "guard.note": "Quoted text kept", "guard.ask": "Bank-detail warning", "guard.block": "Hidden instruction blocked", "model.switch": "Model switched", "model.download": "Model downloaded",

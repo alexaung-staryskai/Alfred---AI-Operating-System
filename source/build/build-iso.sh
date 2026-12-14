@@ -10,7 +10,8 @@
 # Stages can be run one by one: ./build/build-iso.sh base|packages|llama|install|iso|all
 # "packages" brings an existing rootfs up to date with the package list below
 # (faster than "base", which starts again from debootstrap).
-# Set LLAMA_VULKAN=0 to leave out the Vulkan graphics backend.
+# Set LLAMA_VULKAN=0 to leave out the Vulkan graphics backend
+# (an amd64 build needs libvulkan-dev, glslc and spirv-headers on the build machine).
 # Output: dist/local-ai-os-<version>-<distro>-amd64.iso
 set -euo pipefail
 
@@ -71,13 +72,13 @@ PKGS="systemd-sysv udev dbus dbus-user-session sudo locales tzdata ca-certificat
   qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-templates
   qml6-module-qtqml-workerscript qml6-module-qt-labs-folderlistmodel qml6-module-qtqml
   fonts-ubuntu fonts-inter fonts-dejavu-core fonts-noto-color-emoji
-  flatpak libreoffice-writer libreoffice-calc libreoffice-gtk3
+  flatpak libreoffice-writer libreoffice-calc libreoffice-gtk3 libreoffice-script-provider-python python3-uno
   nano less htop zstd curl poppler-utils git
   pipewire pipewire-pulse pipewire-alsa wireplumber alsa-utils
-  brightnessctl wl-clipboard slurp qrencode python3-cryptography openssl
+  brightnessctl wl-clipboard slurp qrencode python3-cryptography openssl openssh-client
   libgl1-mesa-dri libegl-mesa0 libegl1 libgles2 $EXTRA_PKGS"
 # Voice (whisper.cpp, espeak-ng, ffmpeg) and screen reading (tesseract) are not in the ISO:
-# Settings > Voice installs them with /opt/aios/bin/aios-addon. The whisper.cpp program is a
+# Settings > AI vision and voice installs them with /opt/aios/bin/aios-addon. The whisper.cpp program is a
 # signed Agent-OS pack built by the "whisper" stage (packs/ next to the ISO).
 
 log() { printf '\n==> %s\n' "$*"; }
@@ -177,7 +178,7 @@ stage_llama() {
 
 stage_whisper() {
   # whisper.cpp (MIT): speech to text for voice requests and meeting notes. CPU only.
-  # Speech models (Whisper, MIT) are downloaded from Settings > Voice, not shipped.
+  # Speech models (Whisper, MIT) are downloaded from Settings > AI vision and voice, not shipped.
   log "build whisper.cpp for $ARCH"
   local xflags="" src="${WHISPER_SRC:-$WORK/whisper.cpp}"
   if [ "$ARCH" = arm64 ] && [ "$(uname -m)" != aarch64 ]; then
@@ -241,7 +242,7 @@ stage_install() {
   if find "$ROOTFS/opt/aios" -name '*.key' | grep -q .; then echo "a private key got into the image" >&2; exit 1; fi
   find "$ROOTFS/opt/aios" -name __pycache__ -prune -exec rm -rf {} +
   cp -a "$WORK/llama-install" "$ROOTFS/opt/aios/llama"
-  rm -rf "$ROOTFS/opt/aios/whisper"   # an add-on now (Settings > Voice), see stage_pack
+  rm -rf "$ROOTFS/opt/aios/whisper"   # an add-on now (Settings > AI vision and voice), see stage_pack
   sed -i "s/@VERSION@/$VERSION/" "$ROOTFS/etc/aios/addons.conf"
   chown -R 0:0 "$ROOTFS/opt/aios"
   stage_vec
@@ -266,7 +267,7 @@ stage_install() {
     echo LANG=en_US.UTF-8 > /etc/default/locale
     id aios >/dev/null 2>&1 || useradd -m -s /bin/bash -G sudo,video,render,input,dialout,netdev aios 2>/dev/null || useradd -m -s /bin/bash -G sudo,video,input,dialout aios
     echo "aios:aios" | chpasswd
-    cp -a /etc/skel-aios/. /home/aios/ && chown -R aios:aios /home/aios
+    cp -a /etc/skel-aios/. /home/aios/ && mkdir -p /home/aios/.local/state /home/aios/.local/share && chown -R aios:aios /home/aios
     mkdir -p /var/lib/aios/models /var/lib/aios-data /mnt/aios-models
     chown aios:aios /var/lib/aios /var/lib/aios/models
     systemctl enable NetworkManager >/dev/null 2>&1 || true

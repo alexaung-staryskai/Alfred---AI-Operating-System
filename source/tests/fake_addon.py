@@ -21,7 +21,7 @@ import shutil
 import sys
 import time
 
-PARTS = {"voice": ["Whisper speech-to-text program", "espeak-ng (spoken answers)", "ffmpeg (voice notes from your phone)"],
+PARTS = {"voice": ["Whisper speech-to-text program", "A voice that reads answers aloud", "A sound converter for voice notes from your phone"],
          "ocr": ["Tesseract text reader (English)"]}
 SIZE = {"voice": 182, "ocr": 31}
 PATH = os.environ.get("FAKE_ADDON_STATE", "")

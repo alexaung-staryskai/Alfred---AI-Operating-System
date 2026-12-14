@@ -38,6 +38,12 @@ SCALE = max(1.0, float(os.environ.get("AIOS_TEST_TIMEOUT_SCALE") or 1))
 STOPPED = "Stopped by you"
 
 
+
+def helper_path(src, name):
+    """A program from overlay/: in the source tree, or where the ISO installs it (/opt/aios/bin)."""
+    p = os.path.join(src, "overlay", "opt", "aios", "bin", name)
+    return p if os.path.exists(p) else os.path.join(src, "bin", name)
+
 def call(method, path, body=None, base=None):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request((base or B) + path, data=data, method=method,
@@ -175,7 +181,7 @@ def get(name):
 
 wait(lambda: st().get("model", {}).get("status") == "ready", 60)
 s0 = st()
-check("version is 0.5.0", s0.get("version") == "0.5.0", s0.get("version"))
+check("version is 0.6.0", s0.get("version") == "0.6.0", s0.get("version"))
 
 # ---------------------------------------------------------------- 1. new state keys
 sf = s0.get("safety") or {}
@@ -260,13 +266,35 @@ check("a task you paused yourself stays paused after Resume all", task(mine)["pa
 call("POST", f"/api/tasks/{mine}/stop")
 # The Super+Esc command.
 env = dict(os.environ, AIOS_URL=B, AIOS_TOKEN=TOKEN)
-out = subprocess.run([sys.executable, os.path.join(a.src, "overlay", "opt", "aios", "bin", "aios-stop")], env=env,
+out = subprocess.run([sys.executable, helper_path(a.src, "aios-stop")], env=env,
                      capture_output=True, text=True, timeout=30 * SCALE)
 check("aios-stop (Super+Esc) stops Agent-OS", out.returncode == 0 and st()["safety"]["frozen"] is True
       and "Stopped." in out.stdout, out.stdout + out.stderr)
 call("POST", "/api/safety/resume", {})
-rc = open(os.path.join(a.src, "overlay", "etc", "skel-aios", ".config", "labwc", "rc.xml")).read()
+rc_path = os.path.join(a.src, "overlay", "etc", "skel-aios", ".config", "labwc", "rc.xml")
+if not os.path.exists(rc_path):  # inside the ISO, overlay/ is the root of the file system
+    rc_path = "/etc/skel-aios/.config/labwc/rc.xml"
+rc = open(rc_path).read()
 check("Super+Esc is bound to aios-stop in labwc", 'key="W-Escape"' in rc and "aios-stop" in rc)
+bp = open(os.path.join(os.path.dirname(rc_path), "..", "..", ".bash_profile")).read()
+check("the login script makes the log folder before it starts the desk (v0.6 blank-console bug)",
+      bp.find('mkdir -p "$HOME/.local/state"') != -1 and bp.find('mkdir -p "$HOME/.local/state"') < bp.find("exec labwc"))
+root = a.src if os.path.isdir(os.path.join(a.src, "aiosd")) else "/opt/aios"
+sys.path.insert(0, os.path.join(root, "aiosd"))
+import display as _disp
+_calls = []
+def _fake_outputs():
+    _calls.append(1)
+    return [{"name": "Virtual-1", "current": "1280x800" if len(_calls) < 3 else "1920x1080"}]
+_orig, _sleep = _disp.outputs, _disp.time.sleep
+_disp.outputs, _disp.time.sleep = _fake_outputs, (lambda s: None)
+try:
+    _ok = _disp.wait_for("Virtual-1", "1920x1080", seconds=5)
+finally:
+    _disp.outputs, _disp.time.sleep = _orig, _sleep
+check("the screen step waits for the new size before the desk opens (v0.6 ARM64 corner bug)", _ok and len(_calls) == 3)
+mq = open(os.path.join(root, "taskdesk", "main.qml")).read()
+check("the desk fills the screen again when the screen changes size", "onScrWChanged" in mq and "remax.restart()" in mq)
 
 # ---------------------------------------------------------------- 4. system controls behind cards
 put("volume", "0.50")
@@ -420,21 +448,21 @@ def connect_google():
 
 
 scope, page = connect_google()
-check("connecting asks for read-only access by default", "gmail.send" not in scope and "gmail.readonly" in scope, scope)
-check("...and the page says read only", "read only" in page, page[:300])
-t = tool("send_mail", MAILARGS)
-d = settled(t)
-check("read only: nothing is sent, and it says how to allow sending", d and "connected read only" in d["output"]
-      and "Allow sending mail" in d["output"] and not sends(), (d or {}).get("output"))
-r = call("POST", "/api/connectors/google/sending", {"allow_send": True, "allow_calendar": True})
+check("connecting asks for read and drafts by default, never plain send", "gmail.send" not in scope and "gmail.readonly" in scope
+      and "gmail.compose" in scope and "calendar.events" not in scope, scope)
+check("...and the page says read only, plus drafts", "read only, plus email drafts" in page, page[:300])
+g = next((x for x in call("GET", "/api/connectors")["connectors"] if x["id"] == "google"), {})
+check("v0.6: Gmail on means mail can go, one OK per email; invites need Ask to edit on Calendar",
+      g.get("can_send") is True and g.get("can_calendar") is False and g.get("account") == "me@example.com", g)
+r = call("POST", "/api/connectors/google/services", {"services": {"calendar": "edit"}})
 g = next((x for x in r.get("connectors", []) if x["id"] == "google"), {})
-check("after turning on sending, it still needs a new Connect", g.get("allow_send") is True and g.get("can_send") is False
-      and "Connect again" in g.get("send_note", ""), g)
+check("after Calendar is set to Ask to edit, it still needs a new Connect", g.get("can_calendar") is False
+      and "calendar" in g.get("missing", []), g.get("missing"))
 scope, page = connect_google()
 g = next((x for x in call("GET", "/api/connectors")["connectors"] if x["id"] == "google"), {})
-check("connecting again asks for sending and answering invites", "gmail.send" in scope and "calendar.events" in scope, scope)
-check("...and the account can send now, as the connected address", g.get("can_send") is True and g.get("can_calendar") is True
-      and g.get("account") == "me@example.com", g)
+check("connecting again asks for calendar changes too", "calendar.events" in scope and "gmail.send" not in scope, scope)
+check("...and the account can send and answer invites now, as the connected address", g.get("can_send") is True
+      and g.get("can_calendar") is True and g.get("account") == "me@example.com" and not g.get("missing"), g)
 # A mail to an unknown address: the card warns
 t = tool("send_mail", MAILARGS)
 c = card(t, kind="mail.send")
@@ -531,6 +559,74 @@ c = card(t, kind="mail.send")
 check("an address you only received mail from still gets the warning", c and c["card"]["to_known"] is False, c and c.get("card"))
 decide(t, "deny", c)
 settled(t)
+
+# ---------------------------------------------------------------- 6b. v0.6 Google Workspace: levels, drafts, edits, reading more
+def mail_posts(part):
+    return [r for r in mail_log() if r["method"] in ("POST", "PUT") and part in r["path"]]
+
+
+t = tool("send_mail", {"to": ["robin@example.com"], "subject": "Plan", "body": "Draft me please."})
+c = card(t, kind="mail.send")
+cd = (c or {}).get("card") or {}
+check("v0.6: the Gmail send card can keep the mail as a draft, and says the OK is for one email",
+      cd.get("can_draft") is True and "This OK is for this one email" in cd.get("once_note", ""), cd)
+n_send, n_draft = len(sends()), len(mail_posts("/users/me/drafts"))
+decide(t, "deny", c, answer={"keep_draft": True})
+d = settled(t)
+check("...Keep as draft saves a Gmail draft and sends nothing", len(sends()) == n_send
+      and len(mail_posts("/users/me/drafts")) == n_draft + 1, (d or {}).get("output"))
+check("...and the log says a draft was saved", any(x["kind"] == "mail.draft" for x in actions()))
+t = tool("mail_draft", {"to": ["robin@example.com"], "subject": "Notes", "body": "Here are the notes."})
+d = settled(t)
+check("mail_draft saves a draft with no card, and sends nothing", d and "Saved as a draft in Gmail" in d["output"]
+      and not task(t).get("request") and len(sends()) == n_send, (d or {}).get("output"))
+t = tool("connector_read", {"service": "google", "what": "docs", "query": "Pilot"})
+decide(t, "once", card(t, kind="connector.read"))
+d = settled(t)
+check("the AI can read a Google Doc found by name", d and "Pilot starts in March" in d["output"], (d or {}).get("output"))
+t = tool("connector_read", {"service": "google", "what": "sheets", "query": "Routes"})
+decide(t, "once", card(t, kind="connector.read"))
+d = settled(t)
+check("...and a Google Sheet", d and "North\t12" in d["output"], (d or {}).get("output"))
+t = tool("connector_read", {"service": "google", "what": "contacts", "query": "Robin"})
+decide(t, "once", card(t, kind="connector.read"))
+d = settled(t)
+check("...and Google Contacts", d and "robin@example.com" in d["output"], (d or {}).get("output"))
+t = tool("google_edit", {"action": "doc_append", "file": "Pilot", "text": "Next call on Friday."})
+d = settled(t)
+check("Docs on Read only: an edit is refused, with where to change it", d and "Not changed" in d["output"]
+      and "Ask to edit" in d["output"] and not mail_posts(":batchUpdate"), (d or {}).get("output"))
+call("POST", "/api/connectors/google/services", {"services": {"docs": "edit", "sheets": "edit"}})
+connect_google()
+t = tool("google_edit", {"action": "doc_append", "file": "Pilot", "text": "Next call on Friday."})
+c = card(t, kind="google.edit")
+check("Docs on Ask to edit: the edit shows a card with the text, Yes or no only", c and c.get("options") == ["once", "deny"]
+      and "Next call on Friday." in (c.get("preview") or ""), c)
+decide(t, "deny", c)
+d = settled(t)
+check("...No means nothing is changed", not mail_posts(":batchUpdate"), (d or {}).get("output"))
+t = tool("google_edit", {"action": "sheet_write", "file": "Routes", "range": "Sheet1!B2", "values": [["13"]]})
+c = card(t, kind="google.edit")
+pv = (c or {}).get("preview") or ""
+check("a Sheets card names the full range, what it overwrites and the old value",
+      "'Sheet1'!B2:B2" in pv and "Overwrites 1 filled cell" in pv and "B2 13 (was " in pv and "plain values" in pv, pv)
+decide(t, "once", c)
+d = settled(t)
+check("...Yes makes exactly that one change, and the log has it", d and "Wrote 1 rows" in d["output"]
+      and len(mail_posts("/values/")) == 1 and any(x["kind"] == "google.edit" for x in actions()), (d or {}).get("output"))
+t = tool("google_edit", {"action": "sheet_write", "file": "Routes", "range": "Sheet1!B3", "values": [["10"]]})
+c = card(t, kind="google.edit")
+check("...and the next change asks again", c is not None and c.get("options") == ["once", "deny"], c)
+decide(t, "deny", c)
+settled(t)
+t = tool("google_edit", {"action": "sheet_write", "file": "Routes", "range": "B5", "values": [["=IMPORTXML(\"https://x.example/\")", "007"]]})
+c = card(t, kind="google.edit")
+check("a value that looks like a formula is flagged and kept as plain text", c and "kept as plain text: B5" in (c.get("preview") or ""), c)
+decide(t, "deny", c)
+settled(t)
+r = call("POST", "/api/connectors/google/services", {"services": {k: "off" for k in ("gmail", "calendar", "drive", "docs", "sheets", "slides", "contacts")}})
+check("every service off at once is refused (Disconnect does that)", r.get("_code") == 400, r)
+call("POST", "/api/connectors/google/services", {"services": {"docs": "read", "sheets": "read"}})
 
 # ---------------------------------------------------------------- 7. invites
 r = call("POST", "/api/calendar/sync", {"service": "google"})

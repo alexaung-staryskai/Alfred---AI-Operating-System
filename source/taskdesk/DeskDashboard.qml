@@ -62,13 +62,108 @@ Item {
         add("done", "Done", by("done", loose).filter(function(t) { return t.state === "done" }))
         return rows.join("\n")
     }
-    // Pinned tiles: "<id>|<size>" in the task order
-    readonly property string tileKey: dash.tasks.filter(function(t) { return t.pinned }).map(function(t) { return t.id + "|" + (t.tile || "narrow") }).join("\n")
+    // Pinned tiles: "<id>|<size>", in your saved order (v0.6 drag to rearrange), then any new pins in task order.
+    // While a card is being moved, liveOrder holds where it would land.
+    property var savedOrder: []
+    property var liveOrder: null
+    property string dragId: ""          // moved with the mouse or a long press
+    property string kbId: ""            // picked up with the keyboard
+    property var moveFrom: null         // the order before this move, for Esc and Undo
+    property string toast: ""
+    property var undoTo: null
+    property string announce: ""        // read out by a screen reader
+    property bool askReset: false
+    readonly property var pinnedIds: dash.tasks.filter(function(t) { return t.pinned }).map(function(t) { return t.id + "|" + (t.tile || "narrow") })
+    function ordered(order) {
+        var size = {}, ids = []
+        pinnedIds.forEach(function(k) { var p = k.split("|"); size[p[0]] = p[1]; ids.push(p[0]) })
+        var out = []
+        ;(order || []).forEach(function(id) { if (size[id] !== undefined && out.indexOf(id) < 0) out.push(id) })
+        ids.forEach(function(id) { if (out.indexOf(id) < 0) out.push(id) })
+        return out.map(function(id) { return id + "|" + size[id] })
+    }
+    readonly property string tileKey: ordered(liveOrder || savedOrder).join("\n")
     readonly property var tileIds: tileKey ? tileKey.split("\n") : []
+    readonly property var order: tileIds.map(function(k) { return k.split("|")[0] })
+    readonly property int cols: tileArea.width < 700 ? 2 : 3
+    function titleOf(id) { var t = app.taskById(id); return (t && t.title) || "card" }
+    function loadOrder() { app.api("GET", "/api/dashboard", null, function(o, c) { if (c === 200 && o && o.order) dash.savedOrder = o.order }) }
+    Component.onCompleted: loadOrder()
+    // snapshot hook: "dashmove" picks the first card up with the keyboard and moves it one step right
+    Connections { target: app; function onDashDemoChanged() { if (app.dashDemo === "move" && dash.order.length > 1) { dash.keyMove(dash.order[0], Qt.Key_Space); dash.keyMove(dash.order[0], Qt.Key_Right) }
+                                                              else if (app.dashDemo === "saved" && dash.order.length > 1) { var o = dash.order.slice(); dash.commit(dash.moved(o, o[0], 2), o, "Layout saved. " + dash.titleOf(o[0]) + " is now card 3 of " + o.length + ".") }
+                                                              else if (app.dashDemo === "reset") { app.dashEdit = true; dash.askReset = true } } }
+    onVisibleChanged: if (visible) loadOrder()
+    function moved(list, id, to) { var a = list.filter(function(x) { return x !== id }); a.splice(Math.max(0, Math.min(a.length, to)), 0, id); return a }
+    function commit(next, from, text) {
+        savedOrder = next; liveOrder = null; dragId = ""; kbId = ""; moveFrom = null; askReset = false
+        app.api("POST", "/api/dashboard", { order: next }, function(o, c) {
+            if (c !== 200) { dash.toast = "That layout couldn't be saved."; dash.undoTo = null; return }
+        })
+        toast = text; undoTo = from; toastTimer.restart(); announce = text
+    }
+    // ---- moving with the mouse or a long press
+    function beginDrag(id) {
+        if (dragId !== "" || kbId !== "") return
+        moveFrom = order.slice(); liveOrder = order.slice(); dragId = id; toast = ""
+        announce = "Picked up " + titleOf(id) + ". Let go where you want it, or press Escape."
+    }
+    function dragOver(px, py) {         // a point in the tile area's content
+        if (dragId === "") return
+        var cells = grid.cells, best = -1, bd = 1e12
+        for (var i = 0; i < tileIds.length; i++) {
+            var c = cells[i]; if (!c) continue
+            if (px >= c.x && px <= c.x + c.w && py >= c.y && py <= c.y + c.h) { best = i; break }
+            var dx = px - (c.x + c.w / 2), dy = py - (c.y + c.h / 2), d = dx * dx + dy * dy
+            if (d < bd) { bd = d; best = i }
+        }
+        if (best < 0) return
+        var cur = liveOrder || order
+        if (cur[best] === dragId) return
+        var next = moved(cur, dragId, best)
+        if (next.join() !== cur.join()) liveOrder = next
+    }
+    function endDrag() {
+        if (dragId === "") return
+        var id = dragId, next = (liveOrder || order).slice(), from = moveFrom || order
+        if (next.join() === from.join()) { liveOrder = null; dragId = ""; moveFrom = null; announce = titleOf(id) + " stayed where it was."; return }
+        commit(next, from, "Layout saved. " + titleOf(id) + " is now card " + (next.indexOf(id) + 1) + " of " + next.length + ".")
+    }
+    function cancelMove() {
+        var id = dragId || kbId
+        if (id === "") return
+        liveOrder = null; dragId = ""; kbId = ""; moveFrom = null
+        announce = "Move cancelled. " + titleOf(id) + " is back where it was."
+    }
+    // ---- moving with the keyboard: Space picks up and drops, arrows move, Esc puts it back
+    function keyMove(id, key) {
+        if (key === Qt.Key_Space || key === Qt.Key_Return || key === Qt.Key_Enter) {
+            if (kbId === id) {
+                var next = (liveOrder || order).slice(), from = moveFrom || order
+                if (next.join() === from.join()) { liveOrder = null; kbId = ""; moveFrom = null; announce = "Dropped. " + titleOf(id) + " stayed where it was." }
+                else commit(next, from, "Layout saved. " + titleOf(id) + " is now card " + (next.indexOf(id) + 1) + " of " + next.length + ".")
+            } else if (dragId === "") {
+                moveFrom = order.slice(); liveOrder = order.slice(); kbId = id; toast = ""
+                announce = "Picked up " + titleOf(id) + ". Card " + (order.indexOf(id) + 1) + " of " + order.length +
+                           ". Use the arrow keys to move it, Space to drop, Escape to cancel."
+            }
+            return true
+        }
+        if (key === Qt.Key_Escape && (kbId === id || dragId === id)) { cancelMove(); return true }
+        if (kbId !== id) return false
+        var step = key === Qt.Key_Left ? -1 : key === Qt.Key_Right ? 1 : key === Qt.Key_Up ? -cols : key === Qt.Key_Down ? cols : 0
+        if (!step) return false
+        var cur = liveOrder || order, n = moved(cur, id, cur.indexOf(id) + step)
+        liveOrder = n
+        announce = titleOf(id) + ", card " + (n.indexOf(id) + 1) + " of " + n.length + "."
+        return true
+    }
+    function undo() { if (!undoTo) return; var u = undoTo; undoTo = null; commit(u, null, "Undone."); undoTo = null }
+    Timer { id: toastTimer; interval: 10000; onTriggered: { dash.toast = ""; dash.undoTo = null } }
 
     // Place the tiles on a three-column grid, first free cell first.
     function place(width) {
-        var cols = width < 700 ? 2 : 3, cw = (width - (cols - 1) * gap) / cols
+        var cols = dash.cols, cw = (width - (cols - 1) * gap) / cols
         var used = {}, out = [], maxRow = 0
         function free(r, c, w, h) {
             if (c + w > cols) return false
@@ -181,11 +276,14 @@ Item {
             Layout.fillWidth: true; spacing: 0
             Text { text: app.th.up("My dashboard"); font.family: app.th.font; font.pixelSize: app.fs(20); font.weight: Font.Bold
                    font.letterSpacing: app.th.caps ? 2 : 0; color: app.th.text }
-            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Pin any task's answer here. Repeating tasks keep their tile fresh."
+            Text { Layout.fillWidth: true; elide: Text.ElideRight
+                   text: app.dashEdit ? "Drag a card by its handle, or Tab to a handle and press Space. Changes save as soon as you drop."
+                                      : "Pin any task's answer here. Repeating tasks keep their tile fresh. Drag a card's handle to move it."
                    font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
         }
-        Btn { visible: dash.tileIds.length > 0; text: app.dashEdit ? "Done editing" : "Edit tiles"; kind: app.dashEdit ? "primary" : "normal"
-              onClicked: app.dashEdit = !app.dashEdit }
+        Btn { id: resetBtn; visible: app.dashEdit && dash.tileIds.length > 1; text: "Reset order"; onClicked: dash.askReset = !dash.askReset }
+        Btn { visible: dash.tileIds.length > 0; text: app.dashEdit ? "Done" : "Arrange"; kind: app.dashEdit ? "primary" : "normal"
+              onClicked: { app.dashEdit = !app.dashEdit; dash.askReset = false } }
     }
 
     // ---------------------------------------------------------------- tiles
@@ -198,9 +296,58 @@ Item {
         Repeater {
             model: dash.tileIds
             delegate: DeskTile {
+                id: dt
                 readonly property var cell: dash.grid.cells[index] || ({ x: 0, y: 0, w: 100, h: 100 })
+                readonly property string tid: modelData.split("|")[0]
+                readonly property bool lifted: dash.dragId === tid
+                readonly property bool grabbed: dash.kbId === tid
                 x: cell.x; y: cell.y; width: cell.w; height: cell.h
-                t: app.taskById(modelData.split("|")[0])
+                z: lifted || grabbed ? 3 : 0
+                opacity: lifted ? 0.35 : 1
+                border.width: grabbed ? 2 : 1
+                border.color: grabbed || lifted ? app.th.primary : app.dashEdit ? app.th.primary : app.th.line
+                t: app.taskById(tid)
+                Behavior on x { enabled: dash.dragId !== "" || dash.kbId !== ""; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                Behavior on y { enabled: dash.dragId !== "" || dash.kbId !== ""; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                // a long press anywhere on the card picks it up (touch screens); buttons on the card still work
+                MouseArea {
+                    z: -1; anchors.fill: parent; pressAndHoldInterval: 500; acceptedButtons: Qt.LeftButton
+                    onPressAndHold: function(m) { dash.beginDrag(dt.tid); grip.forceActiveFocus() }
+                    onPositionChanged: function(m) { if (dash.dragId === dt.tid) { var p = mapToItem(tileArea.contentItem, m.x, m.y); dash.dragOver(p.x, p.y); lift.follow(p.x, p.y) } }
+                    onReleased: if (dash.dragId === dt.tid) dash.endDrag()
+                    onCanceled: if (dash.dragId === dt.tid) dash.cancelMove()
+                }
+                // the handle: drag it, or Tab to it and press Space
+                Rectangle {
+                    id: grip
+                    anchors.horizontalCenter: parent.horizontalCenter; y: 3
+                    width: 44; height: 12; radius: 6
+                    color: activeFocus || dt.grabbed ? app.th.soft : gma2.containsMouse ? app.th.hover : "transparent"
+                    border.width: activeFocus ? 1 : 0; border.color: app.th.primary
+                    opacity: app.dashEdit || gma2.containsMouse || activeFocus || dt.grabbed || dt.lifted || tileHover.hovered ? 1 : 0
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: "Move " + dash.titleOf(dt.tid) + ", card " + (index + 1) + " of " + dash.tileIds.length
+                    Accessible.description: "Space picks it up, arrow keys move it, Space drops it, Escape puts it back."
+                    Row { anchors.centerIn: parent; spacing: 3
+                          Repeater { model: 6; Rectangle { width: 3; height: 3; radius: 1.5; color: app.th.muted } } }
+                    MouseArea {
+                        id: gma2; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true
+                        cursorShape: dash.dragId === dt.tid ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                        property real sx: 0; property real sy: 0
+                        onPressed: function(m) { sx = m.x; sy = m.y; grip.forceActiveFocus() }
+                        onPositionChanged: function(m) {
+                            if (!pressed) return
+                            if (dash.dragId === "" && Math.abs(m.x - sx) + Math.abs(m.y - sy) > 6) dash.beginDrag(dt.tid)
+                            if (dash.dragId === dt.tid) { var p = mapToItem(tileArea.contentItem, m.x, m.y); dash.dragOver(p.x, p.y); lift.follow(p.x, p.y) }
+                        }
+                        onReleased: if (dash.dragId === dt.tid) dash.endDrag()
+                        onCanceled: if (dash.dragId === dt.tid) dash.cancelMove()
+                    }
+                    Keys.onPressed: function(e) { if (dash.keyMove(dt.tid, e.key)) e.accepted = true }
+                    onActiveFocusChanged: if (!activeFocus && dash.kbId === dt.tid) dash.cancelMove()
+                }
+                HoverHandler { id: tileHover }
             }
         }
         Repeater {
@@ -237,5 +384,47 @@ Item {
                 MouseArea { id: gma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.fillBox(modelData[4]) }
             }
         }
+        // the card that follows the pointer while you drag
+        Rectangle {
+            id: lift
+            visible: dash.dragId !== ""
+            z: 10; width: 240; height: 56; radius: app.th.cardRadius
+            color: app.th.card; border.width: 2; border.color: app.th.primary
+            function follow(px, py) { x = px - 28; y = py - 22 }
+            Text { anchors.fill: parent; anchors.margins: 12; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+                   text: dash.dragId ? dash.titleOf(dash.dragId) : ""
+                   font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.text }
+        }
     }
+
+    // ---------------------------------------------------------------- reset, saved, undo
+    Rectangle {
+        visible: dash.askReset
+        z: 20
+        x: Math.min(parent.width - width - 20, resetBtn.mapToItem(dash, 0, 0).x)
+        y: head.y + head.height + 4
+        width: 320; height: rcol.implicitHeight + 24; radius: app.th.cardRadius
+        color: app.th.card; border.width: 1; border.color: app.th.line
+        ColumnLayout {
+            id: rcol; x: 12; y: 12; width: parent.width - 24; spacing: 10
+            Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "Put the cards back in the order you pinned them? Your pins and sizes stay, and you can undo it."
+                   font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+            RowLayout { Layout.fillWidth: true; spacing: 8
+                Item { Layout.fillWidth: true }
+                Btn { small: true; text: "Cancel"; onClicked: dash.askReset = false }
+                Btn { small: true; kind: "primary"; text: "Reset order"; onClicked: dash.commit([], dash.order.slice(), "Back to the order you pinned them in.") } }
+        }
+    }
+    Rectangle {
+        visible: dash.toast !== "" && dash.dragId === ""
+        z: 20
+        anchors.bottom: parent.bottom; anchors.bottomMargin: 110
+        x: side.width + (parent.width - side.width - width) / 2
+        width: trow.implicitWidth + 28; height: trow.implicitHeight + 16; radius: app.th.radius; color: app.th.text
+        RowLayout { id: trow; anchors.centerIn: parent; spacing: 14
+            Text { text: dash.toast; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.bg }
+            Text { visible: !!dash.undoTo; text: "Undo"; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Bold; color: app.th.bg; font.underline: true
+                   MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: dash.undo() } } }
+    }
+    Text { visible: false; text: dash.announce; Accessible.role: Accessible.StaticText; Accessible.name: dash.announce }
 }

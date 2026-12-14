@@ -2,17 +2,52 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
 
-// Home (v0.5): the first screen after start.
+// Home: the first screen after start.
 //   Left: Today (date, time, this session, coming up, this week, pinned results).
-//   Centre: Your agent, a ring map (or a timeline) of apps, routines, memory, skills and tasks.
-//   Right: Needs you, Running now, Everyday skills, Routines and the Safety line.
+//   Centre: Your agent, a ring map (or a timeline). v0.6 rings: the model, tools, skills, tasks, memory and apps,
+//   with lines from skills to tasks to memories (RingMap.qml, GET /api/homemap).
+//   Right: Needs you, Remember this? (after a one-time task), Running now, Everyday skills, Routines, Safety.
 // Draws from GET /api/home; anything the service doesn't send yet comes from /api/state or shows an empty state.
 Item {
     id: hm
     property var d: ({})
     property var override: null         // tests only
     readonly property var h: override || d
-    function load() { app.api("GET", "/api/home", null, function(o, code) { if (code === 200 && o) hm.d = o }) }
+    property var g: ({})                 // the ring map: GET /api/homemap
+    property var gOverride: null         // tests only
+    readonly property var graph: gOverride || g
+    function load() {
+        app.api("GET", "/api/home", null, function(o, code) { if (code === 200 && o && JSON.stringify(o) !== JSON.stringify(hm.d)) hm.d = o })
+        app.api("GET", "/api/homemap", null, function(o, code) { if (code === 200 && o && JSON.stringify(o) !== JSON.stringify(hm.g)) hm.g = o })
+    }
+    // Remember this?: the card, the choice for next time, and a short note after a choice (with Undo)
+    readonly property var rem: graph.remember || ({})
+    readonly property var ask: rem.ask || null
+    property var askLines: null          // the lines the card offers (POST /api/homemap/remember/preview)
+    property string askFor: ""
+    property bool remBusy: false
+    onAskChanged: {
+        if (!ask) { askFor = ""; askLines = null; return }
+        if (ask.task === askFor) return
+        askFor = ask.task; askLines = ask.lines || null
+        if (!askLines) app.api("POST", "/api/homemap/remember/preview", { task: ask.task }, function(o, code) {
+            if (code === 200 && o && hm.askFor === hm.ask.task) hm.askLines = o.lines || [] })
+    }
+    function remember(what) {          // remember | skip | undo
+        var id = what === "undo" ? (rem.last || {}).task : (ask || {}).task
+        if (!id || remBusy) return
+        remBusy = true
+        app.api("POST", "/api/homemap/" + (what === "remember" ? "remember" : "remember/" + what), { task: id }, function(o, code) {
+            hm.remBusy = false
+            if (code !== 200) app.say((o && o.error) || "Couldn't do that just now.")
+            hm.load(); app.refresh()
+        })
+    }
+    function setPref(p) {
+        app.api("POST", "/api/homemap/remember-pref", { pref: p }, function(o, code) { if (code === 200) hm.load() })
+    }
+    property string mf: "all"            // ring map filter: all | one | rout | need
+    property bool remHover: false        // the pointer is on the Remember card: light that task's lines
     Timer { interval: 3000; running: hm.visible && !hm.override; repeat: true; triggeredOnStart: true; onTriggered: hm.load() }
 
     property string cview: "rings"       // rings | timeline
@@ -96,20 +131,6 @@ Item {
         if (s.guard_on === undefined) return "See what the AI did today"
         return (s.guard_on ? "Guard on" : "Guard off") + " · " + (s.blocked_today || 0) + " blocked today"
     }
-    // area chips: by area when the items carry one, else by ring
-    readonly property bool byArea: dots.some(function(x) { return !!x.area }) || markers.some(function(x) { return !!x.area })
-    readonly property var chips: {
-        var counts = {}, order = [], all = dots.concat(markers)
-        all.forEach(function(x) {
-            var k = hm.byArea ? (x.area || "other") : (["apps", "routines", "memory", "skills"].indexOf(x.ring) >= 0 ? x.ring : "routines")
-            if (counts[k] === undefined) { counts[k] = 0; order.push(k) }
-            counts[k]++
-        })
-        if (!hm.byArea) order = ["apps", "routines", "memory", "skills"].filter(function(k) { return counts[k] !== undefined })
-        var names = { apps: "Apps", routines: "Routines", memory: "Memory", skills: "Skills" }
-        return [{ k: "all", label: "All", n: all.length }].concat(order.map(function(k) {
-            return { k: k, label: names[k] || (k.charAt(0).toUpperCase() + k.slice(1)), n: counts[k] } }))
-    }
     function needTitle(p) {
         var c = p.card || {}
         if (c.type === "mail") return (/^re:/i.test(c.subject || "") ? "Send the reply to " : "Send the email to ") + ((c.to || [])[0] || "someone") + "?"
@@ -135,12 +156,37 @@ Item {
     function hook(what) {
         if (what === "empty") {
             for (var i = 0; i < app.fixtureDirs.length; i++) { var v = app.readJson(app.fixtureDirs[i] + "/states/home-empty.json"); if (v) { hm.override = v; break } }
+            var e = JSON.parse(JSON.stringify(hm.g)); e.tasks = []; e.mems = []; e.remember = { pref: (hm.rem.pref || "ask") }; hm.gOverride = e
         } else if (what === "rings-timeline") cview = "timeline"
+        else if (what.indexOf("map-") === 0) mapHook(what)
         else {
             var m = markers.filter(function(x) { return x.state === "run" })[0] || markers[0]
             if (!m) return
-            if (what === "tip") ring.hover = m.id
+            if (what === "tip") ring.hovT = m.id
             else hm.cardNode = { id: m.id, name: m.title, line: m.line || "", kind: "mark", m: m }
+        }
+    }
+    // tests: map-sel (keep the first task lit), map-skill / map-mem (hover the busiest skill or note),
+    // map-filter-<k>, map-app (hover an app), map-card-<kind> (open the card for one)
+    function mapHook(what) {
+        var ts = ring.tasks
+        if (what === "map-sel" && ts.length) ring.sel = (ts.filter(function(t) { return t.mems.length }).concat(ts))[0].id
+        else if (what === "map-skill") {
+            var best = "", n = 0
+            for (var k in ring.usage) if (ring.usage[k] > n) { n = ring.usage[k]; best = k }
+            ring.hovS = best
+        } else if (what === "map-mem") { var m = ring.mems.filter(function(x) { return x.tasks.length })[0]; if (m) ring.hovM = String(m.id) }
+        else if (what === "map-ask") remHover = true
+        else if (what.indexOf("map-filter-") === 0) mf = what.substring(11)
+        else if (what === "map-app" && ring.apps.length) ring.hovX = "a:" + ring.apps[0].id
+        else if (what.indexOf("map-card-") === 0) {
+            var kd = what.substring(9), p = null
+            if (kd === "task" && ts.length) p = { kind: "task", id: ts[0].id }
+            else if (kd === "app" && ring.apps.length) p = { kind: "app", id: ring.apps[0].id }
+            else if (kd === "mem" && ring.mems.length) p = { kind: "mem", id: String(ring.mems[0].id) }
+            else if (kd === "skill" && ring.skills.length) p = { kind: "skill", id: ring.skills[0].name }
+            else if (kd === "tool" && ring.tools.length) p = { kind: "tool", id: ring.tools[0] }
+            if (p) hm.cardNode = ring.info(p)
         }
     }
     function openTask(id) { if (app.taskById(id).id) app.openDetails(id); else app.showInHistory(id) }
@@ -231,20 +277,22 @@ Item {
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 6
                 Lab { text: app.th.up("This week") }
-                RowLayout {
-                    Layout.fillWidth: true; Layout.preferredHeight: 62; spacing: 8
+                Row {
+                    id: wkRow
+                    Layout.fillWidth: true; Layout.preferredHeight: 62; height: 62; spacing: 8
                     readonly property int mx: Math.max(1, hm.week.reduce(function(a, w) { return Math.max(a, w.n || 0) }, 0))
                     Repeater {
-                        model: hm.week
+                        model: hm.week.length      // a count, so the bars are not rebuilt on every refresh
                         delegate: Item {
-                            Layout.fillWidth: true; Layout.fillHeight: true
-                            readonly property bool isToday: modelData.today !== undefined ? !!modelData.today : index === hm.week.length - 1
+                            readonly property var wk: hm.week[index] || ({})
+                            width: Math.max(8, (wkRow.width - wkRow.spacing * (hm.week.length - 1)) / Math.max(1, hm.week.length)); height: wkRow.height
+                            readonly property bool isToday: wk.today !== undefined ? !!wk.today : index === hm.week.length - 1
                             Rectangle { anchors.bottom: dl.top; anchors.bottomMargin: 3; width: parent.width; radius: 3
-                                        height: Math.max(3, (modelData.n || 0) / parent.parent.mx * (parent.height - dl.height - 6))
+                                        height: Math.max(3, (wk.n || 0) / wkRow.mx * (parent.height - dl.height - 6))
                                         color: parent.isToday ? app.th.primary : (app.th.hud ? "#1d4258" : app.th.dark ? "#3a3229" : "#cfc8bb") }
                             Text { id: dl; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
-                                   text: String(modelData.d || "").charAt(0); font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
-                            ToolTip.visible: wma.containsMouse; ToolTip.text: (modelData.d || "") + ": " + (modelData.n || 0)
+                                   text: String(wk.d || "").charAt(0); font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
+                            ToolTip.visible: wma.containsMouse; ToolTip.text: (wk.d || "") + ": " + (wk.n || 0)
                             MouseArea { id: wma; anchors.fill: parent; hoverEnabled: true }
                         }
                     }
@@ -348,6 +396,73 @@ Item {
                 Text { visible: hm.pending.length === 0; text: "Nothing needs you right now."
                        font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
             }
+            // Remember this? A finished one-time task asks before anything goes to Memory.
+            Rectangle {
+                id: remCard
+                visible: !!hm.ask && !app.frozen
+                Layout.fillWidth: true; implicitHeight: rcol.implicitHeight + 24
+                radius: app.th.cardRadius; color: app.th.soft; border.width: 1.5; border.color: ring.col.mem
+                HoverHandler { onHoveredChanged: hm.remHover = hovered }
+                ColumnLayout {
+                    id: rcol; x: 12; y: 12; width: parent.width - 24; spacing: 8
+                    Text { text: "Remember this?"; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.text }
+                    Text { Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
+                           text: hm.ask ? hm.ask.title + " is done. Should I keep what it learned in Memory?" : ""
+                           font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+                    Text { Layout.fillWidth: true; visible: !!hm.ask && hm.ask.tainted; wrapMode: Text.Wrap
+                           text: "It read text from outside, like a web page or a mail, so I always ask for this one."
+                           font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
+                    Column {
+                        Layout.fillWidth: true; spacing: 2; leftPadding: 4
+                        Repeater {
+                            model: hm.askLines || []
+                            delegate: Text { width: rcol.width - 4; wrapMode: Text.Wrap; maximumLineCount: 4; elide: Text.ElideRight; text: "• " + modelData
+                                             font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                        }
+                        Text { visible: hm.askLines === null; text: "Picking what is worth keeping…"
+                               font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                        Text { visible: hm.askLines !== null && hm.askLines.length === 0; width: rcol.width - 4; wrapMode: Text.Wrap
+                               text: "Nothing in it looks worth keeping."
+                               font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                    }
+                    Flow {
+                        Layout.fillWidth: true; spacing: 8
+                        Text { height: 28; verticalAlignment: Text.AlignVCenter; text: "Next time"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                        SegPick {
+                            small: true
+                            options: [["ask", "Ask me"], ["always", "Always"], ["never", "Never"]]
+                            value: hm.rem.pref || "ask"
+                            onPicked: function(v) { hm.setPref(v) }
+                        }
+                    }
+                    Text { Layout.fillWidth: true; wrapMode: Text.Wrap
+                           text: ((hm.rem.pref || "ask") === "ask" ? "I will ask after each one-time task."
+                                 : hm.rem.pref === "always" ? "One-time tasks will be remembered without asking. You can still delete any note in Memory."
+                                 : "One-time tasks will not be remembered. You can still save one by hand.") + " Nothing is saved until you choose."
+                           font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
+                    Flow {
+                        Layout.fillWidth: true; spacing: 8
+                        Btn { kind: "primary"; text: "Remember"; enabled: !hm.remBusy && hm.askLines !== null && hm.askLines.length > 0; onClicked: hm.remember("remember") }
+                        Btn { text: "Not this time"; enabled: !hm.remBusy; onClicked: hm.remember("skip") }
+                    }
+                }
+            }
+            // after a choice: what happened, with Undo
+            Rectangle {
+                readonly property var last: hm.rem.last || null
+                visible: !!last && !hm.ask
+                Layout.fillWidth: true; implicitHeight: Math.max(36, lrow.implicitHeight + 14)
+                radius: app.th.radius; color: app.th.soft
+                RowLayout {
+                    id: lrow; x: 10; width: parent.width - 20; anchors.verticalCenter: parent.verticalCenter; spacing: 8
+                    Rectangle { visible: !!parent.parent.last && parent.parent.last.state === "yes"; width: 8; height: 8; radius: 4; color: ring.col.mem }
+                    Text { Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                           text: !parent.parent.last ? "" : parent.parent.last.state === "yes" ? "Saved to Memory: " + parent.parent.last.name
+                                 : "Not saved. Nothing from this task went to Memory."
+                           font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
+                    Link { text: "Undo"; onClicked: hm.remember("undo") }
+                }
+            }
             // running now
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 8
@@ -377,22 +492,25 @@ Item {
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 6
                 Lab { text: app.th.up("Everyday skills") }
-                GridLayout {
-                    Layout.fillWidth: true; columns: 3; columnSpacing: 6; rowSpacing: 6
+                // A plain grid with widths worked out here: a GridLayout sometimes left these buttons at no size in the VM.
+                Grid {
+                    id: skGrid
+                    Layout.fillWidth: true; columns: 3; spacing: 6
                     Repeater {
-                        model: hm.skills.slice(0, 6)
+                        model: Math.min(6, hm.skills.length)   // a count, so the buttons are not rebuilt on every refresh
                         delegate: Rectangle {
-                            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: 46
+                            readonly property var sk: hm.skills[index] || ({})
+                            width: Math.max(40, (skGrid.width - skGrid.spacing * 2) / 3); height: 46
                             radius: app.th.radius; color: skma.containsMouse ? app.th.hover : app.th.card; border.width: 1; border.color: app.th.line
                             Column {
                                 anchors.centerIn: parent; width: parent.width - 6; spacing: 3
-                                LineIcon { anchors.horizontalCenter: parent.horizontalCenter; name: hm.iconFor(modelData); ink: app.th.primary }
-                                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: modelData.label || modelData.name || ""
+                                LineIcon { anchors.horizontalCenter: parent.horizontalCenter; name: hm.iconFor(sk); ink: app.th.primary }
+                                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: sk.label || sk.name || ""
                                        font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
                             }
                             MouseArea { id: skma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                        onClicked: app.fillBox(modelData.prompt || modelData.label || "") }
-                            ToolTip.visible: skma.containsMouse && !!modelData.tip; ToolTip.text: modelData.tip || ""; ToolTip.delay: 500
+                                        onClicked: app.fillBox(sk.prompt || sk.label || "") }
+                            ToolTip.visible: skma.containsMouse && !!sk.tip; ToolTip.text: sk.tip || ""; ToolTip.delay: 500
                         }
                     }
                 }
@@ -458,7 +576,7 @@ Item {
             RowLayout {
                 Layout.fillWidth: true; spacing: 10
                 Text { text: app.th.up("Your agent"); font.family: app.th.font; font.pixelSize: app.fs(17); font.weight: Font.Bold; font.letterSpacing: app.th.caps ? 1.5 : 0; color: app.th.text }
-                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: hm.agentLine; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
+                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: hm.cview === "rings" ? ring.sub : hm.agentLine; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                 Rectangle {
                     implicitWidth: cvRow.implicitWidth + 6; implicitHeight: 34; radius: app.th.radius
                     color: app.th.card; border.width: 1; border.color: app.th.line
@@ -478,12 +596,13 @@ Item {
             }
             Flow {
                 Layout.fillWidth: true; spacing: 6
-                visible: hm.cview === "rings" && hm.chips.length > 1
+                visible: hm.cview === "rings" && ring.tasks.length > 0
                 Repeater {
-                    model: hm.chips
-                    delegate: Pill { text: modelData.label; n: String(modelData.n); on: hm.area === modelData.k
-                                     dot: modelData.k === "all" ? app.th.muted : hm.byArea ? ring.areaColor(modelData.k) : ring.ringColor(modelData.k)
-                                     onClicked: hm.area = modelData.k }
+                    model: [["all", "All"], ["one", "One-time"], ["rout", "Routines"], ["need", "Needs you"]]
+                    delegate: Pill { text: modelData[1]; on: hm.mf === modelData[0]
+                                     n: String(ring.tasks.filter(function(t) { return modelData[0] === "all" || (modelData[0] === "need" ? t.st === "need" : t.kind === modelData[0]) }).length)
+                                     dot: modelData[0] === "one" ? ring.col.one : modelData[0] === "rout" ? ring.col.rout : modelData[0] === "need" ? app.th.amber : "transparent"
+                                     onClicked: { hm.mf = modelData[0]; ring.sel = "" } }
                 }
             }
             // the ring map
@@ -491,26 +610,39 @@ Item {
                 id: ring
                 visible: hm.cview === "rings"
                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight: 200
-                dots: hm.dots; markers: hm.markers
+                graph: hm.graph; filter: hm.mf
+                pendTask: hm.ask && hm.remHover ? hm.ask.task : ""
                 centerName: app.loading ? (app.loading.name || "") : (app.st.cloud || {}).active ? app.modelLabel() : ((app.st.model || {}).name || "")
-                areaFilter: hm.area; stateFilter: hm.stF
                 onOpenNode: function(node) { hm.cardNode = node }
             }
             ColumnLayout {
                 visible: hm.cview === "rings"
                 Layout.fillWidth: true; spacing: 4
                 Flow {
-                    Layout.fillWidth: true; spacing: 6
-                    visible: hm.markers.length > 0
+                    Layout.fillWidth: true; spacing: 4
                     Repeater {
-                        model: [["need", "Needs you"], ["run", "Running"], ["sched", "Scheduled"], ["done", "Done today"]]
-                        delegate: Pill { text: modelData[1]; glyph: modelData[0]; on: hm.stF === modelData[0]
-                                         n: String(hm.markers.filter(function(m) { return m.state === modelData[0] }).length)
-                                         onClicked: { hm.stF = hm.stF === modelData[0] ? "" : modelData[0]; ring.picked = "" } }
+                        model: [["one", "One-time task"], ["rout", "Routine"], ["need", "Needs you"], ["hollow", "Done or scheduled"],
+                                ["tool", "Tool"], ["sk", "Skill"], ["mem", "Memory"], ["app", "App"]]
+                        delegate: Row {
+                            spacing: 5; rightPadding: 10; height: 18
+                            Rectangle {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: modelData[0] === "tool" ? 7 : modelData[0] === "app" ? 11 : 10; height: width
+                                radius: modelData[0] === "tool" ? 2 : modelData[0] === "app" ? 3 : width / 2
+                                color: modelData[0] === "need" || modelData[0] === "hollow" ? "transparent"
+                                     : modelData[0] === "app" ? app.th.card : (ring.col[modelData[0]] || app.th.muted)
+                                border.width: modelData[0] === "need" ? 2.5 : modelData[0] === "hollow" ? 2 : modelData[0] === "app" ? 1 : 0
+                                border.color: modelData[0] === "need" ? app.th.amber : modelData[0] === "hollow" ? app.th.muted : app.th.line
+                            }
+                            Text { anchors.verticalCenter: parent.verticalCenter; text: modelData[1]
+                                   font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                        }
                     }
                 }
                 Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-                       text: "Small dots are your apps, routines, notes and skills. Hover any dot for its name, double-click to open it."
+                       visible: ring.tasks.length > 0
+                       text: ring.sel ? "Click the task again, or press Esc, to show every line."
+                                      : "Hover a skill or a memory dot to see which tasks use it. Click a task to keep its lines lit."
                        font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
             }
             // the timeline: today's tasks by time
@@ -649,7 +781,9 @@ Item {
                             var r = tcard.n.ring
                             return r === "apps" ? "Agent-OS can open it for you, or a task can use it with your OK."
                                  : r === "skills" ? "A skill the agent can use. Ask for it by name in the request box."
-                                 : r === "memory" ? "A note in Memory. Tasks read it when it is relevant." : "A routine. It runs on its own schedule."
+                                 : r === "memory" ? "A note in Memory. Tasks read it when it is relevant."
+                                 : r === "tools" ? "A tool the agent uses inside tasks. The Safety page says which ones ask you first."
+                                 : "A routine. It runs on its own schedule."
                         }
                         if (tcard.st === "frozen") return "Paused by Stop. Nothing more is sent until you press Resume all."
                         var steps = tcard.t.steps || []
@@ -678,11 +812,18 @@ Item {
                           onClicked: { app.api("POST", "/api/tasks/" + tcard.n.id + "/stop", {}, function() { app.refresh() }); hm.cardNode = null } }
                     // an item on a ring
                     Btn { visible: tcard.n.kind === "dot"; kind: "primary"
-                          text: tcard.n.ring === "memory" ? "Open in Memory" : "Open"
-                          onClicked: { var r = tcard.n.ring; hm.cardNode = null
-                                       app.page = r === "apps" ? "apps" : r === "memory" ? "memory" : r === "skills" ? "skills" : "desk"
-                                       if (r === "routines" && app.taskById(tcard.n.id).id) app.openDetails(tcard.n.id) } }
-                    Btn { visible: tcard.n.kind === "dot" || tcard.st === "done"; text: "Show in History"
+                          text: tcard.n.ring === "memory" ? "Open in Memory" : tcard.n.ring === "tools" ? "Open Tools" : tcard.n.ring === "skills" ? "Open Skills" : "Open"
+                          onClicked: {
+                              var r = tcard.n.ring, d = tcard.n.d || {}; hm.cardNode = null
+                              if (r === "apps") {
+                                  if (d.page) { app.page = d.page; return }
+                                  app.api("POST", "/api/allapps/" + d.id + "/open", {}, function(o, code) {
+                                      if (code !== 200) app.say((o && o.error) || ("Couldn't open " + (d.name || "the app") + ".")) })
+                                  return
+                              }
+                              app.page = r === "memory" ? "memory" : r === "skills" ? "skills" : r === "tools" ? "tools" : "desk"
+                              if (r === "routines" && app.taskById(tcard.n.id).id) app.openDetails(tcard.n.id) } }
+                    Btn { visible: (tcard.n.kind === "dot" && tcard.n.ring !== "tools" && tcard.n.ring !== "apps") || tcard.st === "done"; text: "Show in History"
                           onClicked: { var n2 = tcard.n; hm.cardNode = null; app.showInHistory(n2.kind === "mark" ? n2.id : "", n2.kind === "dot" ? n2.name : "") } }
                 }
             }

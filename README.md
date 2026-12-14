@@ -27,9 +27,9 @@ Agent-OS puts the controls where they belong: in the operating system itself. Th
 |---|---|
 | ASI01 Agent goal hijack | Injection guard strips hidden text and orders aimed at an AI from files, mail and web pages; standing rules don't apply to tasks holding outside text |
 | ASI02 Tool misuse | Every tool call checked against the tool's rules; approval cards for any change |
-| ASI03 Identity and privilege abuse | Per-task grants that end with the task; per-app, per-connector and per-model permissions; every app starts on Asks first (coming in v0.6) |
+| ASI03 Identity and privilege abuse | Per-task grants that end with the task; per-app, per-connector and per-model permissions; every app starts on Asks first |
 | ASI04 Agentic supply chain | Skills and MCP tools signed with ed25519; tool descriptions scanned for hidden instructions |
-| ASI05 Unexpected code execution | Commands run in a bubblewrap sandbox; command rules Allowed / Asks first / Blocked (coming in v0.6) |
+| ASI05 Unexpected code execution | Commands run in a bubblewrap sandbox; command rules Allowed / Asks first / Blocked |
 | ASI06 Memory and context poisoning | Memory is plain notes the user can read, pin and forget; outside text is cleaned before it reaches the model |
 | ASI09 Human-agent trust exploitation | Fraud warning on payee changes; full warnings on cards; 10-second undo on mail |
 | ASI10 Rogue agents | Stop and Super+Esc freeze all AI actions; sealed action log with Undo |
@@ -54,84 +54,86 @@ ASI07 (inter-agent communication) and ASI08 (cascading failures) are covered onl
 AI runs on the computer's own processor, with no GPU and no cloud, on machines with
 8 GB of memory. Cloud mode with your own Claude or ChatGPT key is an option.
 
-> **v0.5.0 is the current test build** (ISO parts in `iso/v0.5.0`). Work on v0.6 is on the
-> `v0.6` branch (source only for now).
+> **v0.6.0 is the current test build** (ISO parts in `iso/v0.6.0`). v0.5.0 stays in
+> `iso/v0.5.0`.
 
 You work on the **desk**: type what you want in the box at the bottom, keep each
 task going as a conversation, and approve every file read, file write, command,
 mail, calendar answer and install on an amber **Needs you** card. A red **Stop**
 button (or Super+Esc) freezes every AI action at once.
 
-![Agent-OS v0.5 home](docs/screenshots/v0.5/pages/home.png)
+![Agent-OS v0.6 home](docs/screenshots/v0.6/pages/home.png)
 
 ## Download
 
-The ISOs are in [iso/v0.5.0](iso/v0.5.0), split into parts of at most 95 MB so they
+The ISOs are in [iso/v0.6.0](iso/v0.6.0), split into parts of at most 95 MB so they
 fit GitHub's 100 MB file limit.
 
 | Your computer | ISO | Parts |
 |---|---|---|
-| Mac with Apple Silicon (M1 to M5), in UTM **Virtualize** | `agent-os-0.5.0-ubuntu-arm64.iso` | 13 parts, 1.23 GB |
-| Windows or Linux PC, Intel Mac | `agent-os-0.5.0-ubuntu-amd64.iso` | 13 parts, 1.26 GB |
+| Mac with Apple Silicon (M1 to M5), in UTM **Virtualize** | `agent-os-0.6.0-ubuntu-arm64.iso` | 13 parts, 1.20 GB |
+| Windows or Linux PC, Intel Mac | `agent-os-0.6.0-ubuntu-amd64.iso` | 13 parts, 1.23 GB |
 
 Download every part of your ISO and its `.sha256` file into one folder, then join
 them. On a Mac or Linux:
 
 ```
-cat agent-os-0.5.0-ubuntu-arm64.iso.part-* > agent-os-0.5.0-ubuntu-arm64.iso
-shasum -a 256 -c agent-os-0.5.0-ubuntu-arm64.iso.sha256
+cat agent-os-0.6.0-ubuntu-arm64.iso.part-* > agent-os-0.6.0-ubuntu-arm64.iso
+shasum -a 256 -c agent-os-0.6.0-ubuntu-arm64.iso.sha256
 ```
 
-Windows steps and the expected sizes are in [JOIN-THE-ISO.txt](iso/v0.5.0/JOIN-THE-ISO.txt).
-To get only this branch's files, download the parts from the [iso/v0.5.0](iso/v0.5.0)
+Windows steps and the expected sizes are in [JOIN-THE-ISO.txt](iso/v0.6.0/JOIN-THE-ISO.txt).
+To get only this branch's files, download the parts from the [iso/v0.6.0](iso/v0.6.0)
 folder rather than cloning.
 
 On a Mac with Apple Silicon, create the VM with **Virtualize > Linux** in UTM and leave
 the display card as UTM sets it. The [VM guide](docs/VM-HOWTO.md) has a table of every
 display card that was tested.
 
-Voice (speech to text) and screen reading aren't in the ISO, to keep it small. Get them
-in **Settings > Voice**; they download from [packs/v0.5.0](packs/v0.5.0) and are checked
-against Agent-OS's signature before they install.
+v0.6 is signed with a new Agent-OS key. Voice (speech to text) and screen reading
+aren't in the ISO, to keep it small. Get them in **Settings > AI vision and voice**;
+they download from [packs/v0.6.0](packs/v0.6.0) and are checked against the new
+signature before they install.
 
 ## Manuals
 
 - [Try it in a virtual machine](docs/VM-HOWTO.md): UTM, VirtualBox, VMware and QEMU settings, display cards, first start, install to disk, troubleshooting
-- [Admin guide](docs/ADMIN.md): Stop, the action log and Safety page, phone and Telegram security, mail and invite switches, Apps inventory, comparing models
-- [Connect Google, Microsoft 365 and Zoom](docs/CONNECTORS.md)
-- [Test results](docs/TEST-RESULTS.md) and [every tester finding with what was done](docs/FINDINGS-v0.5.md)
+- [Admin guide](docs/ADMIN.md): the v0.6 settings, the hosts Agent-OS contacts, tokens and how to take them back, Stop, the action log, phone and Telegram, Apps inventory, comparing models
+- [Connect Google Workspace, Microsoft 365, Zoom and git](docs/CONNECTORS.md)
+- [Test results](docs/TEST-RESULTS.md) and [every review finding with what was done](docs/FINDINGS-v0.6.md)
 
-## What's new in v0.5
+## What's new in v0.6
 
-- **Stop and Safety**: a light in the top bar while the AI is acting, a Stop button and Super+Esc that freeze all AI actions, and a Safety page with today's actions, blocked attempts and the permissions you gave
-- **History** of every task for 90 days, with real outcomes (finished, declined, blocked, stopped, undone)
-- **Apps inventory**: what's installed, which account it runs as, its files, what it depends on and which kernel parts it uses, with per-app and per-AI-model permissions; Get apps from Flathub; remove an app after a card
-- **Mail and calendar actions** behind cards: send mail with 10 seconds to undo, answer invites with clash warnings, per-connector switches that are off by default
-- **System controls** behind cards: volume, brightness, display, Wi-Fi, Bluetooth, power
-- **Reach from your phone** on the same Wi-Fi (a web app the PC serves, paired with a 6-digit code, approvals with an authenticator code), and a **Telegram bot**
-- **Voice and screen reading** as downloads in Settings
-- **Everyday skills**: proofread, inbox triage, tidy files, translate, fix my PC, meeting notes
-- **Model loading progress**, a **time zone** step at first start, a menu with a search box, and **Settings > Folders** showing where skills, connectors and memory are kept
-- **A model comparison test**: Qwen3.5 4B (the default) against Gemma 4 E4B and E2B, and LFM3 1.7B if you copy it in yourself (see the Admin guide)
-- **Display fixes**: the v0.4 blank screen on UTM ARM64 is fixed, and the desk now shows on every common virtual display card without changing a setting
+- **Home map**: rings for models, tools, skills, tasks, memory and apps (with app icons), lines from skills to tasks to memories, and **Remember this?** after a task, before anything is kept
+- **Deck**: wallpapers and a Clean layout, the request box opens apps, search that also finds finished tasks ("yesterday", "last week"), Arrange mode with sticky notes, and Review or Don't allow right on a card that waits for you
+- **Dashboard** cards you can drag, and a tidier menu
+- **All apps**: what the AI may do in each app; every app starts on Ask first
+- **Terminal commands**: Allowed, Asks first and Blocked lists; a blocked attempt can be allowed once or always (that exact command only)
+- **Routines** page, and network checks such as ping that work inside the sandbox
+- **AI vision and voice** page; the picture model needs 16 GB and is greyed out with the reason on smaller computers
+- **Code and git**: GitHub, GitLab or your own server. The AI reads the repositories you pick; branches, pushes, pull requests, comments and workflow runs ask first; nothing is deleted
+- **Google Workspace (preview)**: Gmail, Calendar, Drive, Docs, Sheets, Slides and Contacts. Read only plus email drafts by default, each email asks before it goes, and edits show every changed value with Undo
+- **Translate** chips that pick the language, and fixes for 60 findings from four reviewers
 
-| Safety | Apps inventory |
+| Home map | Deck |
 |---|---|
-| ![Safety](docs/screenshots/v0.5/pages/safety.png) | ![Apps inventory](docs/screenshots/v0.5/pages/apps-inventory.png) |
+| ![Home map](docs/screenshots/v0.6/pages/home.png) | ![Deck](docs/screenshots/v0.6/pages/deck.png) |
 
-| Mail card | History |
+| Code and git | Google Workspace |
 |---|---|
-| ![Mail card](docs/screenshots/v0.5/pages/mail-card.png) | ![History](docs/screenshots/v0.5/pages/history.png) |
+| ![Code and git](docs/screenshots/v0.6/pages/git.png) | ![Google Workspace](docs/screenshots/v0.6/pages/google.png) |
 
 The screenshots use test data. The display-card pictures are in
-[docs/screenshots/v0.5](docs/screenshots/v0.5).
+[docs/screenshots/v0.6](docs/screenshots/v0.6).
 
 ## Not tested yet
 
-Real models, real cloud keys, real Google, Microsoft and Zoom sign-ins and mail
-sending, Telegram's real servers, real Wi-Fi, a real microphone, and UTM, VirtualBox
-and VMware themselves. All were tested against stand-ins on the build machine (model
-downloads are blocked there). The full list is in [TEST-RESULTS](docs/TEST-RESULTS.md).
+Real models, real cloud keys, real Google, GitHub, GitLab, Microsoft and Zoom
+sign-ins, Telegram's real servers, real Wi-Fi, a real microphone, and UTM,
+VirtualBox and VMware themselves. All were tested against stand-ins on the build
+machine (model downloads are blocked there). Google sign-in with one press needs the
+Agent-OS Google app, which Google hasn't verified yet; until then add your own client
+ID. The full list is in [TEST-RESULTS](docs/TEST-RESULTS.md).
 
 ## Source
 

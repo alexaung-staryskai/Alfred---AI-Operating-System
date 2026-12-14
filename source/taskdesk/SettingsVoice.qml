@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Settings, Voice (v0.5). Voice and screen reading come as add-ons (the ISO doesn't carry their programs):
+// Settings, AI vision and voice (v0.5). Voice and screen reading come as add-ons (the ISO doesn't carry their programs):
 // when one is missing, its card says what it brings and gets it. After that come the separate downloads: the speech
 // model (pick or download), spoken answers, meeting notes, and the small vision model that describes pictures.
 // GET /api/addons, POST /api/addons/install|remove {name}, GET /api/voice/models, POST /api/voice/model {name},
@@ -64,7 +64,7 @@ ColumnLayout {
         property string brings: ""
         readonly property var a: vc.addon(name) || ({ parts: [], size_mb: 0, state: "idle" })
         readonly property bool working: a.state === "installing"
-        Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.alignment: Qt.AlignTop; stripe: app.th.amber
+        Layout.fillWidth: true; stripe: app.th.amber
         ColumnLayout {
             width: parent.width; spacing: 8
             Lab { text: app.th.up(ac.what + " add-on") }
@@ -105,9 +105,9 @@ ColumnLayout {
     }
 
     // ---------------------------------------------------------------- add-ons that are missing
-    GridLayout {
+    ColumnLayout {
         visible: !vc.voiceOn || !vc.ocrOn
-        Layout.fillWidth: true; columns: width > 760 ? 2 : 1; columnSpacing: 14; rowSpacing: 14
+        Layout.fillWidth: true; spacing: 14
         AddonCard { visible: !vc.voiceOn; name: "voice"; what: "Voice"
                     brings: "Speak requests instead of typing, take meeting notes, hear short answers read aloud, and send voice notes from your phone or Telegram." }
         AddonCard { visible: !vc.ocrOn; name: "ocr"; what: "Screen reading"
@@ -115,11 +115,11 @@ ColumnLayout {
     }
 
     // ---------------------------------------------------------------- voice: speech model, answers, meetings
-    GridLayout {
+    ColumnLayout {
         visible: vc.voiceOn
-        Layout.fillWidth: true; columns: width > 760 ? 2 : 1; columnSpacing: 14; rowSpacing: 14
+        Layout.fillWidth: true; spacing: 14
         Panel {
-            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.alignment: Qt.AlignTop; stripe: app.th.c1
+            Layout.fillWidth: true; stripe: app.th.c1
             ColumnLayout {
                 width: parent.width; spacing: 8
                 Lab { text: app.th.up("Speech model") }
@@ -157,7 +157,7 @@ ColumnLayout {
             }
         }
         ColumnLayout {
-            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.alignment: Qt.AlignTop; spacing: 14
+            Layout.fillWidth: true; spacing: 14
             Panel {
                 Layout.fillWidth: true; stripe: app.th.c4
                 ColumnLayout {
@@ -199,26 +199,35 @@ ColumnLayout {
     }
 
     // ---------------------------------------------------------------- screen reading: describing pictures, add-ons
-    GridLayout {
+    ColumnLayout {
         visible: vc.voiceOn || vc.ocrOn
-        Layout.fillWidth: true; columns: width > 760 ? 2 : 1; columnSpacing: 14; rowSpacing: 14
+        Layout.fillWidth: true; spacing: 14
         Panel {
             id: visPanel
             visible: vc.ocrOn
-            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.alignment: Qt.AlignTop; stripe: app.th.c3
+            Layout.fillWidth: true; stripe: app.th.c3
             readonly property bool getting: !!vc.visDl && (vc.visDl.state === "downloading" || vc.visDl.state === "starting")
             ColumnLayout {
                 width: parent.width; spacing: 8
-                Lab { text: app.th.up("Describing pictures") }
+                readonly property bool ramOff: vc.vis.ram_ok === false && !vc.vis.model
+                RowLayout { spacing: 8
+                    Lab { text: app.th.up("Seeing pictures (optional, larger)") }
+                    Rectangle { visible: parent.parent.ramOff; radius: height / 2; color: app.th.amberSoft
+                                implicitWidth: noTxt.implicitWidth + 16; implicitHeight: noTxt.implicitHeight + 6
+                                Text { id: noTxt; anchors.centerIn: parent; text: "Not available on this computer"
+                                       font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; color: app.th.amberText } } }
                 Line { font.weight: Font.Bold
                        text: vc.vis.model ? "In use: " + vc.vis.model : "Text only for now" }
                 Sub { text: vc.vis.model ? "When you read the screen, you can ask what a picture or a chart shows. It stays on this computer."
-                                         : "Reading the screen finds text. A small vision model can also say what a picture or a chart shows. Optional." }
+                                         : "A vision model can describe photos, charts and what is on screen, not just read the words. Optional." }
+                Sub { visible: parent.ramOff; color: app.th.text
+                      text: "This needs 16 GB of memory, and this computer has " + (vc.vis.ram_gb || "less than 16") + " GB of usable memory (some goes to graphics). The picture model runs beside the main AI model, so on "
+                            + (vc.vis.ram_gb || "this") + " GB both would slow down. Screen reading still reads text from pictures." }
                 Bar { visible: visPanel.getting
                       pct: vc.visDl && vc.visDl.total ? 100 * (vc.visDl.done || 0) / vc.visDl.total : 0 }
                 Sub { visible: !!vc.visDl && vc.visDl.state === "error" && !!vc.visDl.error; color: app.th.amberText; text: vc.visDl ? (vc.visDl.error || "") : "" }
                 RowLayout { Layout.fillWidth: true; spacing: 8
-                    Btn { visible: !vc.vis.model && !visPanel.getting; kind: "primary"
+                    Btn { visible: !vc.vis.model && !visPanel.getting; kind: "primary"; enabled2: vc.vis.ram_ok !== false
                           text: "Get " + (vc.vis.name_offer || (vc.visOffer ? vc.visOffer.name : "the vision model")) + (vc.vis.size_h ? " (" + vc.vis.size_h + ")" : "")
                           onClicked: app.api("POST", "/api/ocr/vision", { action: "get" }, function(o, code) {
                               if (code === 404) app.say("This needs a newer Agent-OS service."); vc.load(); app.refresh() }) }
@@ -230,7 +239,7 @@ ColumnLayout {
             }
         }
         Panel {
-            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.alignment: Qt.AlignTop; stripe: app.th.c5
+            Layout.fillWidth: true; stripe: app.th.c5
             ColumnLayout {
                 width: parent.width; spacing: 8
                 Lab { text: app.th.up("Add-ons on this computer") }

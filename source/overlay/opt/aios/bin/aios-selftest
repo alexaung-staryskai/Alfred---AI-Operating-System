@@ -10,6 +10,12 @@ for i in $(seq 1 120); do curl -s -m 2 http://127.0.0.1:7700/api/health >/dev/nu
 for j in $(seq 1 30); do AIOS_TOKEN=$(cat "${AIOS_TOKEN_FILE:-/nonexistent}" 2>/dev/null || cat "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/aios-token" 2>/dev/null || cat ~/.local/share/aios/api-token 2>/dev/null || cat /var/lib/aios-data/api-token 2>/dev/null); [ -n "$AIOS_TOKEN" ] && break; sleep 1; done
 export AIOS_TOKEN
 say "service up after ${i} tries; labwc=$(pgrep -c labwc) taskdesk=$(pgrep -fc taskdesk/main.qml)"
+# What the desk and labwc logged, now and a few minutes later (a desk that starts but draws wrongly shows here).
+desklog() { say "desk-log $1 labwc=$(pgrep -c labwc) taskdesk=$(pgrep -fc taskdesk/main.qml)"
+  for f in taskdesk.log labwc.log display.log; do tail -n 25 ~/.local/state/$f 2>/dev/null | while IFS= read -r l; do say "desk-log $1 $f: $l"; done; done
+  sort ~/.local/state/taskdesk.log 2>/dev/null | uniq -c | sort -rn | head -n 12 | while IFS= read -r l; do say "desk-log $1 most-repeated: $l"; done; }
+desklog start
+( sleep 240; desklog 4min; sleep 360; desklog 10min ) &
 # Quick checks first: network, name lookup, tools.
 say "net $(nmcli -t -f DEVICE,TYPE,STATE device 2>&1 | tr '\n' ' ')"
 say "dns $(grep -c '^nameserver' /etc/resolv.conf) nameserver(s) in resolv.conf; $(getent hosts archive.ubuntu.com >/dev/null && echo 'name lookup ok' || echo 'name lookup failed')"
@@ -42,8 +48,12 @@ python3 /opt/aios/tests/api_test.py --hold-approval "${AIOS_HOLD:-75}" --model-t
 # the model loading card, the action log's seal.
 /opt/aios/tests/run-v05-test.sh 2>&1 | while IFS= read -r l; do say "v05 $l"; done
 # v0.5 also: phone and Telegram, voice and screen-reading add-ons, file paths, Apps inventory,
-# time zone, and the model comparison (all against stand-ins).
-for t in v05-integration paths inventory timezone model-compare; do
+# time zone, the model comparison, routines and command rules (all against stand-ins).
+for t in v05-integration paths inventory timezone model-compare routines cmdrules; do
+  /opt/aios/tests/run-$t-test.sh 2>&1 | while IFS= read -r l; do say "$t $l"; done
+done
+# v0.6: All apps, Deck and dashboard order, Home map, Writer, Code and git (all against stand-ins).
+for t in allapps homemap writer gitconn; do
   /opt/aios/tests/run-$t-test.sh 2>&1 | while IFS= read -r l; do say "$t $l"; done
 done
 for t in remote media; do

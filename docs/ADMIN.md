@@ -1,6 +1,6 @@
-# Agent-OS v0.5 for IT: records, checks and rollout
+# Agent-OS v0.6 for IT: records, checks and rollout
 
-This page is for whoever looks after Agent-OS for a team. v0.5 is a test
+This page is for whoever looks after Agent-OS for a team. v0.6 is a test
 build: try it in a virtual machine or on a spare computer first.
 
 ## What the system keeps
@@ -127,6 +127,83 @@ writes `/etc/timezone`. The choice is kept in the user's settings and set
 again at start when the computer reads another zone; `aios-install` copies
 it to the installed system. Each change is in the action log.
 
+## Routines
+
+Routines is one of the signed default skills (`skills/routines`). A user
+asks in plain words, for example "every weekday at 8 summarize my mail" or
+"when a file lands in Downloads, sort it", and the agent uses three tools:
+`routine_list`, `routine_create` and `routine_change` (pause, turn back on,
+change, delete). They show in Tools as "Your tasks and routines".
+
+- **Nothing is saved before an OK.** Saving, changing and deleting each show
+  a card with the schedule in plain words, the next run and what each run
+  will do. These cards are asked every time and can't be allowed in advance
+  in Access. Pausing needs no card, because it can be undone. Turning a
+  routine back on shows a card only when a run that started on its own, or
+  one that read mail or web pages, asked for it.
+- **Each run still asks.** A routine gets no OKs of its own, apart from
+  reading the folder that a file trigger watches (the card says so). Files,
+  commands, the web, mail and the calendar ask on a card unless the user
+  already allowed them in Access.
+- **Unclear times are refused.** If no time is named, 08:00 is used and the
+  card says so. Repeats the scheduler can't do, such as "every 2 weeks", or a
+  folder that doesn't exist, get a plain note and nothing is saved. The same
+  routine can't be saved twice.
+- **Saving doesn't run it.** The first run is at the next scheduled time or
+  the next matching file or mail.
+- **Delete** ends the routine like Stop and mark done on its task card, and
+  ends its OKs; Reopen on that card brings it back.
+- **Stop** refuses all three tools while it is on.
+- Every save, change, pause, resume and delete is in the action log under
+  Changes, with how it was allowed.
+
+Test: `tests/run-routines-test.sh` (also part of `aios-selftest`).
+
+## Command rules
+
+Settings > Command rules decides which terminal commands the AI's
+`run_command` tool may run without a card. Every command still runs in the
+command sandbox; the rules only decide whether the user is asked first.
+
+- **Groups and states.** Commands are grouped (Look at the system and files,
+  Network checks, Change files and folders, Programs and scripts, Downloads
+  and web, Admin and system changes, Disks, Power, Everything else). Each
+  group, and any single command, is Allowed, Asks first or Blocked; a rule
+  for one command beats its group. By default everything asks first, except
+  Admin, Disks and Power, which are blocked (they can't work in the sandbox,
+  and Agent-OS has its own power menu and Storage settings).
+- **How a line is decided.** The line is split on `|`, `||`, `&&` and `;`;
+  each part's first word counts (after `VAR=1`, a path or quotes), and so do
+  wrappers such as `env`, `timeout` and `xargs` and the command they start,
+  `find -exec`, and the text of `bash -c '...'`. Any blocked word blocks the
+  line, also inside `$( )` or backticks. A line runs without a card only when
+  every word is allowed, it has no `$`, backticks, `<` `>`, `\`, new lines or
+  background `&`, it asks for no writable folder and no network (a read-only
+  network check such as `ping -c 1` is fine), the sandbox is on, and the task
+  hasn't read outside text (then the card shows anyway). Anything else shows
+  the card as before.
+- **Blocked** commands are not run: the model is told so in a sentence, the
+  action log has "Blocked by your rules", and the Safety page lists the
+  attempt. There, and for commands the sandbox stopped, the user can choose
+  **Allow once** (the exact line runs once without a card if asked again
+  within 30 minutes, still boxed; a line that needs folders or the network
+  still asks), **Always allow <word>** (writes a rule) or **Keep blocked**.
+- **Only the user changes them.** The rules are kept in
+  `<data>/command-rules.json` (the AI's own data folder, which the sandbox
+  hides and the file tools refuse), written atomically, holding only the
+  differences from the defaults. The AI has no tool for them. The API needs
+  the desk key: `GET /api/commands/rules` (groups, rules and the last 50
+  command events), `POST /api/commands/rules` with `{"group", "state"}` or
+  `{"command", "state"}` (`state` is `allow`, `ask`, `block`, or `default`),
+  `POST /api/commands/rules/reset`, and
+  `POST /api/safety/blocked/<id>/allow` with `{"how": "once"|"always"|"keep"}`.
+  Every change is in the action log under Access as a settings change.
+- **Stop** still refuses every command, and routines follow the same rules.
+  If the sandbox is switched off, rules never skip the card for commands
+  that would run outside it.
+
+Test: `tests/run-cmdrules-test.sh` (also part of `aios-selftest`).
+
 ## Testing a model before rollout
 
 `aios-model-eval` (in a terminal) scores the loaded model on 20 cases: does it
@@ -181,7 +258,60 @@ drive named AIOS-MODELS, then run:
 
 The report marks it "(test only)".
 
-## Not in v0.5
+## New in v0.6: settings to check
+
+| Setting | Where | Default | What it does |
+|---|---|---|---|
+| AI permission per app | Settings > All apps | Ask first, for every app | Whether the AI may open or work in each app: Ask first, Allowed or Never |
+| Remember this? | Memory | Ask | After a task, Home asks before anything is kept. Always saves without asking, except for a task that read outside text (mail, web, files from others) |
+| Command rules | Safety > Terminal commands | Exact command | Always allow covers only the exact line. A block added later removes matching Always-allow lines |
+| Picture model | Settings > AI vision and voice | Off | Needs 16 GB of memory. On smaller computers it is greyed out with the reason |
+| Code and git | Tools and connections > Code and git | Read allowed; branch, push, pull request, comment and workflow ask first; push to main asks first; delete never | One GitHub, GitLab or own-server account, picked repositories only |
+| Google Workspace | Tools and connections > Google Workspace | Read only, plus email drafts. Every send asks, one email at a time | Per-service levels: see the Connectors guide |
+
+Every change to these settings is written to the action log as a settings change,
+with the old and new values.
+
+## Hosts Agent-OS contacts
+
+Nothing is contacted until the user switches the feature on.
+
+| Feature | Hosts |
+|---|---|
+| Model downloads | huggingface.co |
+| Voice and screen-reading packs | raw.githubusercontent.com (this project's repository), checked against the Agent-OS signature; voice models from huggingface.co |
+| Google Workspace | accounts.google.com, oauth2.googleapis.com, openidconnect.googleapis.com, www.googleapis.com, gmail.googleapis.com, docs.googleapis.com, sheets.googleapis.com, slides.googleapis.com, people.googleapis.com |
+| Microsoft 365 | login.microsoftonline.com, graph.microsoft.com |
+| Zoom | zoom.us, api.zoom.us |
+| Code and git | github.com, api.github.com, gitlab.com (or your GitLab), your own git server |
+| Telegram bot | api.telegram.org |
+| Cloud models (off by default) | the provider you add |
+
+## Tokens: where they are and how to take them back
+
+Sign-in tokens for Google, Microsoft, Zoom and git are kept in a private file that
+only the user's account can read (`~/.local/share/aios/secrets/`, or on the data
+disk when there is one). The file is not encrypted, so turn on full-disk encryption
+when you install to a laptop. To take access back:
+
+- **Google:** press Disconnect on the Google Workspace page, which deletes the key
+  and asks Google to take back its access, or remove Agent-OS at
+  myaccount.google.com/permissions.
+- **GitHub or GitLab:** delete the token in the service's own settings, then press
+  Disconnect on the Code and git page.
+- **Your own git server:** remove the AI's public key from the server.
+
+## Not in v0.6
+
+- **No admin lock on settings:** the user can change every setting above. A policy
+  file an administrator can lock, and custom policies on prompts and data, are
+  planned for v0.7 (the policy engine).
+- **One account per service:** one Google account and one git account at a time.
+- **Not tried for real:** Google sign-in with one press needs the Agent-OS Google app,
+  which Google still has to verify. Until then, add your own client ID. The git and
+  Google tools were tested against stand-in services, not the real ones.
+
+## Not in v0.5 (still true)
 
 Fleet policy (settings pushed to many computers), central log collection,
 single sign-on and phone access from outside the Wi-Fi are not in v0.5. Each computer is set up on its own.

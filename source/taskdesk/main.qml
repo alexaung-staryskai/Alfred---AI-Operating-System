@@ -20,6 +20,8 @@ ApplicationWindow {
     property string page: "desk"
     property string settingsTab: "network"
     property string appsTab: "apps"     // Apps page: apps | models | get
+    property string allAppsOpen: ""     // test hook: All apps opens with this app's dots menu (or "add-<id>": its Add box)
+    property string appsPick: ""        // All apps > What it can reach: the inventory id to show picked
     property string home: st.home || "/home/aios"
     property bool welcomeDismissed: false
     property bool motion: st.motion !== false
@@ -40,10 +42,70 @@ ApplicationWindow {
     // [page, menu name, extra words the menu search also matches]. Apps inventory sits with the safety pages.
     readonly property var pages: [["desk", "Desk", "home history tasks"], ["calendar", "Calendar", "events meetings invites"], ["files", "Files", "documents folders"],
                                   ["memory", "Memory", "notes mind map"], ["models", "Models", "ai model download"],
-                                  ["access", "Access", "permissions grants allowed"], ["actions", "Action log", "undo audit what happened"], ["safety", "Safety", "stop blocked permissions today"],
+                                  ["routines", "Routines", "schedule repeat every daily weekly reminders jobs"], ["access", "Access", "permissions grants allowed"], ["actions", "Action log", "undo audit what happened"], ["safety", "Safety", "stop blocked permissions today"],
                                   ["apps", "Apps inventory", "inventory permissions apps installed remove sbom get install flathub"],
                                   ["skills", "Skills", "skill"], ["tools", "Tools and connections", "connectors mcp gmail google microsoft"],
-                                  ["browser", "Light browser", "web"], ["settings", "Settings", "preferences phone telegram voice display time zone folders"]]
+                                  ["google", "Google Workspace", "gmail google calendar drive docs sheets slides contacts connect sign in"],
+                                  ["git", "Code and git", "github gitlab git repository code pull request branch ssh"],
+                                  ["browser", "Light browser", "web"], ["settings", "Settings", "preferences phone telegram voice vision ocr screen reading display time zone folders"],
+                                  ["settings/commands", "Terminal commands", "command rules allow block sandbox settings permissions"],
+                                  ["allapps", "All apps", "apps programs open launch writer calc firefox terminal flathub add"]]
+    // v0.6 grouped menu: [page, name, icon]. Safety opens its own rows under it.
+    readonly property var menuGroups: [["Apps", [["desk", "Home", "home"], ["calendar", "Calendar", "cal"], ["files", "Files", "files"],
+                                                 ["memory", "Memory", "memory"], ["allapps", "All apps", "apps"]]],
+                                       ["AI", [["models", "Models", "model"], ["skills", "Skills", "skill"], ["routines", "Routines", "routine"],
+                                               ["tools", "Tools and connections", "tools"]]]]
+    readonly property var safetyRows: [["safety", "Safety overview", "Today's actions, blocked attempts", "shieldPlain"],
+                                       ["actions", "Action log", "Every AI action, with Undo", "log"],
+                                       ["access", "Access and permissions", "What each app and model may do", "key"],
+                                       ["apps", "Apps inventory", "App, account, files, libraries, kernel", "flow"],
+                                       ["settings/commands", "Terminal commands", "What the AI may run without asking", "term"]]
+    // menu search: [page or action, name, where it lives, icon, extra words]
+    readonly property var menuIndex: [
+        ["desk", "Home", "Apps", "home", "desk start tasks"], ["calendar", "Calendar", "Apps", "cal", "events meetings invites"],
+        ["files", "Files", "Apps", "files", "documents folders find"], ["memory", "Memory", "Apps", "memory", "notes mind map remember"],
+        ["allapps", "All apps", "Apps", "apps", "programs open launch writer calc firefox terminal flathub add"],
+        ["models", "Models", "AI", "model", "ai model download qwen"], ["skills", "Skills", "AI", "skill", "skill"],
+        ["!newskill", "New skill", "AI · the + on the Skills row", "plus", "make create skill"],
+        ["routines", "Routines", "AI", "routine", "schedule repeat every daily weekly reminders jobs"],
+        ["tools", "Tools and connections", "AI", "tools", "connectors mcp gmail google microsoft git github gitlab"],
+        ["google", "Google Workspace", "AI · Tools and connections", "mail", "gmail google calendar drive docs sheets slides contacts connect"],
+        ["git", "Code and git", "AI · Tools and connections", "flow", "github gitlab git repository code pull request branch ssh"],
+        ["safety", "Safety overview", "Safety", "shieldPlain", "stop blocked today"],
+        ["actions", "Action log", "Safety", "log", "undo audit what happened seal"],
+        ["access", "Access and permissions", "Safety", "key", "permissions grants allowed"],
+        ["apps", "Apps inventory", "Safety · also a button on All apps", "flow", "inventory sbom installed remove kernel libraries model permissions"],
+        ["settings/commands", "Terminal commands", "Safety", "term", "command rules allow block sandbox ping"],
+        ["browser", "Light browser", "All apps", "globe", "web walled off"],
+        ["!themes", "Theme: Default, HUD, Helm", "Swatches at the bottom of this menu", "gear", "theme colours dark look"],
+        ["settings", "Settings", "Footer bar", "gear", "preferences"],
+        ["!help", "Help and problem report", "Footer bar · Help", "help", "problem report bug"],
+        ["!power", "Power and log out", "Footer bar · Power, also on the top bar", "powerIcon", "shut down restart lock log out"],
+        ["settings/network", "Wi-Fi", "Settings · Network", "wifi", "network internet wireless"],
+        ["settings/display", "Display and resolution", "Settings · Display", "gear", "screen scale resolution time zone"],
+        ["settings/voice", "AI vision and voice", "Settings", "mic", "voice speech ocr screen reading pictures vision"],
+        ["settings/phone", "Phone", "Settings", "phone", "phone app remote"],
+        ["settings/telegram", "Telegram", "Settings", "mail", "telegram bot"]]
+    readonly property var menuHits: {
+        var q = menuQ.trim().toLowerCase(); if (!q) return []
+        return menuIndex.filter(function(r) { return (r[1] + " " + r[2] + " " + r[4]).toLowerCase().indexOf(q) >= 0 }).slice(0, 7)
+    }
+    property bool menuSafetyOpen: false
+    property int allAppsCount: 0
+    function menuGo(id) {
+        agentMenu.close()
+        if (id === "!newskill") { page = "skills"; skillsPage.openWizard() }
+        else if (id === "!help") helpPop.open()
+        else if (id === "!power") powerMenu.open()
+        else if (id === "!themes") agentMenu.open()
+        else if (id === "desk") setView("home")
+        else goPage(id)
+    }
+    // a menu row's page: "settings/<tab>" opens that settings tab
+    function goPage(id) { if (id.indexOf("settings/") === 0) openSettings(id.substring(9)); else page = id }
+    function pageOn(id) { return id.indexOf("settings/") === 0 ? page === "settings" && settingsTab === id.substring(9) : page === id && !(id === "settings" && settingsTab === "commands") }
+    // the Action log, showing one group (and one row, when an id is given)
+    function openActions(group, id) { actionLogPage.group = group || "all"; actionLogPage.q = ""; if (id) actionLogPage.sel = id; page = "actions" }
     property string menuQ: ""
     function menuMatch(row) {
         var q = menuQ.trim().toLowerCase()
@@ -85,8 +147,8 @@ ApplicationWindow {
     function resumeAll() { api("POST", "/api/safety/resume", {}, function() { refresh() }) }
     function startListening() {
         if (frozen) { say("AI is stopped. Press Resume all to send requests."); return }
-        if (st.voice && voice.addon === false) { say(voice.why_not || "Voice isn't on this computer yet. Get it in Settings, Voice."); openSettings("voice"); return }
-        if (st.voice && voice.model === "") { say("No speech model yet. Choose one in Settings, Voice."); openSettings("voice"); return }
+        if (st.voice && voice.addon === false) { say(voice.why_not || "Voice isn't on this computer yet. Get it in Settings, AI vision and voice."); openSettings("voice"); return }
+        if (st.voice && voice.model === "") { say("No speech model yet. Choose one in Settings, AI vision and voice."); openSettings("voice"); return }
         listenText = ""; listening = true
         api("POST", "/api/voice/listen", { action: "start" }, function(o, code) {
             if (code === 404) say("Speaking requests needs a newer Agent-OS service.")
@@ -105,14 +167,20 @@ ApplicationWindow {
         })
     }
     function readScreen() {
-        if (st.ocr && st.ocr.addon === false) { say(st.ocr.why_not || "Screen reading isn't on this computer yet. Get it in Settings, Voice."); openSettings("voice"); return }
+        if (st.ocr && st.ocr.addon === false) { say(st.ocr.why_not || "Screen reading isn't on this computer yet. Get it in Settings, AI vision and voice."); openSettings("voice"); return }
         ocrPop.open()
     }
     function openApprovals() { if (richPending.length) apprPop.open(); else needMenu.open() }
     readonly property var richPending: (st.pending || []).filter(function(p) {
-        return !!p.card && ["mail", "invite", "system"].indexOf(p.card.type) >= 0 })
+        return !!p.card && ["mail", "invite", "system", "routine"].indexOf(p.card.type) >= 0 })
     property string mapPick: ""         // the task picked on the map
-    property bool dashEdit: false       // the dashboard's Edit tiles mode
+    property bool dashEdit: false       // the dashboard's Arrange mode
+    property string dashDemo: ""        // snapshot hook for the dashboard's move states
+    property bool deckClean: false      // the Deck shows the Clean layout (its own request box)
+    property string deckDemo: ""        // snapshot hook for the Deck's states
+    property string writerTask: ""      // v0.6: the Writer draft or summary the Deck's panel follows
+    property string quickDemo: ""       // snapshot hook: the request box's list for this text
+    property string writerDemo: ""      // snapshot hook: show the newest Writer task of this kind (writer_draft, writer_summary)
     property string useFrom: ""         // the request box starts a task that uses this task's result
     readonly property int needCount: Math.max(st.needs_you || 0, (st.pending || []).length)
     function showOnMap(id) { mapPick = id || ""; setView("map") }
@@ -156,8 +224,8 @@ ApplicationWindow {
                   queued: th.muted, later: th.muted, done: th.good })[stateKey(t)]
     }
     function repeats(t) { return !!(t.schedule || t.trigger) || t.ttype === "recurring" }
-    function everyWord(t) { return Words.everyShort(t.schedule, t.trigger) }     // short: Hourly, Daily...
-    function schedText(t) { return Words.everyLong(t.schedule, t.trigger, home) }  // long: Every day at 07:00
+    function everyWord(t) { return (t.routine_paused ? "Paused · " : "") + Words.everyShort(t.schedule, t.trigger) }     // short: Hourly, Daily...
+    function schedText(t) { return (t.routine_paused ? "Paused · " : "") + Words.everyLong(t.schedule, t.trigger, home) }  // long: Every day at 07:00
     function kindWord(t) { return Words.kindOf(t) }                                 // One-off, Project, Repeats
     function when(ts) {         // 07:00 today, Mon 07:00 on another day
         if (!ts) return ""
@@ -319,6 +387,29 @@ ApplicationWindow {
         api("POST", "/api/tasks", b, function() { refresh() })
         page = "desk"
     }
+    // v0.6: run one row of the request box's list (QuickSuggest.qml). Opening an app by name needs no model, so it works
+    // even while the AI is stopped; a Writer draft or summary is a task like any other.
+    function quickRun(row, text) {
+        if (!row) return
+        if (row.kind === "open") {
+            api("POST", "/api/allapps/" + row.app + "/open", {}, function(o, code) {
+                if (code !== 200) { say((o && o.error) || "Couldn't open that."); return }
+                if (o && o.page) { goPage(o.page); return }
+                say(row.title.replace(/^Open /, "Opening ") + ".")
+            })
+            return
+        }
+        if (frozen) { say("AI is stopped. Press Resume all to send requests."); return }
+        if (row.kind === "draft" || row.kind === "summary") {
+            api("POST", "/api/writer/" + row.kind, { text: text }, function(o, code) {
+                if (code !== 200 || !o) { say((o && o.error) || "Couldn't start that."); return }
+                writerTask = o.task
+                refresh()
+            })
+            return
+        }
+        ask(text)
+    }
     function decide(taskId, reqId, decision, answer) {
         var b = { request: reqId, decision: decision }
         if (answer) b.answer = answer
@@ -381,6 +472,7 @@ ApplicationWindow {
         return ({ "file.read": "read", "file.list": "open folder", "file.write": "write", "command.run": "run",
                   "app.install": "install", "disk.format": "erase disk", "web.read": "read web", "web.search": "search web", "skill.save": "save skill", "weather.read": "weather", "calendar.read": "calendar",
                   "calendar.add": "add event", "calendar.move": "move event", "connector.read": "read service",
+                  "routine.save": "save routine", "routine.change": "change routine",
                   "gpu.install": "install driver", "disk.install": "install OS", "cloud.send": "send to cloud" })[k] || k
     }
     function askLine(p) { return AskWords.line(p, home) }
@@ -415,13 +507,14 @@ ApplicationWindow {
     // open: menu | power | model (the status panel) | wifi | fan | details | power-ask
     //       needs | bell | toast | edit (dashboard tiles) | pick (map: a task that uses another) | use (box uses a result)
     //       sandbox-ask (Settings: turn the sandbox off?) | type-<words> (the request box holds these words)
+    //       cmd-open-<group> | cmd-find-<word> | cmd-reset (Settings > Command rules: a group open, a search, the reset question)
     Component.onCompleted: {
         var a = Qt.application.arguments
         for (var i = 0; i < a.length; i++) {
             if (a[i].indexOf("--snapshot=") === 0) {
                 var parts = a[i].substring(11).split(":")
                 snap.path = parts[0]; snap.interval = parseInt(parts[1] || "3000")
-                if (parts[2]) { var pg = parts[2].split("/"); app.page = pg[0]; if (pg[1]) { if (pg[0] === "desk") app.viewPick = pg[1]; else if (pg[0] === "apps") app.appsTab = pg[1]; else app.settingsTab = pg[1] } }
+                if (parts[2]) { var pg = parts[2].split("/"); app.page = pg[0]; if (pg[1]) { if (pg[0] === "desk") app.viewPick = pg[1]; else if (pg[0] === "apps") app.appsTab = pg[1]; else if (pg[0] === "allapps") app.allAppsOpen = pg[1]; else app.settingsTab = pg[1] } }
                 if (parts[3]) app.themeName = parts[3]
                 snap.open = parts[4] || ""
                 snap.start(); opener.start()
@@ -460,7 +553,7 @@ ApplicationWindow {
         }
     }
     // v0.5 hooks: stop | seal | loading | acting | meeting | voice | ocr | approvals | approval-mail | approval-invite |
-    //   approval-system | history | safety | phone | telegram | voice-settings | privacy | empty (Home first start) |
+    //   approval-system | approval-routine | approval-routine-change | history | safety | phone | telegram | voice-settings | privacy | empty (Home first start) |
     //   card (Home: the first marker's card) | tip (Home: hover the first marker) | rings-timeline | state-<name> |
     //   speak | read-screen (press the Speak or Read-screen button) | welcome (first start: no model, time zone not
     //   chosen; states/first-start.json) | welcome-tz (its time zone step) | tz-pick (Settings > Display: the list open)
@@ -473,6 +566,10 @@ ApplicationWindow {
             else if (o === "voice") { snapState("voice"); app.listening = true; app.listenText = "" }
             else if (o === "ocr") { ocrPop.open(); ocrPop.read("screen") }
             else if (o === "speak" || o === "read-screen") { pressHook.what = o; pressHook.start() }   // after the state is in
+            else if (o === "approval-routine" || o === "approval-routine-change") {
+                // a routine to save ("every weekday at 8 summarize my mail"), or one to change and one to delete
+                snapState(o === "approval-routine" ? "approvals-routine" : "approvals-routine-change"); apprPop.only = "routine"; apprTimer.start()
+            }
             else if (o === "approvals" || o.indexOf("approval-") === 0) {
                 snapState("approvals"); apprPop.only = o === "approvals" ? "" : o.substring(9); apprTimer.start()
             }
@@ -482,10 +579,11 @@ ApplicationWindow {
             else if (o === "voice-settings") app.openSettings("voice")
             else if (o === "phone-pair") { app.openSettings("phone"); settingsPage.hook("phone-pair") }
             else if (o === "empty") { snapState("empty"); homeHook.what = "empty"; homeHook.start() }
-            else if (o === "card" || o === "tip" || o === "rings-timeline") { homeHook.what = o; homeHook.start() }
+            else if (o === "card" || o === "tip" || o === "rings-timeline" || o.indexOf("map-") === 0) { homeHook.what = o; homeHook.start() }
             else if (o.indexOf("state-") === 0) snapState(o.substring(6))
             else if (o === "welcome" || o === "welcome-tz") { snapState("first-start"); if (o === "welcome-tz") welcomeHook.start() }
             else if (o.indexOf("tz-") === 0) settingsPage.hook(o)      // tz-pick: Settings > Display, the time zone list open
+            else if (o.indexOf("cmd-") === 0) settingsPage.hook(o)     // cmd-open-<group> | cmd-find-<word> | cmd-reset: Settings > Command rules
             else app.oldHook(o)
     }
     Timer { id: loadTimer; interval: 300; onTriggered: if (app.loading) loadPop.open() }
@@ -493,9 +591,10 @@ ApplicationWindow {
     Timer { id: apprTimer; interval: 300; onTriggered: apprPop.open() }
     Timer { id: pressHook; property string what: ""; interval: 700
             onTriggered: if (what === "speak") app.startListening(); else app.readScreen() }
-    Timer { id: homeHook; property string what: ""; interval: 300; onTriggered: deskPage.homeHook(what) }
+    Timer { id: homeHook; property string what: ""; interval: what.indexOf("map-") === 0 ? 1500 : 300; onTriggered: deskPage.homeHook(what) }
     function oldHook(o) {
             if (o === "menu") agentMenu.open()
+            else if (o === "menu-safety") { agentMenu.open(); app.menuSafetyOpen = true }
             else if (o.indexOf("menu-find-") === 0) { app.menuQ = o.substring(10); agentMenu.open() }
             else if (o === "power") powerMenu.open()
             else if (o === "model") modelMenu.open()
@@ -528,6 +627,10 @@ ApplicationWindow {
             else if (o === "bell") noteMenu.open()
             else if (o === "toast") { var nn = app.st.notices || []; if (nn.length) app.noteToasts = [{ n: nn[0], until: Date.now() + 60000 }] }
             else if (o === "edit") app.dashEdit = true
+            else if (o.indexOf("dash-") === 0) app.dashDemo = o.substring(5)
+            else if (o.indexOf("deck-") === 0) app.deckDemo = o.substring(5)
+            else if (o.indexOf("writer-") === 0) app.writerDemo = "writer_" + o.substring(7)
+            else if (o.indexOf("quick-") === 0) { app.quickDemo = o.substring(6).replace(/_/g, " "); quick.text = app.quickDemo }
             else if (o === "pick" || o === "use") {
                 var all = app.st.tasks || [], hit = all.filter(function(t) { return (t.uses || []).length > 0 })[0]
                 var done = all.filter(function(t) { return !!t.last_result })[0]
@@ -535,7 +638,39 @@ ApplicationWindow {
                 if (o === "use" && done) app.useResult(done.id)
             }
     }
-    Timer { id: maximizer; interval: 400; onTriggered: app.visibility = Window.Maximized }
+    Timer { id: maximizer; property bool wanted: false; interval: 400; onTriggered: { wanted = true; app.visibility = Window.Maximized } }
+    // When the screen changes size after the desk opened (a slow VM switching to its full
+    // resolution, or a new size picked in Settings), fill the new size: the compositor keeps the
+    // old maximized size otherwise and the desk sits in a corner (seen on ARM64 virtio-gpu).
+    readonly property int scrW: Screen.width
+    readonly property int scrH: Screen.height
+    onScrWChanged: if (maximizer.wanted) remax.restart()
+    onScrHChanged: if (maximizer.wanted) remax.restart()
+    // Some compositors don't resize a maximized window when the screen changes, and Qt may not
+    // hear about the change at all: so also compare the desk with the screen every few seconds.
+    // At most 3 tries per screen size, so a screen that won't let the desk grow can't cause a loop.
+    property string fitFor: ""
+    property int fitTries: 0
+    Timer {
+        interval: 4000; repeat: true; running: maximizer.wanted
+        onTriggered: {
+            if (Screen.width < 320 || Screen.height < 240) return
+            if (app.width >= Screen.width - 8 && app.height >= Screen.height - 8) return
+            var key = Screen.width + "x" + Screen.height
+            if (key !== app.fitFor) { app.fitFor = key; app.fitTries = 0 }
+            if (app.fitTries >= 3) return
+            app.fitTries++
+            remax.restart()
+        }
+    }
+    Timer {
+        id: remax; interval: 800
+        onTriggered: {
+            console.log("screen is " + Screen.width + "x" + Screen.height + ", desk is " + app.width + "x" + app.height + ": filling the screen again")
+            app.visibility = Window.Windowed; remax2.start()
+        }
+    }
+    Timer { id: remax2; interval: 400; onTriggered: { app.visibility = Window.Maximized; console.log("desk is now " + app.width + "x" + app.height) } }
     Timer { id: sizer; property int w: 0; property int h: 0; interval: 400; onTriggered: { app.width = w; app.height = h } }
     Timer { id: detScroll; property int y: 0; interval: 400; onTriggered: detailTab.scrollTo(y) }
     Timer {
@@ -560,7 +695,38 @@ ApplicationWindow {
         translate: "M4 6h9M8 4v2c0 4-2 7-4 8M6 10c1 2 3 3 5 3M13 20l4-9 4 9M14.5 17h5",
         fix: "M14 6a4 4 0 0 0-5 5l-6 6 3 3 6-6a4 4 0 0 0 5-5l-2 2-3-3z",
         meeting: "M9 3h6v11H9zM5 11a7 7 0 0 0 14 0M12 18v3",
-        spark: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"
+        spark: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6",
+        // v0.6: the grouped menu and All apps
+        home: "M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
+        cal: "M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5",
+        memory: "M6 3h12v18l-6-4-6 4z",
+        apps: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+        model: "M7 7h10v10H7z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4",
+        skill: "M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z",
+        tools: "M9 3v6 M15 3v6 M6 9h12v3a6 6 0 0 1-12 0z M12 18v3",
+        routine: "M20 12a8 8 0 1 1-2.3-5.6 M20 4v4h-4 M12 8v4l3 2",
+        globe: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M3 12h18 M12 3c3 3.5 3 14.5 0 18 M12 3c-3 3.5-3 14.5 0 18",
+        gear: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z M12 2v3 M12 19v3 M2 12h3 M19 12h3 M4.9 4.9l2.1 2.1 M17 17l2.1 2.1 M4.9 19.1L7 17 M17 7l2.1-2.1",
+        term: "M3 5h18v14H3z M7 9l3 3-3 3 M12 15h5",
+        folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M3 10h18",
+        doc: "M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6",
+        sheet: "M4 4h16v16H4z M4 10h16 M4 15h16 M10 4v16",
+        fox: "M12 3a9 9 0 1 0 9 9 M21 12c0-3-2-6-5-7 1 2 0 4-2 4-3 0-4 3-2 5",
+        edit: "M4 20h4L19 9l-4-4L4 16z M14 6l4 4",
+        pulse: "M3 12h4l2-5 4 10 2-5h6",
+        slides: "M3 5h18v12H3z M12 17v4 M8 21h8 M7 9h6 M7 12h10",
+        mailbox: "M3 6h18v12H3z M3 7l9 6 9-6 M17 3v3",
+        pic: "M3 5h18v14H3z M3 16l5-5 4 4 3-3 6 6 M15 8.5h.01",
+        play: "M3 5h18v14H3z M10 9v6l5-3z",
+        key: "M8 16a4 4 0 1 1 0-8a4 4 0 1 1 0 8z M12 12h9 M18 12v3 M21 12v3",
+        pen: "M12 3l7 10-7 8-7-8z M12 3v10 M12 13h.01",
+        log: "M5 5h14M5 10h14M5 15h9M5 20h6",
+        help: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7v.5M12 17h.01",
+        powerIcon: "M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0",
+        plus: "M12 5v14M5 12h14",
+        flow: "M3 5h4M3 12h4M3 19h4M7 5c6 0 6 7 14 7M7 19c6 0 6-7 14-7M7 12h14",
+        chev: "M9 6l6 6-6 6",
+        history: "M4 12a8 8 0 1 0 2.3-5.6 M4 4v4h4 M12 8v4l3 2"
     })
     function paintIcon(c, name, size, ink) {
         c.save(); c.scale(size / 24, size / 24)
@@ -638,6 +804,46 @@ ApplicationWindow {
             Text { text: mr.hint; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
         }
         MouseArea { id: mra; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (mr.enabled2) mr.clicked() }
+    }
+    component MenuIconRow: Rectangle {  // v0.6 grouped menu row
+        id: mir
+        property string icon: "spark"
+        property string text: ""
+        property string sub: ""
+        property string meta: ""
+        property string badge: ""
+        property string addTip: ""
+        property bool checked: false
+        property bool hasSub: false
+        property bool open: false
+        property bool indent: false
+        signal clicked()
+        signal add()
+        Layout.fillWidth: true; implicitHeight: sub !== "" ? 44 : 34
+        radius: app.th.radius
+        color: mira.containsMouse ? app.th.hover : (open || checked ? app.th.soft : "transparent")
+        Accessible.role: Accessible.MenuItem; Accessible.name: text
+        MouseArea { id: mira; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mir.clicked() }
+        RowLayout {
+            anchors.fill: parent; anchors.leftMargin: mir.indent ? 26 : 10; anchors.rightMargin: 8; spacing: 10
+            LineIcon { width: 16; height: 16; name: mir.icon; ink: mir.checked ? app.th.primary : app.th.text }
+            ColumnLayout { Layout.fillWidth: true; spacing: 0
+                Text { Layout.fillWidth: true; text: mir.text; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(14)
+                       font.weight: mir.checked ? Font.DemiBold : Font.Normal; color: app.th.text }
+                Text { visible: mir.sub !== ""; Layout.fillWidth: true; text: mir.sub; elide: Text.ElideRight
+                       font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted } }
+            Text { visible: mir.meta !== ""; Layout.maximumWidth: 110; elide: Text.ElideRight; text: mir.meta
+                   font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+            Rectangle { visible: mir.badge !== ""; implicitHeight: 20; implicitWidth: bdt.implicitWidth + 12; radius: 10; color: app.th.amberSoft
+                Text { id: bdt; anchors.centerIn: parent; text: mir.badge; font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; color: app.th.amberText } }
+            Rectangle { visible: mir.addTip !== ""; implicitWidth: 24; implicitHeight: 24; radius: app.th.radius
+                        color: adma.containsMouse ? app.th.button : "transparent"; border.width: 1; border.color: app.th.line
+                        Accessible.name: mir.addTip
+                LineIcon { anchors.centerIn: parent; width: 14; height: 14; name: "plus" }
+                MouseArea { id: adma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mir.add() }
+                ToolTip.visible: adma.containsMouse; ToolTip.text: mir.addTip; ToolTip.delay: 400 }
+            LineIcon { visible: mir.hasSub; width: 14; height: 14; name: "chev"; ink: app.th.muted; rotation: mir.open ? 90 : 0 }
+        }
     }
     component MenuHead: Text {
         Layout.fillWidth: true; leftPadding: 10; topPadding: 6; bottomPadding: 2
@@ -926,6 +1132,10 @@ ApplicationWindow {
             anchors.bottomMargin: shell.barStrip ? 84 : app.page === "desk" || app.page === "safety" ? 0 : 92
             DeskPage { id: deskPage; anchors.fill: parent; visible: app.page === "desk" }
             SafetyPage { anchors.fill: parent; visible: app.page === "safety" }
+            RoutinesPage { anchors.fill: parent; visible: app.page === "routines" }
+            AllAppsPage { anchors.fill: parent; visible: app.page === "allapps" }
+            GooglePage { anchors.fill: parent; visible: app.page === "google" }
+            GitPage { anchors.fill: parent; visible: app.page === "git" }
             CalendarPage { anchors.fill: parent; visible: app.page === "calendar" }
             FilesPage { anchors.fill: parent; visible: app.page === "files" }
             AppsPage { anchors.fill: parent; visible: app.page === "apps" }
@@ -946,13 +1156,15 @@ ApplicationWindow {
         readonly property int boxPadR: app.page === "desk" && app.deskView === "map" && width >= 900 ? 400 : 0
         // Home and History: the request box sits in its own strip along the bottom (no box on the Safety page)
         readonly property bool barStrip: app.page === "desk" && (app.deskView === "home" || app.deskView === "history")
+        // The Deck has its own wallpaper, so no fade under the box; the Clean layout has its own box.
+        readonly property bool onDeck: app.page === "desk" && app.deskView === "deck"
         Rectangle {
             visible: shell.barStrip; z: 1
             anchors.bottom: parent.bottom; width: parent.width; height: 84; color: app.th.topBar
             Rectangle { width: parent.width; height: 1; color: app.th.line }
         }
         Rectangle {
-            visible: !shell.barStrip && app.page !== "safety"
+            visible: !shell.barStrip && app.page !== "safety" && !shell.onDeck
             anchors.bottom: parent.bottom; x: shell.boxPadL; width: parent.width - shell.boxPadL - shell.boxPadR; height: 140
             gradient: Gradient {
                 GradientStop { position: 0.0; color: Qt.rgba(app.th.bg.r, app.th.bg.g, app.th.bg.b, 0) }
@@ -981,6 +1193,63 @@ ApplicationWindow {
             }
         }
         Connections { target: quick; function onTextChanged() { hintTimer.restart() } }
+        // v0.6: on the Deck the request box offers apps to open and Writer plans as you type
+        QuickSuggest {
+            id: quickList
+            field: quick
+            on: shell.onDeck && app.page === "desk" && !app.deckClean && !app.listening && !app.useFrom
+            demo: app.quickDemo
+            anchors.bottom: bottomBar.top; anchors.bottomMargin: 10
+            anchors.horizontalCenter: bottomBar.horizontalCenter
+            width: Math.min(680, bottomBar.width)
+        }
+        // v0.6 (S-19): while the request starts with "Translate", chips pick the language (remembered for next time)
+        Row {
+            id: langChips
+            readonly property var tr: app.st.translate || {}
+            readonly property string cur: { var m = /\b(?:into|to)\s+([A-Za-z]+)/i.exec(quick.text); return m ? m[1] : "" }
+            visible: /^\s*translat/i.test(quick.text) && !quickList.visible && !app.listening && (tr.chips || []).length > 0
+            anchors.bottom: bottomBar.top; anchors.bottomMargin: 8
+            anchors.horizontalCenter: bottomBar.horizontalCenter
+            spacing: 6; z: 3
+            Text { text: "Into"; anchors.verticalCenter: parent.verticalCenter; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+            Repeater {
+                model: langChips.tr.chips || []
+                delegate: Rectangle {
+                    readonly property bool on: langChips.cur.toLowerCase() === String(modelData).toLowerCase()
+                    width: lcT.implicitWidth + 20; height: 26; radius: 13
+                    color: on ? app.th.primary : (lcM.containsMouse ? app.th.hover : app.th.card)
+                    border.width: 1; border.color: on ? app.th.primary : app.th.line
+                    Text { id: lcT; anchors.centerIn: parent; text: modelData; font.family: app.th.font; font.pixelSize: app.fs(12)
+                           color: parent.on ? app.th.inkAccent : app.th.text }
+                    MouseArea {
+                        id: lcM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            var t = quick.text
+                            quick.text = /\b(into|to)\s+[A-Za-z]+/i.test(t) ? t.replace(/\b(into|to)\s+[A-Za-z]+/i, "into " + modelData)
+                                                                           : t.replace(/^\s*(translate\w*)/i, "$1 into " + modelData)
+                            app.api("POST", "/api/settings", { translate_to: modelData }, function() { app.refresh() })
+                            quick.forceActiveFocus()
+                        }
+                    }
+                }
+            }
+            // Another language: puts "into " in the box for you to type the language
+            Rectangle {
+                width: lmT.implicitWidth + 20; height: 26; radius: 13
+                color: lmM.containsMouse ? app.th.hover : app.th.card; border.width: 1; border.color: app.th.line
+                Text { id: lmT; anchors.centerIn: parent; text: "Other…"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
+                MouseArea {
+                    id: lmM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        var t = quick.text.replace(/\s+\b(into|to)\s+[A-Za-z]*\s*$/i, "")
+                        quick.text = /\b(into|to)\s+[A-Za-z]+/i.test(t) ? t.replace(/\b(into|to)\s+[A-Za-z]+/i, "into ") : t.replace(/\s*$/, "") + " into "
+                        quick.cursorPosition = quick.text.length
+                        quick.forceActiveFocus()
+                    }
+                }
+            }
+        }
         ColumnLayout {
             id: bottomBar
             anchors.horizontalCenter: parent.horizontalCenter
@@ -988,7 +1257,7 @@ ApplicationWindow {
             anchors.bottom: parent.bottom; anchors.bottomMargin: shell.barStrip ? 16 : 20
             width: Math.min(784, parent.width - 40 - shell.boxPadL - shell.boxPadR)
             spacing: 10; z: 2
-            visible: app.page !== "safety"
+            visible: app.page !== "safety" && !(shell.onDeck && app.deckClean)
             RowLayout {
                 Layout.fillWidth: true; spacing: 8
                 Rectangle {
@@ -1054,7 +1323,8 @@ ApplicationWindow {
                             color: app.th.text
                             font.family: app.th.font; font.pixelSize: app.fs(16)
                             background: Item {}
-                            onAccepted: { app.ask(text); text = "" }
+                            Keys.onPressed: (e) => { if (quickList.key(e)) e.accepted = true }
+                            onAccepted: { if (quickList.enter()) return; app.ask(text); text = "" }
                             focus: true
                         }
                         // Read the screen or a picture, and speak a request
@@ -1076,7 +1346,7 @@ ApplicationWindow {
                             Text { id: gol; anchors.centerIn: parent; text: app.th.up("Go"); font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold
                                    font.letterSpacing: app.th.caps ? 1 : 0; color: app.th.inkAccent }
                             MouseArea { id: goma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                        onClicked: { app.ask(quick.text); quick.text = "" } }
+                                        onClicked: { if (quickList.enter()) return; app.ask(quick.text); quick.text = "" } }
                         }
                     }
                 }
@@ -1345,38 +1615,114 @@ ApplicationWindow {
     // ------------------------------------------------------------------ menus
     MenuBox {
         id: agentMenu
-        x: 10; y: 54; width: 272; onClosed: app.menuQ = ""
+        x: 10; y: 54; width: 300
+        onClosed: { app.menuQ = ""; app.menuSafetyOpen = false }
+        onOpened: { app.api("GET", "/api/allapps", null, function(o, c) { if (c === 200 && o && o.counts) app.allAppsCount = o.counts.all }) }
+        contentItem: ColumnLayout {
+        spacing: 0
+        Flickable {
+            id: menuFl
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.min(menuCol.implicitHeight, app.height - 70 - menuFoot.implicitHeight)
+            contentWidth: width; contentHeight: menuCol.implicitHeight
+            clip: true; boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar { policy: menuFl.contentHeight > menuFl.height ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
         ColumnLayout {
-            width: parent.width; spacing: 0
+            id: menuCol
+            width: menuFl.width; spacing: 0
             Field {
                 id: menuSearch; Layout.fillWidth: true; Layout.margins: 4
-                placeholder: "Find a page, e.g. inventory"
+                placeholder: "Find a page or setting, e.g. log"
                 text: app.menuQ; onTextEdited: app.menuQ = text
-                Keys.onReturnPressed: { for (var i = 0; i < app.pages.length; i++) if (app.menuMatch(app.pages[i])) { app.page = app.pages[i][0]; agentMenu.close(); return } }
+                Keys.onReturnPressed: if (app.menuHits.length) app.menuGo(app.menuHits[0][0])
             }
+            // ---- search results: name and where it lives
+            MenuHead { visible: app.menuQ.trim() !== ""; text: app.menuHits.length ? app.menuHits.length + (app.menuHits.length === 1 ? " MATCH" : " MATCHES") : "NO MATCH" }
             Repeater {
-                model: app.pages
-                delegate: MenuRow {
-                    visible: app.menuMatch(modelData)
-                    text: modelData[1]; checked: app.page === modelData[0]
-                    hint: modelData[0] === "desk" && app.st.pending.length ? app.st.pending.length + " need you" : ""
-                    onClicked: { app.page = modelData[0]; agentMenu.close() }
+                model: app.menuHits
+                delegate: MenuIconRow { icon: modelData[3]; text: modelData[1]; sub: modelData[2]; onClicked: app.menuGo(modelData[0]) }
+            }
+            Text { visible: app.menuQ.trim() !== "" && !app.menuHits.length; Layout.fillWidth: true; leftPadding: 10; rightPadding: 10; bottomPadding: 6
+                   wrapMode: Text.Wrap; text: "Nothing here is called that. Ask the AI in the request box instead."
+                   font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+            // ---- the groups
+            Repeater {
+                model: app.menuQ.trim() === "" ? app.menuGroups : []
+                delegate: ColumnLayout {
+                    Layout.fillWidth: true; spacing: 0
+                    MenuHead { text: modelData[0].toUpperCase() }
+                    Repeater {
+                        model: modelData[1]
+                        delegate: MenuIconRow {
+                            icon: modelData[2]; text: modelData[1]
+                            checked: modelData[0] === "desk" ? app.page === "desk" : app.pageOn(modelData[0])
+                            meta: modelData[0] === "models" ? (app.st.model && app.st.model.status === "ready" ? app.st.model.name : "")
+                                : modelData[0] === "allapps" ? (app.allAppsCount ? String(app.allAppsCount) : "")
+                                : modelData[0] === "desk" && app.st.pending && app.st.pending.length ? app.st.pending.length + (app.st.pending.length === 1 ? " needs you" : " need you") : ""
+                            addTip: modelData[0] === "skills" ? "New skill" : ""
+                            onAdd: app.menuGo("!newskill")
+                            onClicked: app.menuGo(modelData[0])
+                        }
+                    }
                 }
             }
-            MenuRow { visible: app.menuQ === ""; text: "New skill…"; onClicked: { agentMenu.close(); app.page = "skills"; skillsPage.openWizard() } }
-            MenuSep {}
-            MenuHead { text: "THEMES" }
+            MenuHead { visible: app.menuQ.trim() === ""; text: "SAFETY" }
+            MenuIconRow {
+                visible: app.menuQ.trim() === ""
+                icon: "shieldPlain"; text: "Safety"; open: app.menuSafetyOpen; hasSub: true
+                badge: (app.safety.blocked_today || 0) ? app.safety.blocked_today + " blocked" : ""
+                checked: ["safety", "actions", "access", "apps"].indexOf(app.page) >= 0
+                onClicked: app.menuSafetyOpen = !app.menuSafetyOpen
+            }
             Repeater {
-                model: [["default", "Default", "#2d5be3"], ["hud", "HUD", "#33d6ff"], ["helm", "Helm", "#d4a84b"]]
-                delegate: MenuRow { text: modelData[1]; swatch: modelData[2]; checked: app.themeName === modelData[0]; onClicked: app.setTheme(modelData[0]) }
+                model: app.menuQ.trim() === "" && app.menuSafetyOpen ? app.safetyRows : []
+                delegate: MenuIconRow { indent: true; icon: modelData[3]; text: modelData[1]; sub: modelData[2]
+                                        checked: app.pageOn(modelData[0]); onClicked: app.menuGo(modelData[0]) }
+            }
+        }
+        }
+        ColumnLayout {
+            id: menuFoot; Layout.fillWidth: true; spacing: 0
+            MenuSep {}
+            // ---- theme swatches
+            RowLayout {
+                Layout.fillWidth: true; Layout.leftMargin: 6; Layout.rightMargin: 6; spacing: 6
+                Repeater {
+                    model: [["default", "Default", "#2d5be3"], ["hud", "HUD", "#33d6ff"], ["helm", "Helm", "#d4a84b"]]
+                    delegate: Rectangle {
+                        Layout.fillWidth: true; implicitHeight: 32; radius: app.th.radius
+                        readonly property bool on: app.themeName === modelData[0]
+                        color: on ? app.th.soft : (swma.containsMouse ? app.th.hover : "transparent")
+                        border.width: 1; border.color: on ? app.th.primary : app.th.line
+                        Accessible.name: "Theme " + modelData[1]
+                        Row { anchors.centerIn: parent; spacing: 6
+                            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; radius: app.th.helm ? 0 : 3; color: modelData[2] }
+                            Text { text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: parent.parent.on ? Font.DemiBold : Font.Normal; color: app.th.text } }
+                        MouseArea { id: swma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.setTheme(modelData[0]) }
+                    }
+                }
             }
             MenuSep {}
-            MenuRow { text: "Help and problem report…"; onClicked: { agentMenu.close(); helpPop.open() } }
-            MenuRow { text: "Power and log out…"; onClicked: { agentMenu.close(); powerMenu.open() } }
-            MenuSep {}
-            Text { Layout.fillWidth: true; leftPadding: 10; bottomPadding: 4
+            // ---- footer: Settings, Help, Power
+            RowLayout {
+                Layout.fillWidth: true; Layout.leftMargin: 4; Layout.rightMargin: 4; spacing: 4
+                Repeater {
+                    model: [["settings", "Settings", "gear"], ["!help", "Help", "help"], ["!power", "Power", "powerIcon"]]
+                    delegate: Rectangle {
+                        Layout.fillWidth: true; implicitHeight: 34; radius: app.th.radius
+                        color: ftma.containsMouse ? app.th.hover : "transparent"
+                        Accessible.name: modelData[1]
+                        Row { anchors.centerIn: parent; spacing: 6
+                            LineIcon { anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; name: modelData[2] }
+                            Text { text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text } }
+                        MouseArea { id: ftma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.menuGo(modelData[0]) }
+                    }
+                }
+            }
+            Text { Layout.fillWidth: true; leftPadding: 10; topPadding: 4; bottomPadding: 4
                    text: "Agent-OS " + (app.st.version || "") + (app.st.live ? " · running from the stick" : "")
                    font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
+        }
         }
     }
     MenuBox {
@@ -1806,7 +2152,7 @@ ApplicationWindow {
                 width: parent.width; implicitHeight: Math.max(apprPop.height, aflow.implicitHeight + 60)
                 Flow {
                     id: aflow
-                    readonly property real rowW: { var w = 0; apprPop.list.forEach(function(p) { w += (p.card.type === "mail" ? 384 : 344) + 18 }); return Math.max(0, w - 18) }
+                    readonly property real rowW: { var w = 0; apprPop.list.forEach(function(p) { w += (p.card.type === "mail" || p.card.type === "routine" ? 384 : 344) + 18 }); return Math.max(0, w - 18) }
                     // cards that don't fit in one row stack in one centred column
                     width: rowW <= parent.width - 40 ? rowW : Math.min(parent.width - 40, 384); spacing: 18
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -1899,7 +2245,8 @@ ApplicationWindow {
                     Layout.fillWidth: true; spacing: 6
                     Btn { kind: "primary"; text: "Ask what this means"; onClicked: ocrPop.askAbout("What does this text from my screen mean?") }
                     Btn { text: "Copy text"; onClicked: { copier.text = ocrPop.text; copier.selectAll(); copier.copy(); app.say("Copied.") } }
-                    Btn { text: "Translate"; onClicked: ocrPop.askAbout("Translate the text from my screen into English.") }
+                    Btn { text: "Translate into " + ((app.st.translate || {}).to || "English")
+                          onClicked: ocrPop.askAbout("Translate the text from my screen into " + ((app.st.translate || {}).to || "English") + ".") }
                 }
                 Text { visible: ocrPop.description !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: ocrPop.description
                        font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }

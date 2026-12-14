@@ -9,9 +9,9 @@ P="${DEMO_PORT:-7700}"
 mkdir -p "$T/home/Documents" "$T/sys"
 printf 'month,sales\nJan,1200\nFeb,1850\nMar,2400\n' > "$T/home/Documents/sales.csv"
 for n in Qwen_Qwen3.5-4B-test Qwen3.5-0.8B-test; do head -c 1000 /dev/zero > "$T/sys/$n.gguf"; done
-env -i PATH=/usr/bin:/bin HOME="$T/home" AIOS_LLAMA_BIN="$SRC/tests/fake_llama.py" AIOS_SYSTEM_MODELS="$T/sys" \
+env -i PATH=/usr/bin:/bin FAKE_READABLE=1 HOME="$T/home" AIOS_LLAMA_BIN="$SRC/tests/fake_llama.py" AIOS_SYSTEM_MODELS="$T/sys" \
   AIOS_SKILLS="$SRC/skills" AIOS_DATA_DISK="$T/nodisk" AIOS_IMPORT_DIR="$T/noimport" \
-  AIOS_NET_TEST="${AIOS_NET_TEST:-}" AIOS_TOKEN_FILE="$T/token" AIOS_PORT=$P AIOS_LLAMA_PORT=$((P+1)) AIOS_EMBED_PORT=$((P+2)) \
+  AIOS_NET_TEST="${AIOS_NET_TEST:-}" AIOS_WRITER_FAKE="${AIOS_WRITER_FAKE:-}" AIOS_TOKEN_FILE="$T/token" AIOS_PORT=$P AIOS_LLAMA_PORT=$((P+1)) AIOS_EMBED_PORT=$((P+2)) \
   python3 "$SRC/aiosd/aiosd.py" > "$T/aiosd.log" 2>&1 &
 pid=$!
 trap 'kill $pid 2>/dev/null; pkill -f "fake_llama.py.*--port $((P+1))" 2>/dev/null; rm -rf "$T"' EXIT

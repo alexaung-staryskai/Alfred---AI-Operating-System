@@ -5,12 +5,12 @@
   "meeting": null,
   "addon": false,
   "available": true,
-  "why_not": "Voice isn't on this computer yet. Get it in Settings, Voice."
+  "why_not": "Voice isn't on this computer yet. Get it in Settings, AI vision and voice."
  },
  "ocr": {
   "available": true,
   "addon": false,
-  "why_not": "Screen reading isn't on this computer yet. Get it in Settings, Voice."
+  "why_not": "Screen reading isn't on this computer yet. Get it in Settings, AI vision and voice."
  },
  "addons": {
   "voice": {
@@ -21,13 +21,13 @@
    "size_mb": 182,
    "parts": [
     "Whisper speech-to-text program",
-    "espeak-ng (spoken answers)",
-    "ffmpeg (voice notes from your phone)"
+    "A voice that reads answers aloud",
+    "A sound converter for voice notes from your phone"
    ],
    "missing": [
     "Whisper speech-to-text program",
-    "espeak-ng (spoken answers)",
-    "ffmpeg (voice notes from your phone)"
+    "A voice that reads answers aloud",
+    "A sound converter for voice notes from your phone"
    ],
    "state": "idle",
    "pct": 0,

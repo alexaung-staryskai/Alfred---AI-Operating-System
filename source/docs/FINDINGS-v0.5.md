@@ -34,7 +34,7 @@ Ids: D- developer, P- IT project manager, A- accountant (accountant.md item numb
 | D-25 | Fixed. The guard removes a leftover ".com"-style tail after a removed part. `aiosd/guard.py`. Tested. |
 | D-26 | Fixed. The label reads "Show the words" for copied text and screen text. `aiosd/aiosd.py`. |
 | D-27 | Fixed. "->" became "to"; "That contact isn't in your contacts any more."; duplicate count keys removed; blocked messages quote a shortened title ("The task “...” asked to read"). `aiosd/aiosd.py` (`short_title`). |
-| D-28 | Fixed. "Screen reading isn't on this computer yet. Get it in Settings, Voice, under Screen reading." `aiosd/aiosd.py`; v05_integration_test updated. |
+| D-28 | Fixed. "Screen reading isn't on this computer yet. Get it in Settings, AI vision and voice, under Screen reading." `aiosd/aiosd.py`; v05_integration_test updated. |
 | D-29 | Fixed. system.change and screen.read cards carry a `why`. `aiosd/aiosd.py`. |
 | D-30 | Fixed. A capped value says so on the card and in the answer ("150% was asked for. Brightness goes from 1 to 100%, so it would be set to 100%."). `aiosd/aiosd.py` tool_system. |
 | D-31 | Fixed. run-v03-test.sh takes AIOS_TEST_CLOUD_PORT and AIOS_TEST_WEB_PORT. `tests/run-v03-test.sh`. |

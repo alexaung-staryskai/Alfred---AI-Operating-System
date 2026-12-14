@@ -1,4 +1,4 @@
-# Connecting Google, Microsoft 365 and Zoom
+# Connecting Google, Microsoft 365, Zoom and git
 
 Agent-OS talks to these services straight from your computer. There is no
 Agent-OS server in between, so each service needs an "app registration"
@@ -26,23 +26,83 @@ The redirect address for each service is shown under its row in Settings:
 | Microsoft 365 | `http://127.0.0.1:7700/oauth/microsoft` |
 | Zoom | `http://127.0.0.1:7700/oauth/zoom` |
 
-## Google Workspace (Gmail, Calendar, Drive)
+## Google Workspace (Gmail, Calendar, Drive, Docs, Sheets, Slides, Contacts)
 
-1. Open Google Cloud Console, create a project, and turn on the Gmail API,
-   Google Calendar API and Google Drive API.
-2. Set up the OAuth consent screen as "External", in testing mode, and add your
-   own Google address as a test user.
-3. Under Credentials, create an OAuth client ID of type **Web application** and
-   add the Google redirect address above.
-4. Copy the client ID and client secret into Settings > Privacy and connectors > Google,
-   press Save, then Connect. Sign in on the page that opens in Firefox.
+In v0.6 Google has its own page: **Tools and connections > Google Workspace**. Pick
+what the AI can use, press **Connect with Google**, sign in on Google's own page in
+Firefox and press Allow. The key comes back by itself. Agent-OS never sees your
+password.
 
-Scopes asked for: `gmail.readonly`, `calendar.readonly`, `drive.readonly`.
-With "Allow sending mail" on, also `gmail.send`; with "Allow answering invites"
-on, also `calendar.events`. Google marks Gmail access as a restricted scope.
-Until your Google app is verified by Google, only the test users you list in
-its consent screen can allow it. That is fine for your own testing account, but
-publishing an app with it to other people needs Google's security assessment.
+**Preview.** Signing in with one press needs an Agent-OS Google app (a client ID).
+This build doesn't have one, because Google has to verify the app first. Until it
+is verified, Google lets at most 100 test users allow it. In the meantime, add your
+own client ID:
+
+1. Open Google Cloud Console, create a project, and turn on the Gmail, Calendar,
+   Drive, Docs, Sheets, Slides and People APIs (switch on only the ones you'll use).
+2. Set up the OAuth consent screen. For a company Google Workspace, choose
+   **Internal**: only your company's accounts can use it and Google doesn't need to
+   verify it. For a personal account, choose **External** in testing mode and add
+   your own Google address as a test user.
+3. Under Credentials, create an OAuth client ID of type **Desktop app** (or **Web
+   application** with the Google redirect address above).
+4. Press **Add a client ID…** on the Google Workspace page and paste the client ID
+   and client secret.
+
+What the AI can do, per service (the defaults are in bold):
+
+| Service | Levels | Scopes asked for |
+|---|---|---|
+| Gmail | **Read, draft** / Read only / Off | `gmail.readonly` and `gmail.compose`; Read only asks for `gmail.readonly` alone |
+| Calendar | **Read only** / Ask to edit / Off | `calendar.readonly`; Ask to edit adds `calendar.events` |
+| Drive | **Read only** / Off | `drive.readonly` |
+| Docs | **Read only** / Ask to edit / Off | `documents.readonly`; Ask to edit adds `documents` |
+| Sheets | **Read only** / Ask to edit / Off | `spreadsheets.readonly`; Ask to edit adds `spreadsheets` |
+| Slides | **Read only** / Off | `presentations.readonly` |
+| Contacts | **Read only** / Ask to edit / Off | `contacts.readonly`; Ask to edit adds `contacts` |
+
+Things to know:
+
+- **Sending mail:** Google's `gmail.compose` scope also allows sending, so Google's
+  consent page says that email can be sent. Agent-OS still shows you every email on a
+  card and sends only when you press OK, one email at a time. To keep sending out of
+  reach at Google's end too, set Gmail to Read only.
+- **Edits:** each edit shows a card first. For Sheets, the card names the file, its
+  owner and when it last changed, the range, how many filled cells it overwrites, and
+  each old and new value. Values go in as plain values. Undo in the action log puts a
+  sheet back if nobody changed those cells since.
+- **Accounts and keys:** one Google account at a time. The key is kept in a private
+  file on the computer that only the user can read. It is not encrypted, so use
+  full-disk encryption on laptops. Disconnect deletes the key and asks Google to take
+  back its access. You can also remove access yourself at
+  myaccount.google.com/permissions.
+- **Cloud models:** with a cloud model switched on, what the AI reads from Google
+  is sent to that provider.
+
+## Code and git (GitHub, GitLab, your own server)
+
+**Tools and connections > Code and git** connects one GitHub account, one GitLab
+account or your own git server. The AI sees only the repositories you pick. It may
+read and clone them. Making a branch (always named `ai/…`), pushing to it, opening a
+pull or merge request, commenting and running a workflow each show a card first.
+Pushing to main asks first, and nothing is ever deleted.
+
+Give it the smallest token that works:
+
+- **GitHub:** a fine-grained personal access token for only the repositories you
+  picked, with Contents (read and write), Pull requests (read and write), Issues
+  (read and write) and Actions (read and write, only if you want it to run
+  workflows). Don't use a classic token.
+- **GitLab:** a personal or project access token with `api` and `write_repository`.
+  Use a project access token to limit it to one project.
+- **Your own server:** a new SSH key made just for the AI (the page shows the public
+  half to add on the server), or an access token or app password.
+
+A push is refused if the copy's git settings point somewhere else (`pushurl`, an
+extra HTTP header), if the copy changed while the card was open, or if the folder's
+remote isn't the repository you picked. Changes to CI files (`.github/workflows`,
+`.gitlab-ci.yml`) are named on the card. Revoke a token on the service's own
+settings page, then press Disconnect.
 
 ## Microsoft 365 (Outlook mail, Calendar, OneDrive)
 
@@ -82,3 +142,7 @@ The sign-in flow, token storage, the AI's read tools, sending a mail after Send
 (and holding it back on Undo or Stop) and answering invites were tested against
 a stand-in service. They have not yet been tried against the real Google,
 Microsoft or Zoom servers.
+
+In v0.6, the Google Workspace levels, the Sheets card and its Undo, and the git
+push checks were tested against stand-in Google and git services (`v05_test`,
+`gitconn_test`), not yet against the real Google, GitHub or GitLab.

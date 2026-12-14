@@ -31,6 +31,7 @@ Item {
         ["Connected services", "Reads mail, calendar and files from services you signed in to", ["connector_read"]],
         ["Your APIs", "Calls the APIs you add on the right", ["call_api"]],
         ["Memory and skills", "Saves notes about you and new skills, after your OK", ["remember", "create_skill"]],
+        ["Your tasks and routines", "Lists your tasks; sets up, pauses and changes routines that run on their own, each saved after your OK", ["my_tasks", "routine_list", "routine_create", "routine_change"]],
         ["Ask you a question", "A small form for a choice, date or short text", ["ask_user"]]]
     function tool(name) { var b = d.builtin || []; for (var i = 0; i < b.length; i++) if (b[i].name === name) return b[i]; return null }
     function groupTools(g) { return g[2].map(function(n) { return tp.tool(n) }).filter(function(t) { return t !== null }) }
@@ -154,10 +155,29 @@ Item {
             width: parent.width; spacing: 12
             PageTitle { title: "Tools and connections"
                         sub: "Everything the AI can use. Switch a tool off and the AI can't see it. Every tool, built in or added, still asks you before it acts, unless you allowed it for that task." }
+            // v0.6: the two connections with their own pages, then the rest under Settings
+            GridLayout {
+                Layout.fillWidth: true; columns: width > 760 ? 2 : 1; columnSpacing: 14; rowSpacing: 10
+                Repeater {
+                    model: [["google", "mail", "Google Workspace", "Gmail, Calendar, Drive, Docs, Sheets, Slides and Contacts. Read only and email drafts to start; every send asks."],
+                            ["git", "flow", "Code and git", "GitHub, GitLab or your own git server. Reads freely; its own ai/ branches and pull requests ask first."]]
+                    delegate: Rectangle {
+                        Layout.fillWidth: true; implicitHeight: crow.implicitHeight + 20; radius: app.th.radius
+                        color: cma.containsMouse ? app.th.hover : app.th.card; border.width: 1; border.color: app.th.line
+                        RowLayout { id: crow; anchors.fill: parent; anchors.margins: 10; spacing: 10
+                            LineIcon { width: 24; height: 24; name: modelData[1]; ink: app.th.primary }
+                            ColumnLayout { Layout.fillWidth: true; spacing: 1
+                                Text { text: modelData[2]; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
+                                Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: modelData[3]; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted } }
+                            Text { text: "›"; font.pixelSize: app.fs(20); color: app.th.muted } }
+                        MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.page = modelData[0] }
+                    }
+                }
+            }
             RowLayout {
                 Layout.fillWidth: true; spacing: 10
                 Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
-                       text: "Mail, calendar and files from Google, Microsoft 365 or Zoom: connect them under Settings > Privacy and connectors."
+                       text: "Microsoft 365 and Zoom: connect them under Settings > Privacy and connectors."
                        font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                 Btn { small: true; text: "Connect a service…"; onClicked: app.openSettings("privacy") }
             }

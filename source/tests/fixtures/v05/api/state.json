@@ -72,8 +72,8 @@
    "size_mb": 182,
    "parts": [
     "Whisper speech-to-text program",
-    "espeak-ng (spoken answers)",
-    "ffmpeg (voice notes from your phone)"
+    "A voice that reads answers aloud",
+    "A sound converter for voice notes from your phone"
    ],
    "missing": [],
    "state": "idle",
