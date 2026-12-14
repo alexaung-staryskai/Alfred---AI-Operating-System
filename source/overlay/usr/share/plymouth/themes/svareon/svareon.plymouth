@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Svareon
+Description=Svareon start-up and shut-down screen: the logo and three teal dots on midnight blue
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/svareon
+ScriptFile=/usr/share/plymouth/themes/svareon/svareon.script

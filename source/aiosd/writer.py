@@ -1,4 +1,4 @@
-"""Agent-OS v0.6: the request box opens apps, and the AI drafts and reads in LibreOffice Writer.
+"""Svareon v0.6: the request box opens apps, and the AI drafts and reads in LibreOffice Writer.
 
 Three parts:
   * suggest(text, apps): what the request box offers while you type. An app name opens at once without the model
@@ -78,6 +78,8 @@ def match_app(q, apps):
 def topic_of(text):
     """'draft a proposal for Harbor Logistics in Writer' -> 'proposal for Harbor Logistics'."""
     t = re.sub(r"\b(in|into|with|using|on)\s+(the\s+)?(libre\s?office\s+)?writer(\s+app)?\b", " ", text, flags=re.I)
+    t = re.sub(r"\b(as|in|into)\s+(an?\s+)?(docx|\.docx|word (document|file|format)|ms[- ]?word( file)?|microsoft word( file)?)\b",
+               " ", t, flags=re.I)
     t = re.sub(r"^\s*(please\s+)?(can you\s+)?(open writer and\s+)?(draft|write|compose|create|make|start)\s+(me\s+)?(a|an|the|my)?\s*",
                "", t, flags=re.I)
     return re.sub(r"\s+", " ", t).strip(" .!?") or "document"
@@ -89,6 +91,14 @@ def title_for(text):
     t = re.sub(r"^(.+?)\s+(for|to|about|on)\s+(.+)$", lambda m: m.group(1) + " - " + m.group(3), t, count=1)
     t = re.sub(r"[\\/:*?\"<>|\x00-\x1f]", "", t).strip(" .-")[:60] or "Draft"
     return t[0].upper() + t[1:]
+
+
+WORD_RE = re.compile(r"\b(docx|word (document|file|format)|ms[- ]?word|microsoft word|for word)\b", re.I)
+
+
+def ext_for(text):
+    """v0.7: a draft asked for as a Word file is saved as .docx (by Writer itself); otherwise as .odt."""
+    return ".docx" if WORD_RE.search(text or "") else ".odt"
 
 
 def suggest(text, apps, writer_open=None):
@@ -112,7 +122,7 @@ def suggest(text, apps, writer_open=None):
         topic = topic_of(text)
         out.append({"kind": "draft", "title": f"Open Writer and draft a {topic}"[:90],
                     "note": "Types a first draft into a new document. Press any key in it to pause the AI; Super+Esc stops it.",
-                    "key": "Enter", "file": title_for(text) + ".odt",
+                    "key": "Enter", "file": title_for(text) + ext_for(text),
                     "steps": ["Open Writer", "New document", "Write a first draft", "Save in Documents"]})
         w = next((a for a in apps if a["id"] == "writer" and a.get("kind") != "ready"), None)
         if w:
@@ -441,7 +451,7 @@ def run_draft(agent, task):
                     task.output = "Stopped. What the AI typed so far is still in the Writer window, not saved."
                     return agent.finish(task, "stopped")
         task.meta["wstep"] = 4
-        path = _free(os.path.join(docs, title + ".odt"))
+        path = _free(os.path.join(docs, title + ext_for(task.meta.get("request") or req)))
         os.makedirs(docs, exist_ok=True)
         try:
             br.call("save", path=path)
@@ -542,7 +552,7 @@ def handle(svc, method, path, body, apps=()):
         return 200, {"rows": suggest(str(b.get("text", ""))[:300], rows)}
     if path in ("/api/writer/draft", "/api/writer/summary"):
         if svc.safety.frozen:
-            return 409, {"error": "Agent-OS is stopped. Press Resume all first."}
+            return 409, {"error": "Svareon is stopped. Press Resume all first."}
         req = str(b.get("text", "")).strip()[:1000]
         if not req:
             return 400, {"error": "say what to write"}

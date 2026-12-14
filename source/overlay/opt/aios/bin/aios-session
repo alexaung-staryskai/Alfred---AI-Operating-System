@@ -1,8 +1,8 @@
 #!/bin/sh
-# Started by labwc: the AI service, then Agent-OS (restarted if it closes).
+# Started by labwc: the AI service, then Svareon (restarted if it closes).
 mkdir -p "$HOME/.local/state"
 LOG="$HOME/.local/state"
-# Where the AI service keeps its key for this boot; Agent-OS reads it from the same place.
+# Where the AI service keeps its key for this boot; Svareon reads it from the same place.
 if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -d "$XDG_RUNTIME_DIR" ] && [ -w "$XDG_RUNTIME_DIR" ]; then
   export AIOS_TOKEN_FILE="$XDG_RUNTIME_DIR/aios-token"
 else
@@ -28,7 +28,7 @@ while true; do
   if [ "$quick" -ge 3 ] && [ "${AIOS_SAFE_DESK:-0}" != 1 ]; then
     export AIOS_SAFE_DESK=1; quick=0
   elif [ "$quick" -ge 3 ]; then
-    foot -T "Agent-OS" sh -c 'echo "The Agent-OS desk could not start on this screen."; echo; echo "Its log is in ~/.local/state/taskdesk.log (last lines below)."; echo "Close this window to try again."; echo; tail -n 25 ~/.local/state/taskdesk.log; read x' 2>/dev/null
+    foot -T "Svareon" sh -c 'echo "The Svareon desk could not start on this screen."; echo; echo "Its log is in ~/.local/state/taskdesk.log (last lines below)."; echo "Close this window to try again."; echo; tail -n 25 ~/.local/state/taskdesk.log; read x' 2>/dev/null
     quick=0; unset AIOS_SAFE_DESK
   fi
   sleep 1

@@ -11,6 +11,9 @@ Item {
     property var d: ({})
     property string tab: "all"          // all | asked | auto | blocked
     property bool explain: false
+    property bool guardCompact: false   // snapshot hook sec-guard-tries: How it works folded, so the attempts show
+    // Blocked attempts other than the injection guard's and your policies' (those have their own section, with no Allow button)
+    readonly property var otherBlocked: (sf.d.blocked || []).filter(function(r) { return ["guard", "protect", "policy"].indexOf(r.kind) < 0 })
     property var shown: ({})            // blocked attempts whose hidden text is open
     function load() {
         app.api("GET", "/api/safety", null, function(o, code) {
@@ -108,7 +111,7 @@ Item {
                          + sf.escH(sf.alwaysScope === "exact" ? (sf.alwaysRow.cmd || "") : (sf.alwaysRow.word || "")) + ": Blocked → Allowed"
                    font.family: app.th.font; font.pixelSize: app.fs(12.5); color: app.th.text }
             Text { Layout.fillWidth: true; wrapMode: Text.Wrap
-                   text: "Still only in the AI terminal, as the aios account, without sudo. You can change it back on the Terminal commands page at any time."
+                   text: "Still only in the AI terminal, under its own limited account, without administrator rights. You can change it back on the Terminal commands page at any time."
                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
             RowLayout { Layout.fillWidth: true; spacing: 8
                 Item { Layout.fillWidth: true }
@@ -192,7 +195,7 @@ Item {
                 id: chipFlow
                 readonly property real natural: (ch1.visible ? ch1.width + spacing : 0) + (ch2.visible ? ch2.width + spacing : 0) + (ch3.visible ? ch3.width : 0)
                 Layout.preferredWidth: Math.min(natural, sf.width * 0.5); Layout.alignment: Qt.AlignTop; spacing: 6
-                Chip { id: ch1; visible: sf.s.guard_on !== undefined; text: sf.s.guard_on === false ? "Hidden-instruction guard off" : "Hidden-instruction guard on"; dot: sf.s.guard_on === false ? app.th.danger : app.th.good }
+                Chip { id: ch1; visible: sf.s.guard_on !== undefined; text: sf.s.guard_on === false ? "Injection guard off" : "Injection guard on"; dot: sf.s.guard_on === false ? app.th.danger : app.th.good }
                 Chip { id: ch2; visible: sf.s.sandbox_on !== undefined; text: sf.s.sandbox_on === false ? "Command sandbox off" : "Command sandbox on"; dot: sf.s.sandbox_on === false ? app.th.danger : app.th.good }
                 Chip { id: ch3; visible: !!(sf.s.seal || sf.d.seal); text: sf.seal.ok === false ? "Action log seal broken" : "Action log sealed"; dot: sf.seal.ok === false ? app.th.danger : app.th.good }
             }
@@ -201,20 +204,20 @@ Item {
         Rectangle {
             visible: sf.seal.ok === false
             Layout.fillWidth: true; implicitHeight: sealCol.implicitHeight + 20
-            radius: app.th.cardRadius; color: app.th.dark ? "#2a1410" : "#fde8ea"; border.width: 1.5; border.color: app.th.danger
+            radius: app.th.cardRadius; color: app.th.dangerSoft; border.width: 1.5; border.color: app.th.danger
             ColumnLayout {
                 id: sealCol; x: 14; y: 10; width: parent.width - 28; spacing: 6
                 RowLayout {
                     Layout.fillWidth: true; spacing: 12
                     LineIcon { width: 20; height: 20; name: "warn"; ink: app.th.danger }
                     Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; textFormat: Text.StyledText
-                           text: "<b>The action log was deleted outside Agent-OS" + (sf.seal.broken_at ? " at " + sf.tm(sf.seal.broken_at) : "") + ".</b> Actions before then can't be checked or undone."
+                           text: "<b>The action log was deleted outside Svareon" + (sf.seal.broken_at ? " at " + sf.tm(sf.seal.broken_at) : "") + ".</b> Actions before then can't be checked or undone."
                                  + (sf.seal.broken_at ? " A new sealed log started at " + sf.tm(sf.seal.broken_at) + "." : "")
                            font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                     Btn { small: true; text: sf.explain ? "Hide" : "What this means"; onClicked: sf.explain = !sf.explain }
                 }
                 Text { visible: sf.explain; Layout.fillWidth: true; wrapMode: Text.WordWrap
-                       text: sf.seal.note || "Every action is written to a log that is sealed, so a change to it shows. The whole log was removed by something outside Agent-OS, so older actions can't be proved or undone. Agent-OS keeps working and seals every new action."
+                       text: sf.seal.note || "Every action is written to a log that is sealed, so a change to it shows. The whole log was removed by something outside Svareon, so older actions can't be proved or undone. Svareon keeps working and seals every new action."
                        font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
             }
         }
@@ -326,6 +329,8 @@ Item {
                 clip: true; contentWidth: availableWidth
                 ColumnLayout {
                     width: rsv.availableWidth; spacing: 12
+                    // v0.7: the injection guard, always on (its attempts are listed here, not under Blocked attempts)
+                    GuardSection { Layout.fillWidth: true; g: sf.d.guard || ({}); visible: !sf.old; showHow: !sf.guardCompact }
                     Card {
                         Layout.fillWidth: true
                         ColumnLayout {
@@ -339,10 +344,10 @@ Item {
                                 onLinkActivated: app.openSettings("commands")
                                 MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; cursorShape: parent.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor }
                             }
-                            Text { visible: !(sf.d.blocked || []).length; Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.WordWrap
+                            Text { visible: !sf.otherBlocked.length; Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.WordWrap
                                    text: "Nothing was blocked today."; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                             Repeater {
-                                model: sf.d.blocked || []
+                                model: sf.otherBlocked
                                 delegate: ColumnLayout {
                                     Layout.fillWidth: true; spacing: 2
                                     readonly property bool open: !!sf.shown[index]
@@ -397,7 +402,7 @@ Item {
                                         font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold
                                         color: modelData.handled === "keep" ? app.th.muted : app.th.good
                                     }
-                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.topMargin: 8; color: app.th.line; visible: index < (sf.d.blocked || []).length - 1 }
+                                    Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; Layout.topMargin: 8; color: app.th.line; visible: index < sf.otherBlocked.length - 1 }
                                 }
                             }
                         }

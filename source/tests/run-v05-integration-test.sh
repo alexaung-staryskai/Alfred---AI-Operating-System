@@ -52,7 +52,7 @@ env -i PATH="$T/bin:/usr/bin:/bin" HOME="$T/home" AIOS_LLAMA_BIN="$SRC/tests/fak
   AIOS_ADDON_CMD="python3 $SRC/tests/fake_addon.py" FAKE_ADDON_STATE="$S/addon.json" \\
   AIOS_WHISPER_BIN="$T/addon/whisper-cli" AIOS_TESSERACT_BIN="$T/addon/tesseract" \\
   FAKE_WHISPER_TEXT="Remind me to water the plants" WAYLAND_DISPLAY=wayland-test XDG_RUNTIME_DIR="$T/run" \\
-  python3 "$SRC/aiosd/aiosd.py" >> "$T/aiosd.log" 2>&1 &
+  AIOS_TEST_MODE=1 AIOS_PROTECTED_DIR="$T/guard" AIOS_GUARD_HELPER="$SRC/tests/fake_guard_helper.py" python3 "$SRC/aiosd/aiosd.py" >> "$T/aiosd.log" 2>&1 &
 echo \$! > "$T/aiosd.pid"
 N=\$(python3 -c "import os;print(int(60*max(1.0,float(os.environ.get('AIOS_TEST_TIMEOUT_SCALE') or 1))))")
 for _ in \$(seq 1 "\$N"); do python3 -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:$P/api/health',timeout=2)" 2>/dev/null && exit 0; sleep 1; done

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 
-// A chart the AI asked for with one "::chart" line. Agent-OS draws it; the AI only
+// A chart the AI asked for with one "::chart" line. Svareon draws it; the AI only
 // sends labels and numbers, which aiosd checked against what the AI read.
 Rectangle {
     id: cv

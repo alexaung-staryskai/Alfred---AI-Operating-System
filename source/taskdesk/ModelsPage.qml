@@ -21,7 +21,7 @@ Item {
                     width: parent.width; spacing: 10
                     Label2 { label: "Installed" }
                     Text { visible: mo.d.installed.length === 0; Layout.fillWidth: true; wrapMode: Text.WordWrap
-                           text: "No model yet. Download one below, or plug in a USB drive named AIOS-MODELS with .gguf files on it."
+                           text: "No model yet. Download one below, or plug in a USB drive named AIOS-MODELS with model files (ending in .gguf) on it."
                            font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text }
                     Repeater {
                         model: mo.d.installed
@@ -64,7 +64,7 @@ Item {
                         Layout.fillWidth: true; spacing: 8
                         TextField {
                             id: url; Layout.fillWidth: true
-                            placeholderText: "Or paste an https link to a .gguf file"
+                            placeholderText: "Or paste a web link (https) to a model file ending in .gguf"
                             color: app.th.text; placeholderTextColor: app.th.muted
                             font.family: app.th.font; font.pixelSize: app.fs(13)
                             background: Rectangle { radius: app.th.radius; color: app.th.codeBg; border.width: 1; border.color: app.th.line }

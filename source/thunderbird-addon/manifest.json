@@ -1,0 +1,12 @@
+{
+  "manifest_version": 2,
+  "name": "Svareon mail bridge",
+  "description": "Lets the AI on this computer search and read your mail and open filled-in drafts. It never sends: you press Send in Thunderbird.",
+  "version": "0.7.0",
+  "author": "Svareon",
+  "browser_specific_settings": {
+    "gecko": { "id": "svareon-mail@svareon.org", "strict_min_version": "128.0" }
+  },
+  "background": { "scripts": ["background.js"] },
+  "permissions": ["accountsRead", "messagesRead", "compose", "http://127.0.0.1/*"]
+}

@@ -14,12 +14,22 @@ Rectangle {
     readonly property bool isForm: req.kind === "card"
     // v0.5: a request with a card object (mail, invite, system) is drawn as the rich card
     readonly property bool rich: !!req.card && ["mail", "invite", "system", "routine"].indexOf(req.card.type) >= 0
+    // v0.7: a policy that says "Ask me" gets its own card: the Policy check step and two buttons only you can press
+    readonly property bool policyAsk: req.kind === "policy.ask"
     readonly property var opts: req.options || ["task", "once", "deny"]
     color: rich ? app.th.card : app.th.amberSoft
     radius: app.th.cardRadius
     border.width: app.th.hud ? 2 : 1
     border.color: app.th.amber
-    implicitHeight: rich ? richCard.implicitHeight + 2 : col.implicitHeight + 28
+    implicitHeight: rich ? richCard.implicitHeight + 2 : policyAsk ? polCard.implicitHeight + 28 : col.implicitHeight + 28
+    PolicyCheck {
+        id: polCard
+        visible: card.policyAsk
+        x: 14 + (app.th.helm ? 8 : 0); y: 14; width: card.width - 28 - (app.th.helm ? 8 : 0)
+        p: card.policyAsk ? (app.taskById(card.taskId).policy || ({ stage: 0, mark: "wait", notes: [] })) : ({})
+        req: card.policyAsk ? card.req : ({})
+        taskId: card.taskId
+    }
     ApprovalCard {
         id: richCard
         visible: card.rich
@@ -54,7 +64,8 @@ Rectangle {
         var k = req.kind || ""
         return ({ "calendar.add": "Add to calendar", "calendar.move": "Move it", "disk.install": "Erase and install",
                   "disk.format": "Erase and set up", "gpu.install": "Install", "app.install": "Install",
-                  "cloud.send": "Send for this task", "skill.save": "Save skill" })[k] || ""
+                  "cloud.send": "Send for this task", "skill.save": "Save skill",
+                  "web.act": "Do it", "app.get": "Get it", "mail.open": "Open Thunderbird" })[k] || ""
     }
     readonly property bool risky: req.kind === "disk.format" || req.kind === "disk.install"
 
@@ -69,7 +80,7 @@ Rectangle {
 
     ColumnLayout {
         id: col
-        visible: !card.rich
+        visible: !card.rich && !card.policyAsk
         x: 14 + (app.th.helm ? 8 : 0); y: 14
         width: card.width - 28 - (app.th.helm ? 8 : 0)
         spacing: 8

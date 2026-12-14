@@ -27,23 +27,23 @@ Item {
                                               "mcp.change", "api.add", "api.remove", "api.change", "log.prune", "task.dismiss", "task.stop",
                                               "task.done", "task.reopen"],
                                      commands: ["command.run", "command.check", "command.blocked", "git.push"],
-                                     web: ["web.read", "web.search", "api.call", "api.write", "mcp.call", "mcp.risky", "connector.read", "file.read", "file.list", "cloud.send"] })
+                                     web: ["web.read", "web.search", "news.read", "api.call", "api.write", "mcp.call", "mcp.risky", "connector.read", "file.read", "file.list", "cloud.send"] })
     // what kind of step a row is, in words
     function kindLabel(k) {
         return ({ "file.write": "Saved a file", "file.move": "Moved a file", "file.trash": "Put in the Trash", "file.mkdir": "Made a folder",
                   "file.read": "Read a file", "file.list": "Opened a folder", "git.commit": "Git commit", "git.push": "Git push",
                   "git.failed": "Git step that failed", "memory.forget": "Forgot a note", "skill.save": "Saved a skill", "undo": "Undo",
                   "command.run": "Ran a command", "command.check": "Checked with a command", "command.denied": "Command you said no to", "command.blocked": "Command your rules block",
-                  "web.read": "Read a web page", "web.search": "Searched the web", "api.call": "Read from an API", "api.write": "Changed something through an API",
-                  "mcp.call": "Used an MCP tool", "mcp.risky": "Used an MCP tool that can change things", "connector.read": "Read from a service",
-                  "cloud.send": "Sent to the cloud", "guard.block": "Blocked by Agent-OS", "guard.ask": "Bank-detail warning",
+                  "web.read": "Read a web page", "web.search": "Searched the web", "news.read": "Read news feeds", "api.call": "Read from a web service", "api.write": "Changed something in a web service",
+                  "mcp.call": "Used a tool from an added tool server", "mcp.risky": "Used a tool from an added tool server that can change things", "connector.read": "Read from a service",
+                  "cloud.send": "Sent to the cloud", "guard.block": "Blocked by Svareon", "guard.ask": "Bank-detail warning",
                   "access.denied": "Access you said no to", "tool.fixed": "Tool call fixed", "tool.stopped": "Tool call stopped",
-                  "mcp.add": "Added an MCP server", "api.add": "Added an API", "api.change": "Changed an API's settings",
+                  "mcp.add": "Added a tool server", "api.add": "Added a web service", "api.change": "Changed a web service's settings",
                   "guard.note": "Outside text kept as a quote", "access.revoke": "Access ended", "access.restore": "Access brought back",
                   "log.prune": "Older log rows removed", "task.done": "Task marked done", "task.stop": "Task stopped by you",
                   "task.reopen": "Task reopened",
-                  "access.grant": "Access given", "settings.change": "Changed a setting", "mcp.remove": "Removed an MCP server",
-                  "mcp.change": "Changed an MCP server", "api.remove": "Removed an API", "task.dismiss": "Task removed",
+                  "access.grant": "Access given", "settings.change": "Changed a setting", "mcp.remove": "Removed a tool server",
+                  "mcp.change": "Changed a tool server", "api.remove": "Removed a web service", "task.dismiss": "Task removed",
                   "memory.remember": "Saved a memory note", "calendar.add": "Added to the calendar", "calendar.move": "Moved an event",
                   "calendar.delete": "Deleted an event", "routine.create": "Made a routine", "routine.change": "Changed a routine",
                   "routine.pause": "Paused a routine", "routine.resume": "Turned a routine back on", "routine.delete": "Deleted a routine" })[k] || String(k).replace(/[._]/g, " ").replace(/^./, function(c) { return c.toUpperCase() })
@@ -115,8 +115,8 @@ Item {
     }
     function who(r) {    // how the step was allowed: "You: once", "Earlier OK: for this task"...
         if (r.how) return r.how.charAt(0).toUpperCase() + r.how.slice(1)
-        if (r.kind.indexOf("guard.") === 0) return "Agent-OS guard"
-        if (r.kind.indexOf("tool.") === 0) return "Agent-OS checker"
+        if (r.kind.indexOf("guard.") === 0) return "Svareon guard"
+        if (r.kind.indexOf("tool.") === 0) return "Svareon checker"
         if (r.kind === "undo") return "You: Undo"
         if (!r.task_id) return "You"
         return r.asked ? "You: allowed it" : "No need to ask"

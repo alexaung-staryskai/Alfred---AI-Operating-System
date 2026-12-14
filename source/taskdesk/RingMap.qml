@@ -36,6 +36,7 @@ Item {
     // one-time, routine, memory, tool, skill: each theme has its own set
     readonly property var col: app.th.hud ? { one: "#5ab8ff", rout: "#c49bff", mem: "#3fe0c8", tool: "#6d93a6", sk: "#ff6b7d" }
                              : app.th.helm ? { one: "#78a8f0", rout: "#c29be8", mem: "#5cc4b2", tool: "#8f8676", sk: "#e0735c" }
+                             : app.th.aurora ? { one: "#6FB7FF", rout: "#B79CFF", mem: "#00BFA5", tool: "#8FA3BA", sk: "#FF8A80" }
                              : { one: "#2d6fd6", rout: "#8a4fd1", mem: "#13897b", tool: "#7a8594", sk: "#d9534f" }
     function kindColor(k) { return k === "rout" ? col.rout : col.one }
     function kindName(k) { return k === "rout" ? "Routine" : "One-time" }

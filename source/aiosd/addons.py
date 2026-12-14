@@ -37,7 +37,7 @@ SIZE_MB = {"voice": 190, "ocr": 30}    # about; the helper's own answer wins (se
 STATUS_TTL = 600                      # seconds before the cached status is read again
 JOB_LIMIT = 3600                      # an install that runs longer than this is stopped
 NO_HELPER = "Add-ons can't be got on this computer: the program that installs them is missing."
-NOT_ALLOWED = "Agent-OS isn't allowed to install add-ons on this computer (the helper needs permission it doesn't have)."
+NOT_ALLOWED = "Svareon isn't allowed to install add-ons on this computer (the helper needs permission it doesn't have)."
 
 
 class Busy(Exception):
@@ -204,7 +204,7 @@ class Addons:
         self.refresh()
         if not err and action == "install" and not self._is_ready(name):
             # The helper said done, but the program isn't where the service looks (see voice_ready / ocr_ready).
-            err = "It was set up, but Agent-OS can't find its program yet. Try again, or restart the computer."
+            err = "It was set up, but Svareon can't find its program yet. Try again, or restart the computer."
         with self.lock:
             if err:
                 r.update({"state": "error", "error": err, "line": ""})

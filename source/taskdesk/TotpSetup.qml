@@ -17,7 +17,7 @@ ColumnLayout {
     function start() {
         app.api("POST", "/api/totp/setup", {}, function(o, code) {
             if (code === 200 && o) { ts.totp = o; ts.msg = "" }
-            else if (code === 404) app.say("This needs a newer Agent-OS service.")
+            else if (code === 404) app.say("This needs a newer Svareon service.")
         })
     }
     RowLayout {

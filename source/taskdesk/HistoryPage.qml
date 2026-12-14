@@ -213,7 +213,7 @@ Item {
             Text {
                 visible: hp.sessions.length === 0
                 Layout.fillWidth: true; Layout.topMargin: 40; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                text: !hp.loaded && !hp.q ? "No past tasks yet. Finished tasks show here, grouped by when Agent-OS was running."
+                text: !hp.loaded && !hp.q ? "No past tasks yet. Finished tasks show here, grouped by when Svareon was running."
                                           : "No past tasks match. Try another word or choose All."
                 font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.muted
             }

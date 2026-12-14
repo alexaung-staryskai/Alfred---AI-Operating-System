@@ -36,13 +36,13 @@ def token():
     return ""
 
 
-def tell(text, title="Agent-OS stopped"):
+def tell(text, title="Svareon stopped"):
     """Say it on screen (a notification, or a small terminal window when there is no notification tool) and always
     on the terminal."""
     print(text, flush=True)
     if shutil.which("notify-send"):
         try:
-            subprocess.Popen(["notify-send", "-a", "Agent-OS", "-u", "critical", title, text],
+            subprocess.Popen(["notify-send", "-a", "Svareon", "-u", "critical", title, text],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
             return
         except OSError:
@@ -86,32 +86,32 @@ def main():
             out = json.load(r)
     except urllib.error.HTTPError as e:
         sent = signal_stop()
-        tell(f"Agent-OS couldn't confirm the stop: the AI service refused it ({e.code})." +
+        tell(f"Svareon couldn't confirm the stop: the AI service refused it ({e.code})." +
              (" Its key file wasn't found or is out of date; log out and back in." if e.code == 401 else "") +
              (" A stop signal was sent to the service instead. Look at the desk to check that the red bar shows."
-              if sent else ""), "Agent-OS: stop not confirmed")
+              if sent else ""), "Svareon: stop not confirmed")
         return 1
     except (ConnectionRefusedError, urllib.error.URLError) as e:
         if not isinstance(e, ConnectionRefusedError) and not isinstance(getattr(e, "reason", None), ConnectionRefusedError):
             # a timeout or another network trouble: the service may be busy or stuck
             sent = signal_stop()
-            tell("Agent-OS couldn't confirm the stop; the AI service isn't answering." +
+            tell("Svareon couldn't confirm the stop; the AI service isn't answering." +
                  (" A stop signal was sent to it. Look at the desk to check that the red bar shows, or log out to end "
-                  "everything." if sent else " Log out to end everything."), "Agent-OS: stop not confirmed")
+                  "everything." if sent else " Log out to end everything."), "Svareon: stop not confirmed")
             return 1
         if signal_stop():
-            tell("Agent-OS couldn't confirm the stop; the AI service isn't answering. A stop signal was sent to it. "
+            tell("Svareon couldn't confirm the stop; the AI service isn't answering. A stop signal was sent to it. "
                  "Look at the desk to check that the red bar shows, or log out to end everything.",
-                 "Agent-OS: stop not confirmed")
+                 "Svareon: stop not confirmed")
             return 1
-        tell("The AI service isn't running, so nothing is acting.", "Agent-OS isn't running")
+        tell("The AI service isn't running, so nothing is acting.", "Svareon isn't running")
         return 0
     except (OSError, ValueError):
         # A timeout or a broken answer: the service may be busy or stuck.
         sent = signal_stop()
-        tell("Agent-OS couldn't confirm the stop; the AI service isn't answering." +
+        tell("Svareon couldn't confirm the stop; the AI service isn't answering." +
              (" A stop signal was sent to it. Look at the desk to check that the red bar shows, or log out to end "
-              "everything." if sent else " Log out to end everything."), "Agent-OS: stop not confirmed")
+              "everything." if sent else " Log out to end everything."), "Svareon: stop not confirmed")
         return 1
     tell("Stopped. " + (out.get("summary") or "") + " Press Resume all on the desk to carry on.")
     return 0

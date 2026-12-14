@@ -241,6 +241,80 @@ t = T()
 homemap.note_read(t, [{"id": 1, "tier": "hot"}, {"id": 2, "tier": "warm"}, {"id": 3, "tier": "cold"}, {"id": 2, "tier": "warm"}])
 check("only searched notes make lines, once each", t.meta["mem_read"] == [2, 3], t.meta)
 
+# ---------------------------------------------------------------- v0.7: Settings > Home (how long, how many)
+class GS:
+    """A stand-in service for homemap.graph: tasks, settings and nothing else."""
+
+    def __init__(self, tasks, **st):
+        self.tasks = {t.id: t for t in tasks}
+        self.st = st
+        self.store = self
+        self.memory = self
+        self.skills = self
+        self.agent = self
+
+    def setting(self, k, d=None):
+        return self.st.get(k, d)
+
+    def all(self):
+        return []
+
+    def public(self):
+        return []
+
+    def tool_list(self):
+        return []
+
+
+class GT(T):
+    def __init__(self, i, age_days, st="done", **kw):
+        super().__init__(id=f"t{i}", title=f"Task {i}", closed=False, closed_at=0, used={}, paused=False, **kw)
+        self._st = st
+        self.finished = time.time() - age_days * 86400 if st == "done" else 0
+        self.created = self.started = self.finished or time.time() - age_days * 86400
+
+    def state(self):
+        return self._st
+
+
+def gtasks():
+    out = [GT(i, d) for i, d in enumerate([0.1, 0.5, 1.5, 2.5, 4, 6, 10, 20, 29, 40])]
+    out += [GT(100, 50, st="working"), GT(101, 60, st="needs_you"), GT(102, 90, schedule={"every": "day"}),
+            GT(103, 80, trigger={"file": "x"})]
+    return out
+
+
+g = homemap.graph(GS(gtasks()))
+ids = [t["id"] for t in g["tasks"]]
+check("by default (3 days, 14 tasks): the old window, as before v0.7",
+      g["window"] == {"days": 3, "max": 14, "words": "Finished tasks from the last 3 days, up to 14 tasks at once", "left_off": 0,
+                         "always": 4, "finished": 4}
+      and set(ids) == {"t0", "t1", "t2", "t3", "t100", "t101", "t102", "t103"}, (g["window"], ids))
+g = homemap.graph(GS(gtasks(), home_days=30))
+ids = [t["id"] for t in g["tasks"]]
+check("30 days: older finished tasks come back", {"t8", "t7", "t6"} <= set(ids) and "t9" not in ids, ids)
+g = homemap.graph(GS(gtasks(), home_days=30, home_max=8))
+ids = [t["id"] for t in g["tasks"]]
+check("8 at once: running, waiting and repeating tasks always show; the oldest finished ones drop off first",
+      len(ids) == 8 and {"t100", "t101", "t102", "t103"} <= set(ids) and ids[4:] == ["t0", "t1", "t2", "t3"]
+      and g["window"]["left_off"] == 5 and g["window"]["always"] == 4 and g["window"]["finished"] == 4, (ids, g["window"]))
+g = homemap.graph(GS(gtasks(), home_days=1, home_max=20))
+ids = [t["id"] for t in g["tasks"]]
+check("1 day: only today's finished tasks, and the words say so",
+      set(ids) == {"t0", "t1", "t100", "t101", "t102", "t103"} and g["window"]["words"].startswith("Finished tasks from the last day"),
+      (ids, g["window"]))
+g = homemap.graph(GS(gtasks(), home_days=5, home_max=99))
+check("a value that isn't one of the choices falls back to 3 days and 14", g["window"]["days"] == 3 and g["window"]["max"] == 14)
+r = call("POST", "/api/settings", {"home_days": 7, "home_max": 20})
+st = call("GET", "/api/settings")
+check("Settings saves the Home choices", r.get("ok") and st.get("home_days") == 7 and st.get("home_max") == 20, (r, st.get("home_days")))
+hm = call("GET", "/api/homemap")
+check("...and the Home map gets them", (hm.get("window") or {}).get("words")
+      == "Finished tasks from the last week, up to 20 tasks at once", {k: hm.get(k) for k in ("window", "_code", "error")})
+check("a choice that isn't offered is refused", call("POST", "/api/settings", {"home_days": 5}).get("_code") == 400
+      and call("POST", "/api/settings", {"home_max": 100}).get("_code") == 400)
+call("POST", "/api/settings", {"home_days": 3, "home_max": 14})
+
 # ---------------------------------------------------------------- S-19: the Translate language is remembered
 tr0 = call("GET", "/api/state").get("translate", {})
 check("Translate starts with English, with chips to pick from", tr0.get("to") == "English" and "Burmese" in tr0.get("chips", []), tr0)

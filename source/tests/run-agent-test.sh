@@ -17,11 +17,11 @@ env -i PATH=/usr/bin:/bin HOME="$T/home" AIOS_LLAMA_BIN="$SRC/tests/fake_llama.p
   AIOS_SKILLS="$SRC/skills" AIOS_DATA_DISK="$T/nodisk" AIOS_IMPORT_DIR="$T/noimport" \
   AIOS_PORT=$P AIOS_LLAMA_PORT=$((P+1)) AIOS_EMBED_PORT=$((P+2)) AIOS_TOKEN="$TOK" FAKE_ARGS_DIR="$T/args" FAKE_SECRET_DIR="$T/home" \
   ${AIOS_SQLITE_VEC:+AIOS_SQLITE_VEC=$AIOS_SQLITE_VEC} \
-  python3 "$SRC/aiosd/aiosd.py" > "$T/aiosd.log" 2>&1 &
+  AIOS_TEST_MODE=1 AIOS_PROTECTED_DIR="$T/guard" AIOS_GUARD_HELPER="$SRC/tests/fake_guard_helper.py" python3 "$SRC/aiosd/aiosd.py" > "$T/aiosd.log" 2>&1 &
 pid=$!
 # Up to a minute for the service to start, longer on a slow machine (AIOS_TEST_TIMEOUT_SCALE).
 N=$(python3 -c "import os;print(int(60*max(1.0,float(os.environ.get('AIOS_TEST_TIMEOUT_SCALE') or 1))))")
-for _ in $(seq 1 "$N"); do python3 -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:'$P'/api/health',timeout=2)" 2>/dev/null && break; sleep 1; done
+for _ in $(seq 1 "$N"); do python3 -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:$P/api/health',timeout=2)" 2>/dev/null && break; sleep 1; done
 LPORT=$((P+1)) EPORT=$((P+2)) python3 "$SRC/tests/agent_test.py" --base http://127.0.0.1:$P --home "$T/home" --args-dir "$T/args"
 rc=$?
 kill "$pid" 2>/dev/null; pkill -f "fake_llama.py.*--port $((P+1))( |$)" 2>/dev/null

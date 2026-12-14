@@ -1,5 +1,5 @@
 [Unit]
-Description=Mount Agent-OS data disk and model drive
+Description=Mount Svareon data disk and model drive
 After=local-fs.target systemd-udev-settle.service
 [Service]
 Type=oneshot

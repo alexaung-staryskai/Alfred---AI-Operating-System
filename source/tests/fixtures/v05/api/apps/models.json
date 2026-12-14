@@ -9,7 +9,7 @@
    "version": "Qwen_Qwen3.5-4B-Q4_K_M.gguf",
    "source": "On this PC",
    "by": "system",
-   "by_words": "Came with Agent-OS",
+   "by_words": "Came with Svareon",
    "system": true,
    "size": 2841640960,
    "size_h": "2.6 GB",
@@ -89,7 +89,7 @@
    "version": "Qwen3.5-0.8B-Q4_K_M.gguf",
    "source": "On this PC",
    "by": "system",
-   "by_words": "Came with Agent-OS",
+   "by_words": "Came with Svareon",
    "system": true,
    "size": 558891008,
    "size_h": "533 MB",
@@ -158,7 +158,7 @@
    "version": "all-MiniLM-L6-v2-Q8_0.gguf",
    "source": "On this PC",
    "by": "system",
-   "by_words": "Came with Agent-OS",
+   "by_words": "Came with Svareon",
    "system": true,
    "size": 26214400,
    "size_h": "25 MB",
@@ -389,7 +389,7 @@
     ],
     [
      "Admin (sudo)",
-     "No. Installs and removals use Agent-OS helpers, each after your OK on a card"
+     "No. Installs and removals use Svareon helpers, each after your OK on a card"
     ],
     [
      "Its data",
@@ -403,7 +403,7 @@
   "llama": {
    "id": "llama",
    "label": "llama.cpp",
-   "pkg": "Agent-OS llama.cpp (built for this computer)",
+   "pkg": "Svareon llama.cpp (built for this computer)",
    "path": "/opt/aios/llama",
    "note": "Runs local models on the processor, no graphics card needed.",
    "kernel": [
@@ -414,7 +414,7 @@
   "whisper": {
    "id": "whisper",
    "label": "whisper.cpp",
-   "pkg": "Agent-OS voice add-on",
+   "pkg": "Svareon voice add-on",
    "path": "/opt/aios/whisper",
    "note": "Turns speech into text on this computer.",
    "kernel": [
@@ -527,8 +527,8 @@
    "label": "CPU and memory",
    "sub": "capped for the AI",
    "groups": [],
-   "access": "Capped for the AI by Agent-OS",
-   "note": "Where local models run. Agent-OS caps what the AI may use so the desktop stays smooth.",
+   "access": "Capped for the AI by Svareon",
+   "note": "Where local models run. Svareon caps what the AI may use so the desktop stays smooth.",
    "id": "mem",
    "in_groups": []
   }

@@ -1,7 +1,7 @@
 """AI input cards and charts written as short lines.
 
 Input cards: when the AI needs something from you it writes a few short lines instead
-of HTML; Agent-OS turns each line into a native widget as it arrives.
+of HTML; Svareon turns each line into a native widget as it arrives.
 
     ask Which time suits you for the dentist?
     slots 30                      <- saved shape: the app fills in free times

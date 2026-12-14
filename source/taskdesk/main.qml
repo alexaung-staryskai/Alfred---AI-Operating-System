@@ -6,10 +6,10 @@ import QtQuick.Templates as T
 import "taskwords.js" as Words
 import "askwords.js" as AskWords
 
-// Agent-OS desk: the shell. Talks to aiosd on 127.0.0.1:7700.
+// Svareon desk: the shell. Talks to aiosd on 127.0.0.1:7700.
 ApplicationWindow {
     id: app
-    title: "Agent-OS"
+    title: "Svareon"
     width: 1280; height: 800
     visible: true
     color: th.bg
@@ -24,8 +24,11 @@ ApplicationWindow {
     property string appsPick: ""        // All apps > What it can reach: the inventory id to show picked
     property string home: st.home || "/home/aios"
     property bool welcomeDismissed: false
+    property bool welcomeForced: false  // v0.7: Settings, Help, Show welcome screen
+    function showWelcome() { api("POST", "/api/settings", { welcome_hidden: false }, function() { refresh() }); welcomeDismissed = false; welcomeForced = true; page = "desk" }
     property bool motion: st.motion !== false
-    property string themeName: st.theme || "default"
+    // v0.7: before aiosd answers, draw Aurora (what a new install starts on), not the light Default, so first start does not flash light then dark
+    property string themeName: st.theme || "aurora"
     property string toast: ""
     property string detailId: ""
     property var wins: []
@@ -44,10 +47,13 @@ ApplicationWindow {
                                   ["memory", "Memory", "notes mind map"], ["models", "Models", "ai model download"],
                                   ["routines", "Routines", "schedule repeat every daily weekly reminders jobs"], ["access", "Access", "permissions grants allowed"], ["actions", "Action log", "undo audit what happened"], ["safety", "Safety", "stop blocked permissions today"],
                                   ["apps", "Apps inventory", "inventory permissions apps installed remove sbom get install flathub"],
-                                  ["skills", "Skills", "skill"], ["tools", "Tools and connections", "connectors mcp gmail google microsoft"],
-                                  ["google", "Google Workspace", "gmail google calendar drive docs sheets slides contacts connect sign in"],
+                                  ["skills", "Skills", "skill"], ["tools", "Tools and connections", "connectors mcp gmail google microsoft zoom thunderbird mail"],
+                                  ["mail", "Mail through Thunderbird", "mail email gmail outlook thunderbird add-on drafts accounts"],
+                                  ["google", "Google Workspace", "google calendar drive docs sheets slides contacts connect sign in"],
+                                  ["microsoft", "Microsoft 365", "microsoft outlook calendar onedrive office connect sign in"],
+                                  ["zoom", "Zoom", "zoom meetings recordings connect sign in"],
                                   ["git", "Code and git", "github gitlab git repository code pull request branch ssh"],
-                                  ["browser", "Light browser", "web"], ["settings", "Settings", "preferences phone telegram voice vision ocr screen reading display time zone folders"],
+                                  ["settings", "Settings", "preferences phone telegram voice vision ocr screen reading display time zone folders"],
                                   ["settings/commands", "Terminal commands", "command rules allow block sandbox settings permissions"],
                                   ["allapps", "All apps", "apps programs open launch writer calc firefox terminal flathub add"]]
     // v0.6 grouped menu: [page, name, icon]. Safety opens its own rows under it.
@@ -68,16 +74,19 @@ ApplicationWindow {
         ["models", "Models", "AI", "model", "ai model download qwen"], ["skills", "Skills", "AI", "skill", "skill"],
         ["!newskill", "New skill", "AI · the + on the Skills row", "plus", "make create skill"],
         ["routines", "Routines", "AI", "routine", "schedule repeat every daily weekly reminders jobs"],
-        ["tools", "Tools and connections", "AI", "tools", "connectors mcp gmail google microsoft git github gitlab"],
-        ["google", "Google Workspace", "AI · Tools and connections", "mail", "gmail google calendar drive docs sheets slides contacts connect"],
+        ["tools", "Tools and connections", "AI", "tools", "connectors mcp gmail google microsoft zoom thunderbird git github gitlab"],
+        ["mail", "Mail through Thunderbird", "AI · Tools and connections", "mailbox", "mail email gmail outlook thunderbird add-on drafts"],
+        ["google", "Google Workspace", "AI · Tools and connections", "mail", "google calendar drive docs sheets slides contacts connect"],
+        ["microsoft", "Microsoft 365", "AI · Tools and connections", "apps", "microsoft outlook calendar onedrive connect"],
+        ["zoom", "Zoom", "AI · Tools and connections", "meeting", "zoom meetings recordings connect"],
         ["git", "Code and git", "AI · Tools and connections", "flow", "github gitlab git repository code pull request branch ssh"],
         ["safety", "Safety overview", "Safety", "shieldPlain", "stop blocked today"],
         ["actions", "Action log", "Safety", "log", "undo audit what happened seal"],
         ["access", "Access and permissions", "Safety", "key", "permissions grants allowed"],
         ["apps", "Apps inventory", "Safety · also a button on All apps", "flow", "inventory sbom installed remove kernel libraries model permissions"],
         ["settings/commands", "Terminal commands", "Safety", "term", "command rules allow block sandbox ping"],
-        ["browser", "Light browser", "All apps", "globe", "web walled off"],
-        ["!themes", "Theme: Default, HUD, Helm", "Swatches at the bottom of this menu", "gear", "theme colours dark look"],
+        ["!themes", "Themes: Default, HUD, Helm, Aurora", "Look · Themes side menu", "palette", "theme colours colors dark light look aurora"],
+        ["settings/appearance", "Wallpaper and appearance", "Settings · Appearance", "wallpaper", "deck wallpaper picture photo background text size motion"],
         ["settings", "Settings", "Footer bar", "gear", "preferences"],
         ["!help", "Help and problem report", "Footer bar · Help", "help", "problem report bug"],
         ["!power", "Power and log out", "Footer bar · Power, also on the top bar", "powerIcon", "shut down restart lock log out"],
@@ -91,13 +100,14 @@ ApplicationWindow {
         return menuIndex.filter(function(r) { return (r[1] + " " + r[2] + " " + r[4]).toLowerCase().indexOf(q) >= 0 }).slice(0, 7)
     }
     property bool menuSafetyOpen: false
+    property bool menuThemesOpen: false
     property int allAppsCount: 0
     function menuGo(id) {
         agentMenu.close()
         if (id === "!newskill") { page = "skills"; skillsPage.openWizard() }
         else if (id === "!help") helpPop.open()
         else if (id === "!power") powerMenu.open()
-        else if (id === "!themes") agentMenu.open()
+        else if (id === "!themes") { agentMenu.open(); menuThemesOpen = true }
         else if (id === "desk") setView("home")
         else goPage(id)
     }
@@ -151,7 +161,7 @@ ApplicationWindow {
         if (st.voice && voice.model === "") { say("No speech model yet. Choose one in Settings, AI vision and voice."); openSettings("voice"); return }
         listenText = ""; listening = true
         api("POST", "/api/voice/listen", { action: "start" }, function(o, code) {
-            if (code === 404) say("Speaking requests needs a newer Agent-OS service.")
+            if (code === 404) say("Speaking requests needs a newer Svareon service.")
             if (code === 409 && o && o.addon) { say(o.error); openSettings("voice") }
             if (code >= 400) listening = false
             else if (o && o.text) listenText = o.text
@@ -258,8 +268,10 @@ ApplicationWindow {
     property QtObject th: QtObject {
         readonly property bool hud: app.themeName === "hud"
         readonly property bool helm: app.themeName === "helm"
+        // v0.7 Aurora: midnight blue, emerald teal for actions, champagne gold for "needs you" (gold takes amber's job)
+        readonly property bool aurora: app.themeName === "aurora"
         readonly property bool caps: hud || helm          // labels in capitals
-        readonly property bool dark: hud || helm
+        readonly property bool dark: hud || helm || aurora
         readonly property string font: "Ubuntu Sans"
         readonly property string mono: "Ubuntu Sans Mono"
         // Helm palette: warm black, amber, teal, rust, steel blue, olive
@@ -269,32 +281,46 @@ ApplicationWindow {
         readonly property color c4: "#6F8FB8"
         readonly property color c5: "#9FB06A"
         readonly property var blocks: [c1, c2, c5, c4, c3]
-        readonly property color bg: hud ? "#05090f" : helm ? "#0A0908" : "#ebe8e2"
-        readonly property color card: hud ? "#0a1622" : helm ? "#15120F" : "#ffffff"
-        readonly property color cardLine: hud ? "#1f6f8b" : helm ? Qt.rgba(0.91, 0.80, 0.65, 0.18) : "#dcd7ce"
-        readonly property color line: hud ? "#1d4d61" : helm ? Qt.rgba(0.91, 0.80, 0.65, 0.18) : "#d6d1c7"
-        readonly property color soft: helm ? Qt.rgba(0.91, 0.80, 0.65, 0.08) : hud ? "#0c1c2a" : "#f3f0ea"
-        readonly property color text: hud ? "#d4f4ff" : helm ? "#F3E8D8" : "#1f1d1a"
-        readonly property color muted: hud ? "#6fa8bd" : helm ? "#B4A58F" : "#6b665e"
-        readonly property color accent: hud ? "#33d6ff" : helm ? c2 : "#2d5be3"
+        // pick(default, hud, helm, aurora)
+        function pick(d, h, m, a) { return hud ? h : helm ? m : aurora ? a : d }
+        readonly property color bg: pick("#ebe8e2", "#05090f", "#0A0908", "#071B33")
+        readonly property color card: pick("#ffffff", "#0a1622", "#15120F", "#0D2747")
+        readonly property color cardLine: pick("#dcd7ce", "#1f6f8b", Qt.rgba(0.91, 0.80, 0.65, 0.18), "#2A4B72")
+        readonly property color line: pick("#d6d1c7", "#1d4d61", Qt.rgba(0.91, 0.80, 0.65, 0.18), "#2A4B72")
+        readonly property color soft: pick("#f3f0ea", "#0c1c2a", Qt.rgba(0.91, 0.80, 0.65, 0.08), "#12304F")
+        readonly property color text: pick("#1f1d1a", "#d4f4ff", "#F3E8D8", "#E8EDF3")
+        readonly property color muted: pick("#6b665e", "#6fa8bd", "#B4A58F", "#A9B8CB")
+        readonly property color accent: pick("#2d5be3", "#33d6ff", c2, "#00BFA5")
         readonly property color primary: helm ? c1 : accent
-        readonly property color inkAccent: hud ? "#041018" : helm ? "#120E0A" : "#ffffff"
-        readonly property color amber: hud ? "#ffb020" : helm ? "#E8A048" : "#e09a12"
-        readonly property color amberSoft: hud ? "#241a06" : helm ? "#1E1710" : "#fff4da"
-        readonly property color amberText: hud ? "#ffcf6e" : helm ? "#FFDDB0" : "#8a5a00"
-        readonly property color inkAmber: helm ? "#120E0A" : "#1f1400"
-        readonly property color danger: hud ? "#ff5a6e" : helm ? "#D2614A" : "#c8384a"
-        readonly property color good: hud ? "#4dffb0" : helm ? "#9FB86A" : "#2f8f57"
-        readonly property color button: hud ? "#0e2232" : helm ? "#1C1814" : "#f6f4f0"
-        readonly property color hover: hud ? "#143247" : helm ? "#2A241D" : "#ece8e1"
-        readonly property color rail: hud ? "#07111b" : helm ? "#0A0908" : "#e2ded6"
-        readonly property color codeBg: hud ? "#06101a" : helm ? "#0F0D0B" : "#f3f0ea"
-        readonly property color topBar: hud ? "#07131e" : helm ? "#000000" : "#f7f5f1"
+        readonly property color inkAccent: pick("#ffffff", "#041018", "#120E0A", "#071B33")
+        readonly property color amber: pick("#e09a12", "#ffb020", "#E8A048", "#D4AF37")
+        readonly property color amberSoft: pick("#fff4da", "#241a06", "#1E1710", "#2A2716")
+        readonly property color amberText: pick("#8a5a00", "#ffcf6e", "#FFDDB0", "#E9CD6E")
+        readonly property color inkAmber: pick("#1f1400", "#1f1400", "#120E0A", "#071B33")
+        readonly property color dangerSoft: pick("#fde8ea", "#2a1410", "#2a1410", "#3A1A28")
+        // ink on a filled danger, done or chart colour (Aurora's are light, so they take dark ink)
+        readonly property color inkDanger: aurora ? "#071B33" : "#ffffff"
+        readonly property color inkGood: aurora ? "#071B33" : "#ffffff"
+        readonly property color inkSeries: aurora ? "#071B33" : "#ffffff"
+        readonly property color danger: pick("#c8384a", "#ff5a6e", "#D2614A", "#FF8A80")
+        readonly property color good: pick("#2f8f57", "#4dffb0", "#9FB86A", "#7ADB8F")
+        readonly property color button: pick("#f6f4f0", "#0e2232", "#1C1814", "#11314F")
+        readonly property color hover: pick("#ece8e1", "#143247", "#2A241D", "#1A3D63")
+        readonly property color rail: pick("#e2ded6", "#07111b", "#0A0908", "#051528")
+        readonly property color codeBg: pick("#f3f0ea", "#06101a", "#0F0D0B", "#0A2240")
+        readonly property color topBar: pick("#f7f5f1", "#07131e", "#000000", "#051528")
         readonly property int radius: hud ? 2 : helm ? 4 : 8
         readonly property int cardRadius: hud ? 2 : helm ? 4 : 12
         // colours for calendar events and charts
         readonly property var series: helm ? [c2, c1, c4, c5, c3, "#B98BD0"] : hud ? ["#33d6ff", "#ffb020", "#4dffb0", "#ff5a6e", "#b48cff", "#e0e0e0"]
-                                                                       : ["#2d5be3", "#e09a12", "#2f8f57", "#c8384a", "#7b4bd6", "#5f6b7a"]
+                                    : aurora ? ["#00BFA5", "#D4AF37", "#7ADB8F", "#FF8A80", "#B79CFF", "#8FB3E0"]
+                                    : ["#2d5be3", "#e09a12", "#2f8f57", "#c8384a", "#7b4bd6", "#5f6b7a"]
+        // v0.7: the four themes for the Themes side menu and Settings: [id, name, note, preview bg, card, action, needs-you]
+        readonly property var all: [["default", "Default", "Light and calm, for daytime", "#ebe8e2", "#ffffff", "#2d5be3", "#e09a12"],
+                                    ["hud", "HUD", "Dark with cyan lines", "#05090f", "#0a1622", "#33d6ff", "#ffb020"],
+                                    ["helm", "Helm", "Dark with warm gold", "#0A0908", "#15120F", "#D4A84B", "#E8A048"],
+                                    ["aurora", "Aurora", "Midnight blue, teal and gold", "#071B33", "#0D2747", "#00BFA5", "#D4AF37"]]
+        function nameOf(id) { for (var i = 0; i < all.length; i++) if (all[i][0] === id) return all[i][1]; return "Default" }
         function up(s) { return caps ? String(s).toUpperCase() : s }
     }
 
@@ -485,6 +511,8 @@ ApplicationWindow {
         var n = String(w.app || w.title || "?").split(".").pop()
         return n.charAt(0).toUpperCase()
     }
+    // v0.7 plain words: the model's speed in words, not tokens (a token is about three quarters of an English word)
+    function wordsPerSec(tps) { return Math.max(1, Math.round((Number(tps) || 0) * 0.75)) }
     function cloudProvider(id) {
         var ps = (st.cloud || {}).providers || []
         for (var i = 0; i < ps.length; i++) if (ps[i].id === id) return ps[i]
@@ -581,8 +609,11 @@ ApplicationWindow {
             else if (o === "empty") { snapState("empty"); homeHook.what = "empty"; homeHook.start() }
             else if (o === "card" || o === "tip" || o === "rings-timeline" || o.indexOf("map-") === 0) { homeHook.what = o; homeHook.start() }
             else if (o.indexOf("state-") === 0) snapState(o.substring(6))
-            else if (o === "welcome" || o === "welcome-tz") { snapState("first-start"); if (o === "welcome-tz") welcomeHook.start() }
+            else if (o === "welcome" || o === "welcome-tz" || o === "welcome-hide") { snapState("first-start"); if (o === "welcome-tz") welcomeHook.start(); if (o === "welcome-hide") welcomeBox.hideNext = true }
             else if (o.indexOf("tz-") === 0) settingsPage.hook(o)      // tz-pick: Settings > Display, the time zone list open
+            else if (o === "sec-guard-tries") { app.page = "safety"; safetyPage.guardCompact = true }
+            else if (o.indexOf("sec-you") === 0 || o.indexOf("sec-pol") === 0) settingsPage.hook(o)   // v0.7: Settings > System prompt and profile / Policies
+            else if (o.indexOf("net-") === 0) settingsPage.hook(o)     // v0.7 net: net-search[-test|-feedtest|-pw], net-home
             else if (o.indexOf("cmd-") === 0) settingsPage.hook(o)     // cmd-open-<group> | cmd-find-<word> | cmd-reset: Settings > Command rules
             else app.oldHook(o)
     }
@@ -595,6 +626,7 @@ ApplicationWindow {
     function oldHook(o) {
             if (o === "menu") agentMenu.open()
             else if (o === "menu-safety") { agentMenu.open(); app.menuSafetyOpen = true }
+            else if (o === "menu-themes") { agentMenu.open(); app.menuThemesOpen = true }
             else if (o.indexOf("menu-find-") === 0) { app.menuQ = o.substring(10); agentMenu.open() }
             else if (o === "power") powerMenu.open()
             else if (o === "model") modelMenu.open()
@@ -612,8 +644,6 @@ ApplicationWindow {
             else if (o === "sandbox-ask") settingsPage.askSandboxOff()
             else if (o.indexOf("type-") === 0) app.fillBox(o.substring(5).replace(/_/g, " "))   // type-<words, _ for space>: text in the request box
             else if (o === "add-api") toolsPage.openAdd("api")
-            else if (o === "browse-demo") browserPage.demo()
-            else if (o.indexOf("browse-") === 0) browserPage.go(o.substring(7))   // browse-<address>: open it (an error, on a test machine)
             else if (o.indexOf("mem-") === 0) {}   // handled by MemoryPage
             else if (o.indexOf("det-") === 0) {   // det-<words in title, _ for space>[~conv|task|did|load[~scroll y, or end]]
                 var q = o.substring(4).split("~"), tl = app.st.tasks || []
@@ -685,6 +715,7 @@ ApplicationWindow {
     readonly property var iconPaths: ({
         shield: "M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z M8.5 12l2.5 2.5 4.5-5",
         shieldPlain: "M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z",
+        lock: "M7 11V8C7 5.2 9.2 3 12 3C14.8 3 17 5.2 17 8v3 M5 11h14v10H5z M12 15v2.5",
         mic: "M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0z M5 11a7 7 0 0 0 14 0M12 18v3",
         scan: "M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3 M8 10h8M8 14h5",
         warn: "M12 3l10 18H2z M12 10v5",
@@ -726,6 +757,11 @@ ApplicationWindow {
         plus: "M12 5v14M5 12h14",
         flow: "M3 5h4M3 12h4M3 19h4M7 5c6 0 6 7 14 7M7 19c6 0 6-7 14-7M7 12h14",
         chev: "M9 6l6 6-6 6",
+        // v0.7: Look > Themes, and the wallpaper row
+        palette: "M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-.9-.7-1.3-.7-2.1 0-.9.7-1.5 1.6-1.5H17a4 4 0 0 0 4-4c0-4.7-4-8.8-9-8.8z M7.5 11.5h.01 M10 7.5h.01 M14.5 7.5h.01 M17 11h.01",
+        wallpaper: "M4 5h16v14H4z M4 15l5-5 4 4 3-3 4 4",
+        tick: "M5 12.5l4.5 4.5L19 7",
+        close: "M6 6l12 12M18 6L6 18",
         history: "M4 12a8 8 0 1 0 2.3-5.6 M4 4v4h4 M12 8v4l3 2"
     })
     function paintIcon(c, name, size, ink) {
@@ -817,6 +853,7 @@ ApplicationWindow {
         property bool hasSub: false
         property bool open: false
         property bool indent: false
+        property bool side: false          // opens a side menu (the chevron keeps pointing right)
         signal clicked()
         signal add()
         Layout.fillWidth: true; implicitHeight: sub !== "" ? 44 : 34
@@ -842,7 +879,7 @@ ApplicationWindow {
                 LineIcon { anchors.centerIn: parent; width: 14; height: 14; name: "plus" }
                 MouseArea { id: adma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mir.add() }
                 ToolTip.visible: adma.containsMouse; ToolTip.text: mir.addTip; ToolTip.delay: 400 }
-            LineIcon { visible: mir.hasSub; width: 14; height: 14; name: "chev"; ink: app.th.muted; rotation: mir.open ? 90 : 0 }
+            LineIcon { visible: mir.hasSub; width: 14; height: 14; name: "chev"; ink: app.th.muted; rotation: mir.open && !mir.side ? 90 : 0 }
         }
     }
     component MenuHead: Text {
@@ -905,12 +942,12 @@ ApplicationWindow {
             readonly property bool compactClock: fixedW + 92 + needFullW + 170 + (app.acting ? 200 : 0) > width
             readonly property bool compactNeed: fixedW + 52 + needFullW + 130 + (app.acting ? 160 : 0) > width
             // A small screen (800x600 without scaling): the menu shows only its mark, the view names get tighter,
-            // the model chip shows only its dot, and the Wi-Fi icon goes (it is also in the Agent-OS menu's status).
+            // the model chip shows only its dot, and the Wi-Fi icon goes (it is also in the Svareon menu's status).
             readonly property bool tiny: width < 1000
             RowLayout {
                 anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 12
                 spacing: app.width < 1400 ? 6 : 8
-                // The Agent-OS menu button
+                // The Svareon menu button
                 Rectangle {
                     id: menuBtn
                     Layout.preferredHeight: 44; Layout.preferredWidth: mrow.implicitWidth + 24
@@ -918,13 +955,14 @@ ApplicationWindow {
                     color: agentMenu.visible ? app.th.hover : (mbma.containsMouse ? app.th.hover : "transparent")
                     Row {
                         id: mrow; anchors.centerIn: parent; spacing: 9
-                        Rectangle {
-                            width: 24; height: 24; radius: 12; anchors.verticalCenter: parent.verticalCenter
-                            color: app.th.helm ? app.th.c1 : "transparent"; border.width: app.th.helm ? 0 : 3; border.color: app.th.accent
-                            RotationAnimation on rotation { from: 0; to: 360; duration: 4000; loops: Animation.Infinite; running: app.th.hud && app.motion }
-                            Rectangle { width: 8; height: 8; radius: 4; color: app.th.helm ? "#000000" : app.th.accent; anchors.centerIn: parent }
+                        Image {         // v0.7: Svareon's ascending wings (platinum and teal on dark themes, navy and teal on Default)
+                            width: 30; height: 23; anchors.verticalCenter: parent.verticalCenter
+                            source: app.th.dark ? "brand/wings-dark.png" : "brand/wings-light.png"
+                            fillMode: Image.PreserveAspectFit; smooth: true; mipmap: true
+                            sourceSize.width: 128; sourceSize.height: 96
+                            Accessible.ignored: true
                         }
-                        Text { visible: !topbar.tiny; text: app.th.helm ? "AGENT-OS" : "Agent-OS"; anchors.verticalCenter: parent.verticalCenter
+                        Text { visible: !topbar.tiny; text: app.th.caps ? "SVAREON" : "Svareon"; anchors.verticalCenter: parent.verticalCenter
                                font.family: app.th.font; font.pixelSize: app.fs(app.width < 1400 ? 15 : 17); font.weight: Font.Bold; font.letterSpacing: app.th.caps ? (app.width < 1400 ? 1 : 2) : 0; color: app.th.text }
                         Text { text: "▾"; font.pixelSize: app.fs(12); color: app.th.muted; anchors.verticalCenter: parent.verticalCenter }
                     }
@@ -969,7 +1007,7 @@ ApplicationWindow {
                     readonly property int working: (app.st.tasks || []).filter(function(t) { return t.state === "working" && !t.paused }).length
                     readonly property string info: {
                         var p = [working ? working + " working" : "Ready"]
-                        if (app.st.model.tokens_per_sec && !(app.st.cloud || {}).active) p.push(app.st.model.tokens_per_sec + " tok/s")
+                        if (app.st.model.tokens_per_sec && !(app.st.cloud || {}).active) p.push("about " + app.wordsPerSec(app.st.model.tokens_per_sec) + " words/s")
                         if ((app.st.grants || []).length) p.push((app.st.grants || []).length + " access open")
                         p.push("CPU " + Math.round((app.st.load || {}).cpu || 0) + "%")
                         return p.join(" · ")
@@ -1034,10 +1072,10 @@ ApplicationWindow {
                     border.width: 2; border.color: app.th.danger
                     Row {
                         id: stopRow; anchors.centerIn: parent; spacing: 7
-                        Rectangle { width: 11; height: 11; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: app.frozen ? "#ffffff" : app.th.danger }
+                        Rectangle { width: 11; height: 11; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: app.frozen ? app.th.inkDanger : app.th.danger }
                         Text { text: app.th.up(app.frozen ? "Stopped" : "Stop"); anchors.verticalCenter: parent.verticalCenter
                                font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Bold; font.letterSpacing: app.th.caps ? 1 : 0
-                               color: app.frozen ? "#ffffff" : app.th.danger }
+                               color: app.frozen ? app.th.inkDanger : app.th.danger }
                     }
                     MouseArea { id: stma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.stopAll()
                                 ToolTip.visible: containsMouse; ToolTip.delay: 500; ToolTip.text: "Stop all AI actions (Super + Esc)" }
@@ -1069,7 +1107,7 @@ ApplicationWindow {
                     Rectangle {
                         visible: (app.safety.blocked_today || 0) > 0
                         x: parent.width - 17; y: 2; width: Math.max(16, sbt.implicitWidth + 8); height: 16; radius: app.th.helm ? 2 : 8; color: app.th.danger
-                        Text { id: sbt; anchors.centerIn: parent; text: app.safety.blocked_today || 0; font.family: app.th.mono; font.pixelSize: app.fs(10); font.weight: Font.Bold; color: "#ffffff" }
+                        Text { id: sbt; anchors.centerIn: parent; text: app.safety.blocked_today || 0; font.family: app.th.mono; font.pixelSize: app.fs(10); font.weight: Font.Bold; color: app.th.inkDanger }
                     }
                 }
                 // Notices
@@ -1109,7 +1147,7 @@ ApplicationWindow {
             visible: app.frozen
             anchors.top: topbar.bottom; anchors.topMargin: app.th.helm ? 5 : 0
             width: parent.width; height: visible ? 54 : 0; z: 3
-            color: app.th.dark ? "#2a1410" : "#fde8ea"
+            color: app.th.dangerSoft
             Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; color: app.th.danger }
             RowLayout {
                 anchors.fill: parent; anchors.leftMargin: 20; anchors.rightMargin: 20; spacing: 14
@@ -1131,10 +1169,11 @@ ApplicationWindow {
             anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
             anchors.bottomMargin: shell.barStrip ? 84 : app.page === "desk" || app.page === "safety" ? 0 : 92
             DeskPage { id: deskPage; anchors.fill: parent; visible: app.page === "desk" }
-            SafetyPage { anchors.fill: parent; visible: app.page === "safety" }
+            SafetyPage { id: safetyPage; anchors.fill: parent; visible: app.page === "safety" }
             RoutinesPage { anchors.fill: parent; visible: app.page === "routines" }
             AllAppsPage { anchors.fill: parent; visible: app.page === "allapps" }
-            GooglePage { anchors.fill: parent; visible: app.page === "google" }
+            ConnServicePage { anchors.fill: parent; sid: ["microsoft", "zoom"].indexOf(app.page) >= 0 ? app.page : "google"; visible: ["google", "microsoft", "zoom"].indexOf(app.page) >= 0 }
+            MailPage { id: mailPage; anchors.fill: parent; visible: app.page === "mail" }
             GitPage { anchors.fill: parent; visible: app.page === "git" }
             CalendarPage { anchors.fill: parent; visible: app.page === "calendar" }
             FilesPage { anchors.fill: parent; visible: app.page === "files" }
@@ -1146,7 +1185,6 @@ ApplicationWindow {
             SkillsPage    { id: skillsPage;    anchors.fill: parent; visible: app.page === "skills" }
             ToolsPage     { id: toolsPage;     anchors.fill: parent; visible: app.page === "tools" }
             ActionLogPage { id: actionLogPage; anchors.fill: parent; visible: app.page === "actions" }
-            BrowserPage   { id: browserPage;   anchors.fill: parent; visible: app.page === "browser" }
         }
 
         // ---------------------------------------------------------------- request box, bottom centre
@@ -1515,7 +1553,7 @@ ApplicationWindow {
         // ---------------------------------------------------------------- first run
         Rectangle {
             anchors.fill: parent; z: 10
-            visible: app.online && !!app.st.needs_model && !app.welcomeDismissed && !(app.st.cloud || {}).active
+            visible: app.online && ((!!app.st.needs_model && !app.welcomeDismissed && !app.st.welcome_hidden && !(app.st.cloud || {}).active) || app.welcomeForced)
             color: Qt.rgba(0, 0, 0, 0.45)
             MouseArea { anchors.fill: parent }
             Welcome { id: welcomeBox; anchors.centerIn: parent; width: Math.min(640, parent.width - 40) }
@@ -1540,7 +1578,7 @@ ApplicationWindow {
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 2
                             Text { Layout.fillWidth: true; elide: Text.ElideRight
-                                   text: (modelData.n.kind === "reminder" ? "" : modelData.n.kind === "done" ? "Finished: " : modelData.n.kind === "failed" ? "Didn't finish: " : modelData.n.kind === "needs_you" ? "Needs you: " : modelData.n.kind === "warning" ? "Warning: " : "") + (modelData.n.title || "Agent-OS")
+                                   text: (modelData.n.kind === "reminder" ? "" : modelData.n.kind === "done" ? "Finished: " : modelData.n.kind === "failed" ? "Didn't finish: " : modelData.n.kind === "needs_you" ? "Needs you: " : modelData.n.kind === "warning" ? "Warning: " : "") + (modelData.n.title || "Svareon")
                                    font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
                             Text { Layout.fillWidth: true; maximumLineCount: 1; elide: Text.ElideRight; visible: text !== ""
                                    text: app.noticeLine(modelData.n)
@@ -1615,10 +1653,28 @@ ApplicationWindow {
     // ------------------------------------------------------------------ menus
     MenuBox {
         id: agentMenu
-        x: 10; y: 54; width: 300
-        onClosed: { app.menuQ = ""; app.menuSafetyOpen = false }
+        // v0.7: the Themes side menu opens beside the menu, inside the same popup (so a press on it doesn't close the menu)
+        x: 10; y: 54; width: 300 + (app.menuThemesOpen ? 306 : 0)
+        onClosed: { app.menuQ = ""; app.menuSafetyOpen = false; app.menuThemesOpen = false }
         onOpened: { app.api("GET", "/api/allapps", null, function(o, c) { if (c === 200 && o && o.counts) app.allAppsCount = o.counts.all }) }
-        contentItem: ColumnLayout {
+        background: Item {
+            Rectangle { width: 300; height: parent.height; color: app.th.card; radius: app.th.cardRadius; border.width: 1; border.color: app.th.line
+                Rectangle { z: -1; anchors.fill: parent; anchors.margins: -1; anchors.topMargin: 3; radius: parent.radius; color: Qt.rgba(0, 0, 0, app.th.dark ? 0.5 : 0.12) } }
+        }
+        contentItem: Item {
+        implicitHeight: menuMain.implicitHeight
+        ThemesMenu {
+            id: themesSide
+            visible: app.menuThemesOpen
+            x: 300                                   // the popup's padding is 6: this sits 6 px right of the menu card
+            // beside the Themes row, kept inside the menu's height
+            y: Math.max(-6, Math.min(themesRow.mapToItem(menuMain, 0, 0).y - 12, menuMain.height - height + 6))
+            onPicked: function(id) { app.setTheme(id) }
+            onMore: app.menuGo("settings/appearance")
+        }
+        ColumnLayout {
+        id: menuMain
+        width: 288; height: parent.height
         spacing: 0
         Flickable {
             id: menuFl
@@ -1679,29 +1735,19 @@ ApplicationWindow {
                 delegate: MenuIconRow { indent: true; icon: modelData[3]; text: modelData[1]; sub: modelData[2]
                                         checked: app.pageOn(modelData[0]); onClicked: app.menuGo(modelData[0]) }
             }
+            // ---- v0.7: Look > Themes (a side menu with the four themes)
+            MenuHead { visible: app.menuQ.trim() === ""; text: "LOOK" }
+            MenuIconRow {
+                id: themesRow
+                visible: app.menuQ.trim() === ""
+                icon: "palette"; text: "Themes"; hasSub: true; side: true; open: app.menuThemesOpen
+                meta: app.th.nameOf(app.themeName)
+                onClicked: app.menuThemesOpen = !app.menuThemesOpen
+            }
         }
         }
         ColumnLayout {
             id: menuFoot; Layout.fillWidth: true; spacing: 0
-            MenuSep {}
-            // ---- theme swatches
-            RowLayout {
-                Layout.fillWidth: true; Layout.leftMargin: 6; Layout.rightMargin: 6; spacing: 6
-                Repeater {
-                    model: [["default", "Default", "#2d5be3"], ["hud", "HUD", "#33d6ff"], ["helm", "Helm", "#d4a84b"]]
-                    delegate: Rectangle {
-                        Layout.fillWidth: true; implicitHeight: 32; radius: app.th.radius
-                        readonly property bool on: app.themeName === modelData[0]
-                        color: on ? app.th.soft : (swma.containsMouse ? app.th.hover : "transparent")
-                        border.width: 1; border.color: on ? app.th.primary : app.th.line
-                        Accessible.name: "Theme " + modelData[1]
-                        Row { anchors.centerIn: parent; spacing: 6
-                            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 12; height: 12; radius: app.th.helm ? 0 : 3; color: modelData[2] }
-                            Text { text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: parent.parent.on ? Font.DemiBold : Font.Normal; color: app.th.text } }
-                        MouseArea { id: swma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.setTheme(modelData[0]) }
-                    }
-                }
-            }
             MenuSep {}
             // ---- footer: Settings, Help, Power
             RowLayout {
@@ -1720,8 +1766,9 @@ ApplicationWindow {
                 }
             }
             Text { Layout.fillWidth: true; leftPadding: 10; topPadding: 4; bottomPadding: 4
-                   text: "Agent-OS " + (app.st.version || "") + (app.st.live ? " · running from the stick" : "")
+                   text: "Svareon " + (app.st.version || "") + (app.st.live ? " · running from the stick" : "")
                    font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
+        }
         }
         }
     }
@@ -1787,7 +1834,7 @@ ApplicationWindow {
                     model: {
                         var c = app.st.cloud || {}, l = app.st.load || {}, k = app.st.counts || {}, g = (app.st.grants || []).length
                         var p = c.active ? app.cloudProvider(c.active) : null
-                        return [["Speed", c.active ? "Set by the cloud service" : app.st.model.tokens_per_sec ? app.st.model.tokens_per_sec + " tokens a second" : "Not measured yet"],
+                        return [["Speed", c.active ? "Set by the cloud service" : app.st.model.tokens_per_sec ? "About " + app.wordsPerSec(app.st.model.tokens_per_sec) + " words a second" : "Not measured yet"],
                                 ["Runs on", c.active ? "The cloud: " + (p ? p.name.split(" (")[0] : c.active) : "This computer, offline-first"],
                                 ["Access open", g ? g + (g === 1 ? " permission" : " permissions") : "None"],
                                 ["Computer load", "CPU " + Math.round(l.cpu || 0) + "% · " + (l.mem_total ? (l.mem_used / 1073741824).toFixed(1) + " of " + (l.mem_total / 1073741824).toFixed(0) + " GB" : "")],
@@ -1951,7 +1998,7 @@ ApplicationWindow {
                                     Layout.fillWidth: true; spacing: 1
                                     RowLayout {
                                         Layout.fillWidth: true
-                                        Text { Layout.fillWidth: true; text: modelData.title || "Agent-OS"; elide: Text.ElideRight
+                                        Text { Layout.fillWidth: true; text: modelData.title || "Svareon"; elide: Text.ElideRight
                                                font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: modelData.seen ? Font.Normal : Font.DemiBold; color: app.th.text }
                                         Text { text: app.when(modelData.t); font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                                     }
@@ -2007,7 +2054,7 @@ ApplicationWindow {
             Text { text: "Help"; font.family: app.th.font; font.pixelSize: app.fs(18); font.weight: Font.DemiBold; color: app.th.text }
             Text {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap
-                text: "Type what you want in the box at the bottom of the desk, in your own words. Every step that changes something asks you first, and the Action log shows what was done and lets you undo file changes.\n\nThe manual is in the folder /opt/aios/docs: the README, Connectors, and Testing in a VM."
+                text: "Type what you want in the box at the bottom of the desk, in your own words. Every step that changes something asks you first, and the Action log shows what was done and lets you undo file changes.\n\nThe manual (the README, the Connectors guide and Testing in a virtual machine) is in the Files app, in the folder /opt/aios/docs."
                 font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted
             }
             Text { text: "Report a problem"; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text; Layout.topMargin: 6 }
@@ -2026,7 +2073,10 @@ ApplicationWindow {
                 font.family: app.th.font; font.pixelSize: app.fs(12); color: helpPop.saved ? app.th.good : app.th.muted
             }
             RowLayout {
-                Layout.alignment: Qt.AlignRight; spacing: 8
+                Layout.fillWidth: true; spacing: 8
+                // v0.7: brings back the welcome screen after "Don't show this again"
+                Btn { text: "Show welcome screen"; kind: "ghost"; onClicked: { helpPop.close(); app.showWelcome() } }
+                Item { Layout.fillWidth: true }
                 Btn { text: "Close"; onClicked: helpPop.close() }
                 Btn { kind: "primary"; text: "Save problem report"; onClicked: app.api("POST", "/api/report", { text: helpText.text }, function(o, code) {
                           if (code === 200 && o && o.ok) helpPop.saved = String(o.path).split(app.home).join("~")
@@ -2058,7 +2108,7 @@ ApplicationWindow {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap
                 text: (app.liveCount > 0 ? app.liveCount + (app.liveCount === 1 ? " task is" : " tasks are") + " not finished. " +
                       (app.liveCount === 1 ? "It stops" : "They stop") + " and can't be resumed afterwards. " : "No task is open. ") +
-                      (powerAsk.action === "logout" ? "Agent-OS signs you in again by itself." : "")
+                      (powerAsk.action === "logout" ? "Svareon signs you in again by itself." : "")
                 font.family: app.th.font; font.pixelSize: app.fs(14); color: app.liveCount > 0 ? app.th.amberText : app.th.muted
             }
             RowLayout {
@@ -2194,7 +2244,7 @@ ApplicationWindow {
                 ocrPop.text = (code === 200 && o) ? String(o.text || "") : ""
                 if (code === 200 && o && o.shot) ocrPop.shot = o.shot
                 if (code === 200 && o && o.cancelled) ocrPop.tried = false
-                if (code === 404) app.say("Reading the screen needs a newer Agent-OS service.")
+                if (code === 404) app.say("Reading the screen needs a newer Svareon service.")
                 if (code === 409 && o && o.addon) { app.say(o.error); ocrPop.close(); app.openSettings("voice") }
             })
         }

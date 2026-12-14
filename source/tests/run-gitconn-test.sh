@@ -19,10 +19,10 @@ env -i PATH="/usr/bin:/bin" HOME="$T/home" AIOS_LLAMA_BIN="$SRC/tests/fake_llama
   AIOS_SKILLS="$SRC/skills" AIOS_DATA_DISK="$T/nodisk" AIOS_IMPORT_DIR="$T/noimport" AIOS_TRUSTED_KEYS="$SRC/keys/trusted" \
   AIOS_PORT=$P AIOS_LLAMA_PORT=$((P+1)) AIOS_EMBED_PORT=$((P+2)) AIOS_TOKEN="$TOK" \
   AIOS_TEST_MODE=1 AIOS_GIT_TEST_URL="http://127.0.0.1:$HP" AIOS_GIT_TEST_REMOTES="$T/remotes" AIOS_OAUTH_APPS="$T/no-oauth-apps.json" \
-  python3 "$SRC/aiosd/aiosd.py" > "$T/aiosd.log" 2>&1 &
+  AIOS_TEST_MODE=1 AIOS_PROTECTED_DIR="$T/guard" AIOS_GUARD_HELPER="$SRC/tests/fake_guard_helper.py" python3 "$SRC/aiosd/aiosd.py" > "$T/aiosd.log" 2>&1 &
 pid=$!
 N=$(python3 -c "import os;print(int(60*max(1.0,float(os.environ.get('AIOS_TEST_TIMEOUT_SCALE') or 1))))")
-for _ in $(seq 1 "$N"); do python3 -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:'$P'/api/health',timeout=2)" 2>/dev/null && break; sleep 1; done
+for _ in $(seq 1 "$N"); do python3 -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:$P/api/health',timeout=2)" 2>/dev/null && break; sleep 1; done
 python3 "$SRC/tests/gitconn_test.py" --base http://127.0.0.1:$P --host http://127.0.0.1:$HP --home "$T/home" --remotes "$T/remotes"
 rc=$?
 if [ $rc -ne 0 ]; then echo "--- last lines of the service log:"; tail -n 30 "$T/aiosd.log"; fi

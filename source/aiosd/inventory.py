@@ -5,7 +5,7 @@ Everything is read offline from the records the system keeps anyway (no network,
   * /var/lib/dpkg/info/<pkg>.list   the files each package put on the disk
   * /var/lib/apt/extended_states    Auto-Installed: 1 means "pulled in as a dependency"
   * /var/log/apt/history.log*       whether apt installed it from a .deb file (or nothing did: dpkg -i)
-  * /opt/aios/base-packages.txt     the packages baked into the Agent-OS image (build/build-iso.sh writes it);
+  * /opt/aios/base-packages.txt     the packages baked into the Svareon image (build/build-iso.sh writes it);
                                     anything else was added later, by you
   * /var/lib/flatpak/app, ~/.local/share/flatpak/app   Flatpak apps and the [Context] permissions in their metadata
   * .desktop files                  names, icons and the command that opens an app
@@ -17,7 +17,7 @@ AIOS_INV_USER / AIOS_INV_AGENT_USER / AIOS_BASE_PACKAGES. The scan is cached unt
 
 Removing an app never happens here: remove_task_meta() only describes the card, and run_remove() runs the removal
 after the OK on that card, through the root helper /opt/aios/bin/aios-app-remove (sudoers.d/aios) for system
-packages. Apps that came with Agent-OS, Essential and required packages are refused.
+packages. Apps that came with Svareon, Essential and required packages are refused.
 
 Licensed under the Apache License, Version 2.0.
 """
@@ -59,8 +59,8 @@ KERNEL = {
             "access": "Set up by Flatpak or bubblewrap (no group)",
             "note": "Walls around Flatpak apps and the AI's commands (namespaces and seccomp)."},
     "mem": {"label": "CPU and memory", "sub": "capped for the AI", "groups": [],
-            "access": "Capped for the AI by Agent-OS",
-            "note": "Where local models run. Agent-OS caps what the AI may use so the desktop stays smooth."},
+            "access": "Capped for the AI by Svareon",
+            "note": "Where local models run. Svareon caps what the AI may use so the desktop stays smooth."},
 }
 KERNEL_ORDER = ["fs", "net", "gfx", "snd", "input", "cam", "box", "mem"]
 
@@ -69,7 +69,7 @@ LIBS = [
     # id, label, package name pattern, kind, kernel parts, note
     ("gtk4", "GTK 4", r"^libgtk-4-1", "toolkit", ["gfx"], "Draws windows and buttons for GTK 4 apps."),
     ("gtk3", "GTK 3", r"^libgtk-3-0", "toolkit", ["gfx"], "Draws windows and buttons for GTK apps."),
-    ("qt6", "Qt 6", r"^libqt6gui6", "toolkit", ["gfx"], "Draws windows for Qt apps, the Agent-OS desk among them."),
+    ("qt6", "Qt 6", r"^libqt6gui6", "toolkit", ["gfx"], "Draws windows for Qt apps, the Svareon desk among them."),
     ("qt5", "Qt 5", r"^libqt5gui5", "toolkit", ["gfx"], "Draws windows for older Qt apps."),
     ("mesa", "Mesa", r"^(libgl1-mesa-dri|mesa-libgallium|libegl-mesa0|libglx-mesa0)$", "gfxdrv", ["gfx"],
      "Graphics drivers that turn drawing commands into pixels."),
@@ -523,7 +523,7 @@ class Inventory:
                       "rows": [["Account", (f"{agent}, the same account as you; the AI's commands run in a sandbox"
                                             if same else agent)],
                                ["Groups", ", ".join(ag) or agent if not same else "Dropped inside the sandbox"],
-                               ["Admin (sudo)", "No. Installs and removals use Agent-OS helpers, each after your OK on a card"],
+                               ["Admin (sudo)", "No. Installs and removals use Svareon helpers, each after your OK on a card"],
                                ["Its data", self.display(data) + (f" · {data_st['perm']}" if data_st else "")
                                 + " and ~/.local/share/aios"]],
                       "note": "The AI agent reaches your files only through folders you share with it and the "
@@ -681,7 +681,7 @@ class Inventory:
             entry = {"id": "deb:" + name, "pkg": name, "kind": "app" if des else "tool",
                      "name": main["name"] if main else name, "summary": p["summary"], "version": p["version"],
                      "ver": short_version(p["version"]) or p["version"], "source": source, "by": by,
-                     "by_words": {"system": "Came with Agent-OS", "dependency": "Came with another app",
+                     "by_words": {"system": "Came with Svareon", "dependency": "Came with another app",
                                   "you": "You installed"}[by],
                      "system": system, "essential": essential, "size": p["size"], "size_h": human(p["size"]),
                      "installed_at": when, "date": day_words(when), "arch": p["arch"],
@@ -699,7 +699,7 @@ class Inventory:
                 if e:
                     apps.append(e)
 
-        # Agent-OS itself: the desk and the AI service in /opt/aios
+        # Svareon itself: the desk and the AI service in /opt/aios
         aios_dir = self.p("/opt/aios")
         if os.path.isdir(aios_dir):
             ver = read_text(os.path.join(aios_dir, "VERSION")).strip()
@@ -716,9 +716,9 @@ class Inventory:
                                               "path": "", "note": "It uses only its own files.", "kernel": ["fs"]})
                 chains = [["me", "self", "fs", 1], ["agent", "self", "fs", 1]]
             st_ = self.stat_words(aios_dir, groups)
-            apps.append({"id": "aios:agent-os", "pkg": "", "kind": "app", "name": "Agent-OS desk and AI service",
+            apps.append({"id": "aios:agent-os", "pkg": "", "kind": "app", "name": "Svareon desk and AI service",
                          "summary": "The desk you are using and the AI service behind it.", "version": ver, "ver": ver,
-                         "source": "Agent-OS", "by": "system", "by_words": "Came with Agent-OS", "system": True,
+                         "source": "Svareon", "by": "system", "by_words": "Came with Svareon", "system": True,
                          "essential": True, "size": 0, "size_h": "", "installed_at": st_["mtime"] if st_ else 0,
                          "date": day_words(st_["mtime"]) if st_ else "", "arch": "", "desktop": "", "icon": "",
                          "exec": "", "terminal": False, "also": [], "homepage": "", "chains": chains,
@@ -871,7 +871,7 @@ class Inventory:
             more.append(f"{self.display(exp)} · {es['perm']}")
         return {"id": "flatpak:" + appid, "pkg": appid, "kind": "app", "name": name, "summary": (de or {}).get("comment", ""),
                 "version": ver, "ver": ver, "source": "Flatpak", "scope": scope, "by": "system" if system else "you",
-                "by_words": "Came with Agent-OS" if system else "You installed", "system": system, "essential": False,
+                "by_words": "Came with Svareon" if system else "You installed", "system": system, "essential": False,
                 "size": size, "size_h": human(size) if size else "", "installed_at": when, "date": day_words(when),
                 "arch": appsec.get("name", ""), "desktop": de["file"] if de else "", "icon": icon,
                 "exec": "flatpak run " + appid, "terminal": False, "also": [], "homepage": "", "chains": chains,
@@ -882,14 +882,14 @@ class Inventory:
 
     # ---- removal
     def _removable(self, a):
-        if a["source"] == "Agent-OS":
-            return False, "Part of Agent-OS, so it can't be removed here."
+        if a["source"] == "Svareon":
+            return False, "Part of Svareon, so it can't be removed here."
         if a["system"]:
-            return False, "Came with Agent-OS, so it can't be removed here."
+            return False, "Came with Svareon, so it can't be removed here."
         if a.get("essential"):
             return False, "The system needs it to start, so it can't be removed."
         if PROTECTED_NAMES.match(a["pkg"] or ""):
-            return False, "Part of Agent-OS, so it can't be removed here."
+            return False, "Part of Svareon, so it can't be removed here."
         return True, ""
 
     def removal_plan(self, app_id, fresh=False):
@@ -931,7 +931,7 @@ class Inventory:
                                                                 or PROTECTED_NAMES.match(n)))
         if blockers:
             plan["ok"] = False
-            plan["why"] = ("Other parts of Agent-OS need it (" + ", ".join(blockers[:4]) +
+            plan["why"] = ("Other parts of Svareon need it (" + ", ".join(blockers[:4]) +
                            (f" and {len(blockers) - 4} more" if len(blockers) > 4 else "") + "), so it can't be removed here.")
             return plan
         names = {x["pkg"]: x["name"] for x in data["apps"] if x["pkg"]}
@@ -956,7 +956,7 @@ class Inventory:
         if plan["stays"]:
             rows.append({"label": "Stays", "from": "", "to": ", ".join(plan["stays"][:6]) + " (other apps use them)"})
         note = ("Your own files for it (settings and documents in your home folder) stay. "
-                + ("It needs administrator rights, which Agent-OS's removal helper has." if plan["command"][0] == "deb"
+                + ("It needs administrator rights, which Svareon's removal helper has." if plan["command"][0] == "deb"
                    or plan["command"][-1] == "system" else ""))
         card = {"type": "system", "what": "app_remove", "what_words": f"remove {a['name']}", "rows": rows,
                 "why": "You pressed Remove on the Apps page.", "note": note.strip()}
@@ -999,7 +999,7 @@ class Inventory:
             paths.append({"path": self.display(pth["full"]), "perm": st_["perm"] if st_ else "", "words": st_["words"] if st_ else "",
                           "note": "where it is installed"})
         more = list(pth.get("more", []))
-        if a["source"] not in ("Flatpak", "Agent-OS"):
+        if a["source"] not in ("Flatpak", "Svareon"):
             if pth.get("bin"):
                 bs = self.stat_words(self.p(pth["bin"]), groups)
                 if bs:
@@ -1015,7 +1015,7 @@ class Inventory:
                 us = self.stat_words(self.h(rel), groups)
                 if us:
                     more.append(f"{self.display(self.h(rel))} · {us['perm']} · your settings for it")
-        if a["source"] == "Agent-OS":
+        if a["source"] == "Svareon":
             for path, note in ((self.p("/var/lib/aios"), "agent data, only the agent's account"),
                                (self.h(".local/share/aios"), "your tasks, memory and keys")):
                 s2 = self.stat_words(path, groups)
@@ -1023,7 +1023,7 @@ class Inventory:
                     more.append(f"{self.display(path)} · {s2['perm']} · {note}")
         d["more"] = more[:6]
         d["files"] = pth.get("files", 0)
-        if a["source"] == "Agent-OS" and not a["size"]:
+        if a["source"] == "Svareon" and not a["size"]:
             size, n = self.dir_size(self.p("/opt/aios"))
             d["size"], d["size_h"], d["files"] = size, human(size), n
         d["paths"] = paths
@@ -1034,7 +1034,7 @@ class Inventory:
         d["kernel_parts"] = list(dict.fromkeys(KERNEL[c[2]]["label"] for c in a["chains"]))
         d["note"] = ("Runs in a sandbox with its own runtime, so it cannot read your files unless you allow it."
                      if a["source"] == "Flatpak" else
-                     "The desk runs as you; the AI service's commands run in a sandbox." if a["source"] == "Agent-OS" else
+                     "The desk runs as you; the AI service's commands run in a sandbox." if a["source"] == "Svareon" else
                      "Uses the shared system libraries, which update with Ubuntu security fixes.")
         plan = self.removal_plan(app_id) if a["removable"] else {"ok": False, "why": a["why_not"], "also": [], "stays": []}
         d["remove"] = {"ok": plan["ok"], "why": plan["why"], "also": plan.get("also", []), "stays": plan.get("stays", [])}
@@ -1105,10 +1105,10 @@ class Inventory:
                     ["Send mail or messages", "No", "no"], ["Change settings", "No", "no"], ["Admin (sudo)", "Never", "no"]]
         llama_dir = perm.get("llama_dir") or self.p("/opt/aios/llama")
         deps = {
-            "llama": {"id": "llama", "label": "llama.cpp", "pkg": "Agent-OS llama.cpp (built for this computer)",
+            "llama": {"id": "llama", "label": "llama.cpp", "pkg": "Svareon llama.cpp (built for this computer)",
                       "path": self.display(llama_dir), "note": "Runs local models on the processor, no graphics card needed.",
                       "kernel": ["mem", "fs"]},
-            "whisper": {"id": "whisper", "label": "whisper.cpp", "pkg": "Agent-OS voice add-on",
+            "whisper": {"id": "whisper", "label": "whisper.cpp", "pkg": "Svareon voice add-on",
                         "path": self.display(self.p("/opt/aios/whisper")), "note": "Turns speech into text on this computer.",
                         "kernel": ["mem", "snd"]},
             "https": {"id": "https", "label": "HTTPS (OpenSSL)", "pkg": "Python ssl, libssl3",
@@ -1142,7 +1142,7 @@ class Inventory:
             out.append({"id": "model:" + m["file"], "model": True, "name": m["name"] + (f" ({role})" if role in ("main", "draft") else ""),
                         "role": role, "ver": " · ".join(x for x in (bits, lic) if x) or "GGUF",
                         "version": m["file"], "source": "On this PC", "by": "system" if came else "you",
-                        "by_words": "Came with Agent-OS" if came else "You added", "system": came,
+                        "by_words": "Came with Svareon" if came else "You added", "system": came,
                         "size": m["size"], "size_h": human(m["size"]), "date": day_words(st_["mtime"]) if st_ else "",
                         "chains": chains, "may": may, "note": note,
                         "sub": {"main": "tools ask first", "chat": "tools ask first", "draft": "drafts words only",
@@ -1158,7 +1158,7 @@ class Inventory:
             out.append({"id": "model:" + v["file"], "model": True, "name": v["name"] + (" (voice)" if v.get("in_use") else ""),
                         "role": "voice", "ver": " · ".join(x for x in ("Whisper", v.get("licence", "")) if x),
                         "version": v["file"], "source": "On this PC", "by": "you" if v.get("removable", True) else "system",
-                        "by_words": "You added" if v.get("removable", True) else "Came with Agent-OS",
+                        "by_words": "You added" if v.get("removable", True) else "Came with Svareon",
                         "system": not v.get("removable", True), "size": v["size"], "size_h": human(v["size"]),
                         "date": day_words(st_["mtime"]) if st_ else "",
                         "chains": [["agent", "whisper", "mem", 1], ["agent", "whisper", "snd", 1]],
@@ -1212,7 +1212,7 @@ class Inventory:
         comps = []
         for n, p in sorted(data["_status"].items()):
             a = listed.get(n)
-            by = ("Agent-OS" if n in data["_base"] else "dependency" if n in data["_auto"] else "you") \
+            by = ("Svareon" if n in data["_base"] else "dependency" if n in data["_auto"] else "you") \
                 if data["base_list"]["found"] else (a["by"] if a else ("dependency" if n in data["_auto"] else "unknown"))
             ver = p["version"]
             purl = f"pkg:deb/{os_id}/{n}@{ver.replace(':', '%3A')}" + (f"?arch={p['arch']}" if p["arch"] else "")
@@ -1226,24 +1226,24 @@ class Inventory:
                 comps.append({"type": "application", "bom-ref": a["id"], "name": a["pkg"], "version": a["version"],
                               "description": a["name"],
                               "properties": [{"name": "aios:source", "value": "Flatpak"},
-                                             {"name": "aios:installed-by", "value": "Agent-OS" if a["system"] else "you"},
+                                             {"name": "aios:installed-by", "value": "Svareon" if a["system"] else "you"},
                                              {"name": "aios:flatpak-runtime", "value": a["flatpak"]["runtime"]}]})
         for m in models or []:
             comps.append({"type": "machine-learning-model", "bom-ref": m["id"], "name": m["version"] or m["name"],
                           "version": m.get("ver", ""), "description": m["name"],
                           "properties": [{"name": "aios:source", "value": m["source"]},
-                                         {"name": "aios:installed-by", "value": "Agent-OS" if m["system"] else "you"}]})
+                                         {"name": "aios:installed-by", "value": "Svareon" if m["system"] else "you"}]})
         stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         bom = {"bomFormat": "CycloneDX", "specVersion": "1.5", "serialNumber": "urn:uuid:" + str(uuid.uuid4()), "version": 1,
                "metadata": {"timestamp": stamp,
-                            "tools": {"components": [{"type": "application", "name": "Agent-OS Apps inventory",
+                            "tools": {"components": [{"type": "application", "name": "Svareon Apps inventory",
                                                       "version": version}]},
-                            "component": {"type": "operating-system", "name": "Agent-OS", "version": version,
+                            "component": {"type": "operating-system", "name": "Svareon", "version": version,
                                           "bom-ref": "agent-os",
                                           "description": (osr.get("PRETTY_NAME") or "").strip('"')}},
                "components": comps}
         os.makedirs(folder, exist_ok=True)
-        fname = name or time.strftime("agent-os-apps-%Y-%m-%d-%H%M%S.cdx.json")
+        fname = name or time.strftime("svareon-apps-%Y-%m-%d-%H%M%S.cdx.json")
         path = os.path.join(folder, fname)
         tmp = path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
@@ -1300,7 +1300,7 @@ def run_remove(agent, task, inv):
         task.output = f"Not removed: {plan['why']}"
         return agent.finish(task, "done")
     if svc.safety.frozen:
-        task.output = "Not removed: Agent-OS is stopped (Stop all)."
+        task.output = "Not removed: Svareon is stopped (Stop all)."
         return agent.finish(task, "done")
     task.status = "running"
     cmd = inv.remove_argv(plan["command"])
@@ -1345,7 +1345,7 @@ def catalogue(svc, inv, curated=None):
         b = busy.get(a["name"])
         out.append({"id": a["id"], "name": a["name"], "detail": a.get("detail", ""), "installed": installed,
                     "can_install": bool(a.get("can_install")) and not installed, "flatpak": ref,
-                    "source": "Flathub" if ref else "Comes with Agent-OS",
+                    "source": "Flathub" if ref else "Comes with Svareon",
                     "inv_id": ("flatpak:" + ref) if ref and "flatpak:" + ref in have else "",
                     "installing": (b or {}).get("status", ""), "task": (b or {}).get("task", "")})
     missing = [a for a in out if not a["installed"]]
@@ -1419,7 +1419,7 @@ def handle(svc, method, path, body, consts):
         if not meta:
             return 403, {"error": why, "refused": True}
         if getattr(svc, "safety", None) is not None and svc.safety.frozen:
-            return 409, {"error": "Agent-OS is stopped. Press Resume all first."}
+            return 409, {"error": "Svareon is stopped. Press Resume all first."}
         t = svc.new_task(f"Remove {meta['name']}", "app_remove", meta)
         return 200, {"task": t.id, "asks_first": True, "card": meta["card"]}
     return 405, {"error": "not allowed"}

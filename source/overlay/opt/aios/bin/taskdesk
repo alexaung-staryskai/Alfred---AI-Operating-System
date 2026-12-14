@@ -1,5 +1,5 @@
 #!/bin/sh
-# Agent-OS runs on Qt Quick's software renderer so it needs no GPU.
+# Svareon runs on Qt Quick's software renderer so it needs no GPU.
 export QT_QPA_PLATFORM="${AIOS_QPA:-wayland}"
 export QT_QUICK_BACKEND=software
 export QT_WAYLAND_DISABLE_WINDOWDECORATION=1

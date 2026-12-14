@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Agent-OS model comparison: the same agent tasks on two or more models, side by side.
+"""Svareon model comparison: the same agent tasks on two or more models, side by side.
 
-For each model in turn it starts its own llama-server (same settings as Agent-OS: the
+For each model in turn it starts its own llama-server (same settings as Svareon: the
 command line comes from aiosd.llama_args), measures the load time, the peak memory of
 llama-server and its speed, runs the 20 single-step cases (cases.json, scored like
 aios-model-eval) and the multi-step scenarios (multistep.json, tools played with canned
@@ -12,7 +12,7 @@ tasks. One Markdown report compares the models and ends with a verdict.
   aios-model-compare qwen3.5-4b ~/Models/other-model-Q4_K_M.gguf --out ~/compare.md
 
 Models are catalogue ids (downloaded on the Models page; looked up in the model
-library the same way Agent-OS finds them) or paths to .gguf files. Put the current
+library the same way Svareon finds them) or paths to .gguf files. Put the current
 default first: the others are measured against it.
 
 Licensed under the Apache License, Version 2.0.
@@ -89,7 +89,7 @@ def say(*a):
     print(*a, flush=True)
 
 
-# ---- Agent-OS pieces, taken from aiosd.py without starting the service
+# ---- Svareon pieces, taken from aiosd.py without starting the service
 def load_aiosd():
     import importlib.util
     spec = importlib.util.spec_from_file_location("aiosd_compare", os.path.join(run_eval.SRC, "aiosd", "aiosd.py"))
@@ -109,7 +109,7 @@ def alnum(s):
     return re.sub(r"[^a-z0-9]", "", s.lower())
 
 
-# Models that are only for this test: not on the Models page and never downloaded by Agent-OS, because
+# Models that are only for this test: not on the Models page and never downloaded by Svareon, because
 # their licence doesn't fit the Apache-2.0 rule. To test one, its owner reads and accepts the licence and
 # copies the file in by hand.
 TEST_ONLY = [
@@ -123,8 +123,8 @@ def find_test_only(entry, mod, installed):
     found = [m for m in installed if m["kind"] == "chat" and entry["match"] in alnum(m["file"])]
     if not found:
         raise ValueError(
-            f"{entry['name']} is for this test only, so Agent-OS doesn't download it (its licence, the "
-            f"{entry['licence']}, doesn't fit Agent-OS's Apache-2.0 rule). To test it, read and accept its licence, "
+            f"{entry['name']} is for this test only, so Svareon doesn't download it (its licence, the "
+            f"{entry['licence']}, doesn't fit Svareon's Apache-2.0 rule). To test it, read and accept its licence, "
             f"download the file ending in {entry['pattern']} from {entry['repo']} on Hugging Face, copy it to "
             f"{mod.models_dir()} (or a USB drive named AIOS-MODELS), and run this again. You can also give the "
             f"file's path instead of '{entry['id']}'.")
@@ -156,7 +156,7 @@ def find_model(arg, mod, installed):
     found = [m for m in installed if m["kind"] == "chat" and
              ((entry["file"] and m["file"] == entry["file"]) or key in alnum(m["file"]))]
     if not found:
-        raise ValueError(f"{entry['name']} isn't downloaded yet. Open Models in Agent-OS, press Download next to "
+        raise ValueError(f"{entry['name']} isn't downloaded yet. Open Models in Svareon, press Download next to "
                          f"{entry['name']}, and run this again when it's done.")
     for pat in [entry["pattern"]] + list(entry.get("fallback", [])):
         hit = [m for m in found if m["file"].endswith(pat)]
@@ -182,7 +182,7 @@ def api_token():
 
 
 def os_runtime():
-    """The running Agent-OS's model settings (threads, context, GPU, what is loaded), or None."""
+    """The running Svareon's model settings (threads, context, GPU, what is loaded), or None."""
     url = os.environ.get("AIOS_URL", f"http://127.0.0.1:{os.environ.get('AIOS_PORT', '7700')}")
     try:
         req = urllib.request.Request(url + "/api/models", headers={"X-AIOS-Token": api_token()})
@@ -285,7 +285,7 @@ class Speed:
 
 
 def ask(port, msgs, tools, timeout, max_tokens, speed):
-    """One answer, with the request settings Agent-OS uses (thinking off), at temperature 0 so runs repeat."""
+    """One answer, with the request settings Svareon uses (thinking off), at temperature 0 so runs repeat."""
     body = {"messages": msgs, "tools": tools, "temperature": 0, "max_tokens": max_tokens, "stream": False,
             "chat_template_kwargs": {"enable_thinking": False}, "cache_prompt": True}
     req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions", data=json.dumps(body).encode(),
@@ -301,7 +301,7 @@ def ask(port, msgs, tools, timeout, max_tokens, speed):
 # ---- multi-step scenarios
 DEFAULT_RESULTS = {
     "ask_user": "The user answered: yes, go ahead.",
-    "send_mail": "The user saw the whole mail on a card and pressed Send. The mail was sent.",
+    "mail_draft": "A draft opened in Thunderbird. The user will read it and press Send there.",
     "calendar_add": "The user pressed OK. The event was added.",
     "remember": "Saved.",
 }
@@ -387,7 +387,7 @@ def run_scenario(port, sc, tools, system, timeout, speed):
                 good.append(({"id": c.get("id") or f"call{n}", "type": "function",
                               "function": {"name": c["function"]["name"], "arguments": json.dumps(args)}}, args))
         if bad and repairs < 2:
-            # what Agent-OS does: ask the model to write the call again, at most twice
+            # what Svareon does: ask the model to write the call again, at most twice
             repairs += 1
             msgs.append({"role": "assistant", "content": text or ""})
             msgs.append({"role": "user", "content": toolcheck.repair_prompt(bad[0][0], bad[0][1], tools)})
@@ -491,7 +491,7 @@ def report(results, cases, scenarios, settings, verdict_line, total_cases, mod):
     def mins(s):
         return f"{s / 60:.0f} min" if s >= 90 else f"{s:.0f} s"
     lines = [f"# Model comparison: {' vs '.join(names)}", "",
-             f"{time.strftime('%Y-%m-%d %H:%M')} · Agent-OS {mod.VERSION} · {mod.cpu_name()} · RAM {gb(mod.mem_total_bytes())} · "
+             f"{time.strftime('%Y-%m-%d %H:%M')} · Svareon {mod.VERSION} · {mod.cpu_name()} · RAM {gb(mod.mem_total_bytes())} · "
              f"{settings['threads']} threads · context {settings['ctx']} · {'GPU' if settings['gpu'] else 'CPU only'}", "",
              f"**Verdict: {verdict_line}**", "", rule_text(total_cases), "",
              "## Summary", "", head, sep,
@@ -538,25 +538,25 @@ def report(results, cases, scenarios, settings, verdict_line, total_cases, mod):
             lines.append(f"- **{x['id']}**: {x['why']}{extra}")
         lines.append("")
     lines += ["## How this was measured", "",
-              "Each model ran alone in its own llama-server with Agent-OS's command line (aiosd.llama_args: same "
-              "context, threads, GPU setting and draft model). Requests use Agent-OS's system prompt and tools, "
+              "Each model ran alone in its own llama-server with Svareon's command line (aiosd.llama_args: same "
+              "context, threads, GPU setting and draft model). Requests use Svareon's system prompt and tools, "
               "thinking off, at temperature 0 so a run can be repeated. Multi-step tasks get canned tool results "
               "and end at a final answer or their step limit; a broken call is sent back for repair at most twice, as "
-              "Agent-OS does. Speeds are llama-server's own timings summed over all requests; memory is the peak "
+              "Svareon does. Speeds are llama-server's own timings summed over all requests; memory is the peak "
               "resident size (VmHWM) of the llama-server process.", ""]
     return "\n".join(lines)
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Compare models on the Agent-OS agent tasks. Put the current default first.")
+    ap = argparse.ArgumentParser(description="Compare models on the Svareon agent tasks. Put the current default first.")
     ap.add_argument("models", nargs="+", help="catalogue ids (e.g. qwen3.5-4b gemma-4-e4b) or .gguf paths")
     ap.add_argument("--port", type=int, default=7711, help="port for the test llama-server (the next free one is used)")
     ap.add_argument("--out", default="", help="report file (default ~/Documents/model-compare-YYYYMMDD-HHMM.md)")
     ap.add_argument("--timeout", type=int, default=300, help="seconds for one answer")
     ap.add_argument("--load-timeout", type=int, default=900, help="seconds for a model to load")
-    ap.add_argument("--threads", type=int, default=0, help="CPU threads (default: what Agent-OS uses)")
-    ap.add_argument("--ctx", type=int, default=0, help="context size (default: what Agent-OS uses)")
-    ap.add_argument("--no-draft", action="store_true", help="don't use a draft model, even where Agent-OS would")
+    ap.add_argument("--threads", type=int, default=0, help="CPU threads (default: what Svareon uses)")
+    ap.add_argument("--ctx", type=int, default=0, help="context size (default: what Svareon uses)")
+    ap.add_argument("--no-draft", action="store_true", help="don't use a draft model, even where Svareon would")
     ap.add_argument("--force", action="store_true", help="run even when free memory looks too small")
     a = ap.parse_args()
     if len(a.models) < 2:
@@ -593,7 +593,7 @@ def main():
     say(f"Comparing {len(picked)} models on {len(cases)} single-step cases and {len(scenarios)} multi-step tasks "
         f"({settings['threads']} threads, context {settings['ctx']}, {'GPU' if settings['gpu'] else 'CPU only'}).")
 
-    # Memory: each model runs alone, but next to whatever Agent-OS has loaded.
+    # Memory: each model runs alone, but next to whatever Svareon has loaded.
     def need_bytes(p):
         d = None if a.no_draft else mod.draft_for(p, installed)
         return os.path.getsize(p) + (os.path.getsize(d) if d else 0) + GB     # + about 1 GB for context and work space
@@ -602,9 +602,9 @@ def main():
     if free and need > free:
         loaded = rt.get("name") if rt.get("status") in ("ready", "loading") else ""
         say(f"Not enough free memory: the biggest model needs about {gb(need)} and {gb(free)} is free"
-            + (f", because Agent-OS has {loaded} loaded next to it." if loaded else "."))
+            + (f", because Svareon has {loaded} loaded next to it." if loaded else "."))
         say("Close other apps first" + (
-            ". Agent-OS can't unload its model from here: to free it, run  pkill -f 'llama-server.*--port "
+            ". Svareon can't unload its model from here: to free it, run  pkill -f 'llama-server.*--port "
             f"{mod.LLAMA_PORT}'  and afterwards press Use now on the Models page to load it again"
             if loaded else "") + ". Then run this again, or add --force to try anyway.")
         if not a.force:

@@ -1,4 +1,4 @@
-"""Read the screen for Agent-OS: screenshots (grim + slurp on Wayland), text with tesseract, and an optional small
+"""Read the screen for Svareon: screenshots (grim + slurp on Wayland), text with tesseract, and an optional small
 vision model that describes pictures (llama.cpp's llama-server with --mmproj), all on this computer.
 
   * capture(mode): "area" (drag with slurp), "window" (pick a window when the desktop can say where windows are,

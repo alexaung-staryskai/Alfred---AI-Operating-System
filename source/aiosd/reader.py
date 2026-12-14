@@ -13,6 +13,10 @@ Usage:
                                           ENGINE is "duckduckgo" (default) or the address of a SearXNG server
   reader.py --weather PLACE [DAYS]     -> JSON {place, current, daily, source} or {error}
                                           (Open-Meteo, free, no key; data CC BY 4.0)
+  reader.py --feed URL                 -> JSON {url, title, items: [{title, link, summary, published}]} or {error}
+                                          (an RSS or Atom news feed, parsed by feeds.py; DOCTYPE and entities refused)
+A failed search also says what kind of failure it was ("kind": blocked, quota, key, network or other), so aiosd can
+try the next search service and stop searching after the first block.
 Search and weather also go through this reader, so they get the same sandbox, the
 same private-address guard and no cookies.
 
@@ -170,7 +174,8 @@ def fetch(url, want="page"):
         path = u.path or "/"
         if u.query:
             path += "?" + u.query
-        accept = "application/json" if want == "json" else "text/html,text/plain;q=0.9"
+        accept = {"json": "application/json", "feed": "application/rss+xml,application/atom+xml,application/xml,text/xml;q=0.9"
+                  }.get(want, "text/html,text/plain;q=0.9")
         conn.request("GET", path, headers={"User-Agent": UA, "Accept": accept,
                                            "Accept-Language": "en", "Host": u.netloc})
         r = conn.getresponse()
@@ -179,8 +184,18 @@ def fetch(url, want="page"):
             conn.close()
             continue
         if r.status >= 400:
-            raise ValueError(f"The site answered {r.status}.")
+            raise SearchError(f"The site answered {r.status}.", "blocked" if r.status in (403, 429) else "other")
         ctype = (r.getheader("Content-Type") or "").lower()
+        if want == "feed":
+            raw = r.read(MAX_BYTES + 1)
+            conn.close()
+            if len(raw) > MAX_BYTES:
+                raise ValueError("The feed is too big to read.")
+            head = raw[:400].lstrip().lower()
+            if not (any(t in ctype for t in ("xml", "rss", "atom")) or head.startswith((b"<?xml", b"<rss", b"<feed", b"<rdf"))):
+                raise ValueError(f"That address is not a news feed ({ctype or 'unknown type'}).")
+            import feeds
+            return dict(feeds.parse(raw), url=url)
         if want == "json":
             if "json" not in ctype:
                 raise ValueError(f"The service did not send data ({ctype or 'unknown type'}).")
@@ -220,6 +235,14 @@ def fetch(url, want="page"):
 
 
 # ---------------------------------------------------------------- web search
+class SearchError(ValueError):
+    """A search that gave nothing, with what kind of failure it was: blocked (a person check), quota, key, network."""
+
+    def __init__(self, words, kind="other"):
+        super().__init__(words)
+        self.kind = kind
+
+
 class DDGResults(HTMLParser):
     """Results from DuckDuckGo's plain HTML page (no JavaScript, no key)."""
 
@@ -278,8 +301,8 @@ def search(query, engine="duckduckgo"):
         if not res:
             low = page["html"].lower()
             if "anomaly" in low or "captcha" in low or page.get("status") == 202:
-                raise ValueError("DuckDuckGo asked to check that a person is searching, so it gave no results. "
-                                 "Try again later, or set your own SearXNG server in Settings.")
+                raise SearchError("DuckDuckGo asked to check that a person is searching, so it gave no results.",
+                                  "blocked")
             if "no results" in low or "no-results" in low:
                 return {"query": query, "engine": "DuckDuckGo", "results": []}
             raise ValueError("DuckDuckGo's page did not look as expected, so no results were read.")
@@ -341,23 +364,34 @@ def weather(place, days=1):
             "daily": daily, "source": "Open-Meteo (open-meteo.com), weather data CC BY 4.0"}
 
 
+def _kind(e):
+    if isinstance(e, SearchError):
+        return e.kind
+    if isinstance(e, (OSError, http.client.HTTPException)):
+        return "network"
+    return "other"
+
+
 def main():
     global TEST_BASE
+    sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
     argv = sys.argv[1:]
     if len(argv) >= 2 and argv[0] == "--test-base":
         TEST_BASE, argv = argv[1], argv[2:]
     try:
         if argv and argv[0] == "--search" and len(argv) in (2, 3):
             print(json.dumps(search(argv[1], argv[2] if len(argv) == 3 else "duckduckgo")))
+        elif argv and argv[0] == "--feed" and len(argv) == 2:
+            print(json.dumps(fetch(argv[1], want="feed")))
         elif argv and argv[0] == "--weather" and len(argv) in (2, 3):
             print(json.dumps(weather(argv[1], argv[2] if len(argv) == 3 else 1)))
         elif len(argv) == 1:
             print(json.dumps(fetch(argv[0])))
         else:
-            print(json.dumps({"error": "usage: reader.py URL | --search QUERY [ENGINE] | --weather PLACE [DAYS]"}))
+            print(json.dumps({"error": "usage: reader.py URL | --search QUERY [ENGINE] | --weather PLACE [DAYS] | --feed URL"}))
             return 2
     except Exception as e:  # noqa: BLE001
-        print(json.dumps({"error": str(e)}))
+        print(json.dumps({"error": str(e), "kind": _kind(e)}))
     return 0
 
 

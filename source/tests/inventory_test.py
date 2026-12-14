@@ -2,7 +2,7 @@
 """Apps inventory tests (aiosd/inventory.py and the /api/apps routes).
 
 Part 1 reads the made-up records in tests/fixtures/inventory directly: dpkg status and file lists, apt's extended
-states and history, the Agent-OS base list, Flatpak installs with their permissions, .desktop files, /etc/group and
+states and history, the Svareon base list, Flatpak installs with their permissions, .desktop files, /etc/group and
 file owners and permissions. Part 2 talks to a running copy of the service (started by tests/run-inventory-test.sh):
 the list, details, Open, Remove behind its card, Export and the AI models tab.
 
@@ -53,7 +53,7 @@ pub = inv.public()
 scan_s = time.time() - t0
 A = by_id(pub["apps"])
 
-check("reads the records: apps with a window, tools you installed, Flatpaks and Agent-OS itself",
+check("reads the records: apps with a window, tools you installed, Flatpaks and Svareon itself",
       {"deb:foot", "deb:gimp", "deb:htop", "deb:libreoffice-writer", "deb:code", "deb:vlc", "flatpak:org.mozilla.firefox",
        "flatpak:org.mozilla.firefox.Esr", "flatpak:org.gnome.TextEditor", "aios:agent-os"} <= set(A), sorted(A))
 check("libraries, removed packages and hidden .desktop files are not apps",
@@ -68,7 +68,7 @@ check("installed by you: apt installs, .deb files and Flatpaks not on the base l
       all(A[i]["by"] == "you" for i in ("deb:gimp", "deb:htop", "deb:code", "deb:vlc", "flatpak:org.mozilla.firefox",
                                          "flatpak:org.gnome.TextEditor")),
       {i: A[i]["by"] for i in A})
-check("came with Agent-OS: the base list (also with :arch), Flatpaks on it, and Agent-OS itself",
+check("came with Svareon: the base list (also with :arch), Flatpaks on it, and Svareon itself",
       all(A[i]["by"] == "system" and A[i]["system"] for i in ("deb:foot", "deb:libreoffice-writer",
                                                               "flatpak:org.mozilla.firefox.Esr", "aios:agent-os")),
       {i: A[i]["by"] for i in A})
@@ -76,7 +76,7 @@ srcs = {i: A[i]["source"] for i in A}
 check("sources for the filters: Flatpak, apt and .deb file",
       srcs["deb:gimp"] == "apt" and srcs["deb:code"] == ".deb file" and srcs["deb:vlc"] == ".deb file"
       and srcs["flatpak:org.gnome.TextEditor"] == "Flatpak"
-      and set(srcs.values()) <= {"Flatpak", "apt", ".deb file", "Agent-OS"}, srcs)
+      and set(srcs.values()) <= {"Flatpak", "apt", ".deb file", "Svareon"}, srcs)
 check("filters: 3 Flatpaks, 2 .deb files", sum(1 for s in srcs.values() if s == "Flatpak") == 3
       and sum(1 for s in srcs.values() if s == ".deb file") == 2, srcs)
 check("a Flatpak installed for you only is marked so", A["flatpak:org.gnome.TextEditor"]["scope"] == "user"
@@ -142,9 +142,9 @@ check("open: a command-line tool has no window", inv.open_argv("deb:htop")[0] is
 # Remove
 for i in ("deb:foot", "deb:libreoffice-writer", "flatpak:org.mozilla.firefox.Esr", "aios:agent-os"):
     m, why = inv.remove_task_meta(i)
-    check(f"remove: refused for a system app ({i})", m is None and "Agent-OS" in why and not A[i]["removable"], why)
+    check(f"remove: refused for a system app ({i})", m is None and "Svareon" in why and not A[i]["removable"], why)
 m, why = inv.remove_task_meta("deb:rm-forbidden")
-check("remove: refused when something that came with Agent-OS needs it", m is None and "need" in why, why)
+check("remove: refused when something that came with Svareon needs it", m is None and "need" in why, why)
 m, why = inv.remove_task_meta("deb:gimp")
 check("remove: a card that names what goes and what stays",
       m and m["card"]["type"] == "system" and m["card"]["what"] == "app_remove" and m["also"] == ["gimp-plugin-extra"]
@@ -193,8 +193,8 @@ with tempfile.TemporaryDirectory() as td:
     check("export: every package with its purl", "pkg:deb/ubuntu/gimp@2.10.36-3build3?arch=amd64" in comps
           and any(r.startswith("pkg:deb/ubuntu/libreoffice-writer@4%3A24.2.7") for r in comps), sorted(comps)[:8])
     check("export: who installed each", props["gimp"]["aios:installed-by"] == "you"
-          and props["base-files"]["aios:installed-by"] == "Agent-OS"
-          and props["libgtk-3-0t64"]["aios:installed-by"] in ("Agent-OS", "dependency"), props.get("gimp"))
+          and props["base-files"]["aios:installed-by"] == "Svareon"
+          and props["libgtk-3-0t64"]["aios:installed-by"] in ("Svareon", "dependency"), props.get("gimp"))
     check("export: Flatpaks and AI models are in it", props["org.mozilla.firefox"]["aios:source"] == "Flatpak"
           and sum(1 for c in bom["components"] if c["type"] == "machine-learning-model") == 3)
     check("export: no packages that were removed", "removed-pkg" not in props)
@@ -215,7 +215,7 @@ with tempfile.TemporaryDirectory() as td:
     inv2.invalidate()
     n2 = len(inv2.public()["apps"])
     check("a change in the dpkg records is seen", n2 == n1 - 1, (n1, n2))
-    # no base list (an older install): Essential and required packages still count as Agent-OS's
+    # no base list (an older install): Essential and required packages still count as Svareon's
     os.remove(td + "/root/opt/aios/base-packages.txt")
     inv3 = inventory.Inventory(root=td + "/root", home=FX + "/home", user="alex")
     p3 = inv3.public()
@@ -251,7 +251,7 @@ with tempfile.TemporaryDirectory() as td:
           and C4["firefox"]["source"] == "Flathub", C4["firefox"])
     check("catalogue: not installed and not on Flathub -> can't be installed; installed ones say so",
           not C4["calc"]["installed"] and not C4["calc"]["can_install"] and C4["terminal"]["installed"]
-          and C4["terminal"]["source"] == "Comes with Agent-OS", c4)
+          and C4["terminal"]["source"] == "Comes with Svareon", c4)
     check("catalogue: counts of what's missing and what can be installed", c4["not_installed"] == 2 and c4["can_install"] == 1, c4)
     _t = type("T", (), {"kind": "install", "status": "needs_you", "id": "t1", "meta": {"app": "Firefox"}})()
     _s = _StubSvc()
@@ -348,7 +348,7 @@ if a.base:
         r = call("POST", f"/api/apps/{i}/remove")
         check(f"http: Remove is refused for a system app ({i})", r.get("_code") == 403 and r.get("refused"), r)
     r = call("POST", "/api/apps/deb:rm-forbidden/remove")
-    check("http: Remove is refused when Agent-OS needs the package", r.get("_code") == 403, r)
+    check("http: Remove is refused when Svareon needs the package", r.get("_code") == 403, r)
     check("http: nothing was removed so far", not os.path.exists(S + "/removed"))
 
     r = call("POST", "/api/apps/deb:gimp/remove")

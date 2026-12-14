@@ -1,8 +1,8 @@
 #!/bin/bash
-# Agent-OS: remove an app you added, after your OK on the card the Apps page showed.
+# Svareon: remove an app you added, after your OK on the card the Apps page showed.
 #   aios-app-remove deb <package>       apt-get remove (not purge: your settings in /etc stay)
 #   aios-app-remove flatpak <app id>    flatpak uninstall --system
-# Refuses what came with Agent-OS (/opt/aios/base-packages.txt), Essential and required packages, and any removal
+# Refuses what came with Svareon (/opt/aios/base-packages.txt), Essential and required packages, and any removal
 # that would take one of those with it. Prints DONE <words> or ERROR <sentence>.
 # Licensed under the Apache License, Version 2.0.
 set -u
@@ -11,7 +11,7 @@ BASE=/opt/aios/base-packages.txt
 fail() { echo "ERROR $*"; exit 1; }
 [ "$(id -u)" = 0 ] || fail "Removing apps needs administrator rights."
 in_base() { [ -f "$BASE" ] && grep -qxF "$1" "$BASE"; }
-protected() {   # $1 package: Agent-OS's own, Essential, required, or in the image's list
+protected() {   # $1 package: Svareon's own, Essential, required, or in the image's list
   local ess pri
   case "$1" in aios|aios-*|agent-os|agent-os-*) return 0 ;; esac
   in_base "$1" && return 0
@@ -23,10 +23,10 @@ case "${1:-}" in
     pkg="${2:-}"
     [[ "$pkg" =~ ^[a-z0-9][a-z0-9+.-]{0,99}$ ]] || fail "That isn't a package name."
     dpkg-query -W -f='${db:Status-Abbrev}' "$pkg" 2>/dev/null | grep -q '^ii' || fail "$pkg isn't installed."
-    protected "$pkg" && fail "$pkg came with Agent-OS or the system needs it, so it wasn't removed."
+    protected "$pkg" && fail "$pkg came with Svareon or the system needs it, so it wasn't removed."
     sim=$(apt-get -s remove "$pkg" 2>&1) || fail "apt couldn't plan the removal: $(echo "$sim" | tail -n1)"
     for p in $(echo "$sim" | awk '$1 == "Remv" {print $2}'); do
-      p="${p%%:*}"; protected "$p" && fail "Removing $pkg would also remove $p, which Agent-OS needs, so nothing was removed."
+      p="${p%%:*}"; protected "$p" && fail "Removing $pkg would also remove $p, which Svareon needs, so nothing was removed."
     done
     apt-get remove -y -q "$pkg" >/var/log/aios-app-remove.log 2>&1 || fail "apt didn't finish removing $pkg; the details are in /var/log/aios-app-remove.log."
     echo "DONE Removed $pkg."
@@ -34,7 +34,7 @@ case "${1:-}" in
   flatpak)
     id="${2:-}"
     [[ "$id" =~ ^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+){2,}$ ]] || fail "That isn't a Flatpak app id."
-    in_base "flatpak:$id" && fail "$id came with Agent-OS, so it wasn't removed."
+    in_base "flatpak:$id" && fail "$id came with Svareon, so it wasn't removed."
     flatpak info --system "$id" >/dev/null 2>&1 || fail "$id isn't installed for the whole computer."
     flatpak uninstall --system -y --noninteractive "$id" >/var/log/aios-app-remove.log 2>&1 || fail "flatpak didn't finish removing $id; the details are in /var/log/aios-app-remove.log."
     echo "DONE Removed $id."

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Svareon protected settings. Licensed under the Apache License, Version 2.0.
+     auth_self: the person at the computer types their own password, every time (no keep variant: nothing is remembered).
+     Never allowed for inactive or remote sessions. -->
+<policyconfig>
+  <vendor>Svareon</vendor>
+  <action id="org.svareon.guard.save-profile">
+    <description>Save your system prompt and profile</description>
+    <message>Saving your system prompt and personal profile needs your password.</message>
+    <icon_name>dialog-password</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/aios/bin/aios-guard-save</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">profile</annotate>
+  </action>
+  <action id="org.svareon.guard.save-policies">
+    <description>Save your policies</description>
+    <message>Saving, turning on or off, or deleting a policy needs your password.</message>
+    <icon_name>dialog-password</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/aios/bin/aios-guard-save</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">policies</annotate>
+  </action>
+  <action id="org.svareon.guard.save-permissions">
+    <description>Save a protected setting</description>
+    <message>Changing a setting that decides what the AI may do needs your password.</message>
+    <icon_name>dialog-password</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/aios/bin/aios-guard-save</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">permissions</annotate>
+  </action>
+  <action id="org.svareon.guard.save-command-rules">
+    <description>Save your terminal command rules</description>
+    <message>Changing which terminal commands the AI may run needs your password.</message>
+    <icon_name>dialog-password</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/aios/bin/aios-guard-save</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">command-rules</annotate>
+  </action>
+  <action id="org.svareon.guard.save-connections">
+    <description>Save the limits of a connection</description>
+    <message>Changing what the AI may do with a connected service needs your password.</message>
+    <icon_name>dialog-password</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/aios/bin/aios-guard-save</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">connections</annotate>
+  </action>
+</policyconfig>

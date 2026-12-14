@@ -1,4 +1,4 @@
-"""Agent-OS v0.6: the map on Home, and the card that asks whether to remember a finished task.
+"""Svareon v0.6: the map on Home, and the card that asks whether to remember a finished task.
 
 GET /api/homemap gives what the map draws, ring by ring from the centre: the model, the tools, the skills, the tasks
 (one-time and routines told apart), the memory notes, and the apps. A task joins to the skills it used and to the
@@ -21,8 +21,13 @@ PREFS = ("ask", "always", "never")
 TOOL_WORDS = [{}]      # aiosd sets this to its tool names in plain words
 RING_ORDER = ("model", "tools", "skills", "tasks", "memory", "apps")
 HIDE_TOOLS = {"Questions", "Your tasks"}
-OS_ON_RING = ("agentfiles", "calendar", "memory", "settings")     # Agent-OS pages that also sit on the apps ring
+OS_ON_RING = ("agentfiles", "calendar", "memory", "settings")     # Svareon pages that also sit on the apps ring
 MAX_TASKS = 14
+# v0.7 (Settings > Home): how long finished tasks stay on the circle, and how many tasks it shows at once. Running,
+# waiting and repeating tasks always show; only finished ones drop off, the oldest first.
+DAY_CHOICES = (1, 2, 3, 7, 30)
+MAX_CHOICES = (8, 14, 20)
+DAYS = 3
 MAX_LOOSE = 6
 REMEMBER_SYSTEM = ("You pick what is worth remembering from a finished task. Write at most three short lines, each a "
                    "fact or preference the user would want next time (a name, a place, a way they like things done). "
@@ -201,19 +206,49 @@ def _status(task, st):
     return "Done"
 
 
+def days(svc):
+    try:
+        d = int(svc.store.setting("home_days", DAYS))
+    except (TypeError, ValueError):
+        d = DAYS
+    return d if d in DAY_CHOICES else DAYS
+
+
+def most(svc):
+    try:
+        n = int(svc.store.setting("home_max", MAX_TASKS))
+    except (TypeError, ValueError):
+        n = MAX_TASKS
+    return n if n in MAX_CHOICES else MAX_TASKS
+
+
+def window_words(d, n):
+    span = {1: "the last day", 2: "the last 2 days", 3: "the last 3 days", 7: "the last week", 30: "the last 30 days"}
+    return f"Finished tasks from {span.get(d, f'the last {d} days')}, up to {n} tasks at once"
+
+
+def _always(t):
+    """Running, waiting and repeating tasks show however old they are."""
+    return bool(t.schedule or t.trigger) or t.state() in ("needs_you", "working", "queued")
+
+
 def graph(svc, apps_rows=()):
     tasks = [t for t in list(svc.tasks.values()) if t.kind == "ask" and not t.meta.get("reminder")]
-    cut = time.time() - 3 * 86400
+    win_days, win_max = days(svc), most(svc)
+    cut = time.time() - win_days * 86400
 
     def keep(t):
         if t.closed and (t.closed_at or 0) < cut:
             return False
-        return bool(t.schedule or t.trigger) or t.state() in ("needs_you", "working", "queued") or \
-            (t.finished or t.created or 0) >= cut
+        return _always(t) or (t.finished or t.created or 0) >= cut
     tasks = [t for t in tasks if keep(t)]
-    tasks.sort(key=lambda t: (0 if t.state() in ("needs_you", "working", "queued") else 1,
+    tasks.sort(key=lambda t: (0 if t.state() in ("needs_you", "working", "queued") else 1 if _always(t) else 2,
                               -(t.finished or t.started or t.created or 0)))
-    tasks = tasks[:MAX_TASKS]
+    fixed = [t for t in tasks if _always(t)]
+    done = [t for t in tasks if not _always(t)]
+    room = max(0, win_max - len(fixed))
+    left_off = max(0, len(done) - room)
+    tasks = fixed + done[:room]
     note_rows = {r["id"]: r for r in svc.memory.all()}
 
     def note_name(r):
@@ -273,7 +308,9 @@ def graph(svc, apps_rows=()):
         last = {"task": t.id, "state": t.meta["remember"]["state"], "name": note_name(note_rows[t.meta["remember"]["note"]])
                 if t.meta["remember"].get("note") in note_rows else t.title}
     return {"rings": list(RING_ORDER), "model": "", "tools": tools, "skills": skills, "tasks": out_tasks,
-            "mems": mems, "apps": apps, "remember": {"pref": _pref(svc), "ask": ask, "last": last}}
+            "mems": mems, "apps": apps, "remember": {"pref": _pref(svc), "ask": ask, "last": last},
+            "window": {"days": win_days, "max": win_max, "words": window_words(win_days, win_max), "left_off": left_off,
+                       "always": len(fixed), "finished": min(len(done), room)}}
 
 
 # ---------------------------------------------------------------- the API
@@ -305,7 +342,7 @@ def handle(svc, method, path, body, apps_rows=(), complete=None):
         return 200, {"lines": propose(svc, task, complete), "tainted": bool(task.tainted)}
     if path == "/api/homemap/remember":
         if svc.safety.frozen:
-            return 409, {"error": "Agent-OS is stopped. Press Resume all first."}
+            return 409, {"error": "Svareon is stopped. Press Resume all first."}
         if r.get("state") != "ask":
             return 409, {"error": "already decided"}
         lines = b.get("lines")

@@ -481,7 +481,7 @@ Item {
         z: picked ? 3 : big ? 2 : 1
         width: pill ? Math.min(big ? 190 : 150, mnr.implicitWidth + (big ? 30 : 18)) : 8 + Math.min(10, (d.degree || 0) * 2)
         height: pill ? (big ? 38 : d.kind === "branch" || d.kind === "hub" ? 30 : 26) : width
-        radius: pill ? (big ? (app.th.dark ? app.th.radius : height / 2) : app.th.radius) : width / 2
+        radius: pill ? (big ? (app.th.caps ? app.th.radius : height / 2) : app.th.radius) : width / 2
         color: !pill ? mp.tierDot(d.tier) : big ? app.th.primary : d.kind === "branch" ? d.color : mnm.containsMouse ? app.th.hover : app.th.card
         border.width: picked ? 2 : 1
         border.color: picked ? app.th.accent : d.kind === "branch" ? d.color : app.th.line
@@ -628,7 +628,7 @@ Item {
                     visible: !!mp.cur; Layout.fillWidth: true; spacing: 8
                     Rectangle {
                         readonly property bool you: !mp.cur || mp.cur.source === "you"
-                        implicitHeight: 22; implicitWidth: srct.implicitWidth + 16; radius: app.th.dark ? app.th.radius : 11
+                        implicitHeight: 22; implicitWidth: srct.implicitWidth + 16; radius: app.th.caps ? app.th.radius : 11
                         color: you ? app.th.soft : app.th.amberSoft
                         Text { id: srct; anchors.centerIn: parent; text: parent.you ? "You wrote" : "AI learned"; font.family: app.th.font; font.pixelSize: app.fs(11)
                                font.weight: Font.Bold; color: parent.you ? app.th.text : app.th.amberText }

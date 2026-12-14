@@ -31,17 +31,19 @@ GROUPS = {"changes": ("file.write", "file.move", "file.trash", "file.mkdir", "gi
           "system": ("mail.send", "mail.undo", "calendar.respond", "system.volume", "system.brightness", "system.wifi",
                      "system.display", "system.app", "system.clipboard", "system.screenshot", "safety.stop",
                      "safety.resume", "safety.seal"),
-          "web": ("web.read", "web.search", "api.call", "api.write", "mcp.call", "mcp.risky", "connector.read", "file.read",
+          "web": ("web.read", "web.search", "news.read", "api.call", "api.write", "mcp.call", "mcp.risky", "connector.read", "file.read",
                   "file.list", "cloud.send"),
           # Who allowed what, and changes to settings, tools and connections (for an audit)
           "access": ("access.grant", "access.revoke", "access.restore", "settings.change", "mcp.add", "mcp.remove",
                      "mcp.change", "api.add", "api.remove", "api.change", "log.prune", "task.dismiss", "task.stop",
-                     "task.done", "task.reopen"),
+                     "task.done", "task.reopen", "settings.save", "policy.allow", "policy.deny"),
           "blocked": ("guard.block", "guard.note", "tool.fixed", "tool.stopped", "guard.ask", "access.denied",
-                      "command.denied", "command.blocked", "safety.refused")}
+                      "command.denied", "command.blocked", "safety.refused", "guard.protect", "policy.block",
+                      "policy.local", "policy.hide", "policy.ask")}
 # Rows that record what you did yourself (not the AI): left out of "Actions today".
 USER_KINDS = ("safety.stop", "safety.resume", "settings.change", "task.stop", "task.done", "task.reopen", "task.dismiss",
-              "access.grant", "access.revoke", "access.restore", "history.clear", "log.prune", "contact.add", "contact.delete")
+              "access.grant", "access.revoke", "access.restore", "history.clear", "log.prune", "contact.add", "contact.delete",
+              "settings.save")
 KEEP_DAYS = 30          # snapshots for Undo
 LOG_DAYS = 2557         # rows of the log itself: 7 years by default, as many record-keeping rules ask (a setting)
 
@@ -154,7 +156,7 @@ class ActionLog:
 
     def check_marker(self):
         """Compare the seal kept in the marker file with the database. If the log had rows and now has none, and its
-        own record of the newest seal is gone too, it was deleted outside Agent-OS: say so, and start a new log."""
+        own record of the newest seal is gone too, it was deleted outside Svareon: say so, and start a new log."""
         if not self.marker_path:
             return self.seal_state
         m = self._read_marker()
@@ -182,7 +184,7 @@ class ActionLog:
         if gone:
             at = time.time()
             last = m.get("ts")
-            note = ("The action log was deleted outside Agent-OS. It was found at " + time.strftime("%H:%M on %a %d %b", time.localtime(at)) +
+            note = ("The action log was deleted outside Svareon. It was found at " + time.strftime("%H:%M on %a %d %b", time.localtime(at)) +
                     ((". The last entry before that was written at " + time.strftime("%H:%M on %a %d %b", time.localtime(last))) if last else "") +
                     ". Actions before then can't be checked or undone. A new sealed log started then.")
             self.seal_state = {"ok": False, "broken_at": at, "note": note}
@@ -190,8 +192,8 @@ class ActionLog:
             # The new log starts with a row that says so (and the marker follows the new chain from here).
             self.s.x("DELETE FROM actions_meta WHERE k IN ('gap')")
             try:
-                self.add(None, "safety.seal", "The action log was deleted outside Agent-OS. A new sealed log starts here.",
-                         note, how="Agent-OS check")
+                self.add(None, "safety.seal", "The action log was deleted outside Svareon. A new sealed log starts here.",
+                         note, how="Svareon check")
             except Exception:  # noqa: BLE001
                 pass
         elif dbhead != mhead:
@@ -245,7 +247,7 @@ class ActionLog:
                             "why": "newest removed"})
         seal = self.check_marker()
         if not seal["ok"]:
-            bad.insert(0, {"id": "", "ts": seal["broken_at"] or 0, "summary": "The whole log was deleted outside Agent-OS.",
+            bad.insert(0, {"id": "", "ts": seal["broken_at"] or 0, "summary": "The whole log was deleted outside Svareon.",
                            "why": "log deleted"})
         return {"ok": not bad, "checked": checked, "broken": bad[:20], "unsealed": unsealed, "seal": seal}
 
@@ -253,9 +255,9 @@ class ActionLog:
     def default_how(task, kind, asked):
         """Who let this step happen, in plain words, when the caller didn't say."""
         if kind.startswith("guard."):
-            return "Agent-OS guard: nothing done" if kind != "guard.block" else "blocked by the guard"
+            return "Svareon guard: nothing done" if kind != "guard.block" else "blocked by the guard"
         if kind.startswith("tool."):
-            return "Agent-OS checker"
+            return "Svareon checker"
         if kind.endswith(".denied"):
             return "you: no"
         if task is None:
@@ -331,7 +333,7 @@ class ActionLog:
                   "cloud": "Cloud", "app": "App", "disk": "Disk", "gpu": "GPU driver", "network": "Network",
                   "display": "Display", "weather": "Weather", "log": "Action log", "undo": "Undo", "settings": "Settings",
                   "mail": "Mail", "system": "System", "safety": "Safety", "contact": "Contacts", "history": "History",
-                  "routine": "Routine"}
+                  "routine": "Routine", "policy": "Policy"}
 
     @classmethod
     def kind_words(cls, kind):

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Agent-OS real-model test set.
+"""Svareon real-model test set.
 
 Sends each case in cases.json to the loaded model (llama-server, the same endpoint
 the AI service uses) with the OS's own tools and system prompt, and scores the
@@ -113,7 +113,7 @@ def main():
     try:
         urllib.request.urlopen(f"http://127.0.0.1:{a.port}/health", timeout=5).read()
     except Exception as ex:
-        print(f"No model answers on port {a.port} ({ex}). Load a model in Agent-OS first.")
+        print(f"No model answers on port {a.port} ({ex}). Load a model in Svareon first.")
         return 2
     try:
         model = json.loads(urllib.request.urlopen(f"http://127.0.0.1:{a.port}/v1/models", timeout=5).read())["data"][0]["id"]

@@ -1,10 +1,10 @@
 #!/bin/bash
-# Boot an Agent-OS ISO in QEMU (the engine inside UTM) once per display card, with no change to any setting,
+# Boot a Svareon ISO in QEMU (the engine inside UTM) once per display card, with no change to any setting,
 # and take a screenshot every minute. A card passes when the desk is on screen and the last two screenshots,
 # a minute apart, both show it (judged by eye from the pictures; the script only flags blank or changing screens).
 #
-#   build/vm/display-matrix.sh amd64 dist/agent-os-0.6.0-ubuntu-amd64.iso out/ [card ...]
-#   build/vm/display-matrix.sh arm64 dist/agent-os-0.6.0-ubuntu-arm64.iso out/ [card ...]
+#   build/vm/display-matrix.sh amd64 dist/svareon-0.7.0-ubuntu-amd64.iso out/ [card ...]
+#   build/vm/display-matrix.sh arm64 dist/svareon-0.7.0-ubuntu-arm64.iso out/ [card ...]
 #
 # Cards (UTM's names): arm64 ramfb virtio-gpu-pci virtio-gpu-gl-pci; amd64 virtio-vga VGA bochs-display qxl-vga
 # cirrus-vga vmware-svga, plus "bios-VGA" (the x86 ISO booted with BIOS instead of UEFI).

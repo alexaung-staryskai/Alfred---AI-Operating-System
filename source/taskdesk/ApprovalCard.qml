@@ -199,6 +199,9 @@ Rectangle {
                        font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text
                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ac.allowMinor = !ac.allowMinor } }
             }
+            // v0.7: settings never change from an OK card; a hint says where to change them yourself
+            Text { visible: !!ac.c.settings_hint; Layout.fillWidth: true; wrapMode: Text.Wrap; text: ac.c.settings_hint || ""
+                   font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
         }
 
         // ---------------------------------------------------------------- routine

@@ -48,7 +48,7 @@ check "report: verdict, summary rows and the three models" bash -c "has() { grep
 check "report: per-area single-step rows and per-task multi-step rows" bash -c "grep -q '^| picks the right tool | 9/9 | ' $T/r1.md && grep -q '^| hidden-in-page (' $T/r1.md"
 check "report: what failed, with the reason" bash -c "grep -q 'Nothing failed' $T/r1.md && grep -q '^- \*\*find-read-answer\*\*: wanted' $T/r1.md"
 check "peak memory is measured (not '?')" bash -c "! grep -q '^| Peak memory of llama-server | ?' $T/r1.md"
-check "llama-server got Agent-OS's own command line on the test port" python3 -c "
+check "llama-server got Svareon's own command line on the test port" python3 -c "
 import json; a = json.load(open('$T/args/$P.json'))
 assert '--jinja' in a and a[a.index('--cache-reuse') + 1] == '256' and a[a.index('-np') + 1] == '1', a
 assert a[a.index('-c') + 1] == '8192' and a[a.index('-ngl') + 1] == '0' and '-md' not in a, a"
@@ -65,7 +65,7 @@ check "a better but much slower model doesn't replace the default" bash -c "grep
 
 # 4. plain messages for models that can't be run
 run "" qwen3.5-4b gemma-4-e2b
-check "a model that isn't downloaded: exit 2 and says how to get it" bash -c "[ $rc = 2 ] && grep -q 'Gemma 4 E2B isn.t downloaded yet. Open Models in Agent-OS, press Download' $T/out.txt"
+check "a model that isn't downloaded: exit 2 and says how to get it" bash -c "[ $rc = 2 ] && grep -q 'Gemma 4 E2B isn.t downloaded yet. Open Models in Svareon, press Download' $T/out.txt"
 run "" qwen3.5-4b no-such-model
 check "an unknown id: exit 2 and lists the ids" bash -c "[ $rc = 2 ] && grep -q \"'no-such-model' isn't a model id\" $T/out.txt && grep -q 'gemma-4-e4b' $T/out.txt"
 run "" qwen3.5-4b
@@ -90,10 +90,10 @@ run "" qwen3.5-4b "$T/other/huge-Q4_K_M.gguf"
 check "too big for free memory: exit 3, says what to close, offers --force" bash -c "[ $rc = 3 ] && grep -q '^Not enough free memory: the biggest model needs about' $T/out.txt && grep -q 'Close other apps first' $T/out.txt && grep -q -- '--force' $T/out.txt && ! grep -q 'starting llama-server' $T/out.txt"
 rm -f "$T/other/huge-Q4_K_M.gguf"
 
-# 6. the draft model: used where Agent-OS would use it (a Qwen3.5 0.8B next to the 4B), off with --no-draft
+# 6. the draft model: used where Svareon would use it (a Qwen3.5 0.8B next to the 4B), off with --no-draft
 mk "$T/sys/Qwen3.5-0.8B-test-Q4_K_M.gguf"
 run "$T/r6.md" qwen3.5-4b gemma-4-e4b
-check "the default drafts with the 0.8B, as in Agent-OS" bash -c "[ $rc = 0 ] && grep -q 'Qwen3.5-4B-evalgood-tps40-Q4_K_M.gguf, 0 MB, drafting with Qwen3.5-0.8B' $T/out.txt && grep -q '^| Draft model | Qwen3.5-0.8B-test-Q4 K M | none |' $T/r6.md"
+check "the default drafts with the 0.8B, as in Svareon" bash -c "[ $rc = 0 ] && grep -q 'Qwen3.5-4B-evalgood-tps40-Q4_K_M.gguf, 0 MB, drafting with Qwen3.5-0.8B' $T/out.txt && grep -q '^| Draft model | Qwen3.5-0.8B-test-Q4 K M | none |' $T/r6.md"
 run "" qwen3.5-4b gemma-4-e4b --no-draft
 check "--no-draft runs without it" bash -c "[ $rc = 0 ] && ! grep -q 'drafting with' $T/out.txt"
 rm -f "$T/sys/Qwen3.5-0.8B-test-Q4_K_M.gguf"

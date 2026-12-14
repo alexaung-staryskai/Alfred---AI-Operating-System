@@ -1,4 +1,4 @@
-"""Voice for Agent-OS: push-to-talk speech to text and meeting notes, all on this computer.
+"""Voice for Svareon: push-to-talk speech to text and meeting notes, all on this computer.
 
   * Speech models are Whisper (MIT) ggml files for whisper.cpp's `whisper-cli`. They are never shipped: the user
     gets one from Settings > AI vision and voice, and it is kept in the model library under <models>/voice/.

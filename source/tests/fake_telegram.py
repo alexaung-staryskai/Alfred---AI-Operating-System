@@ -131,7 +131,7 @@ class FakeTelegram:
                     out["parameters"] = {"retry_after": f["retry_after"]}
                 return f["code"], out
         if method == "getMe":
-            return 200, {"ok": True, "result": {"id": 999, "is_bot": True, "first_name": "Agent-OS", "username": self.username}}
+            return 200, {"ok": True, "result": {"id": 999, "is_bot": True, "first_name": "Svareon", "username": self.username}}
         if method == "getUpdates":
             off = int(p.get("offset") or 0)
             to = min(float(p.get("timeout") or 0), 30.0)

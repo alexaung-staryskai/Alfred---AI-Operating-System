@@ -23,7 +23,7 @@ import threading
 import time
 import uuid
 
-STOPPED = "Stopped by you. Agent-OS is stopped, so nothing was done. Press Resume all to carry on."
+STOPPED = "Stopped by you. Svareon is stopped, so nothing was done. Press Resume all to carry on."
 LINGER = 1.5            # seconds the acting light stays on after a quick action
 # Tools that act (change, send, type, read the screen). Reading tools still work while frozen, but a frozen task
 # is paused and makes no calls; these refuse even if a task is let go by hand.
@@ -31,15 +31,15 @@ ACTING_TOOLS = {"write_file", "run_command", "move_file", "rename_file", "trash_
                 "git_commit", "git_push", "call_api", "calendar_add", "calendar_move", "create_skill", "remember",
                 "send_mail", "respond_invite", "set_volume", "set_brightness", "wifi_control", "change_display",
                 "open_app", "clipboard_read", "clipboard_write", "take_screenshot", "read_screen", "describe_image",
-                "routine_create", "routine_change"}
-BLOCK_KINDS = ("guard", "sandbox", "protected", "stop", "command-rule")
+                "routine_create", "routine_change", "web_page_act", "mail_draft"}
+BLOCK_KINDS = ("guard", "sandbox", "protected", "stop", "command-rule", "protect", "policy")
 # What you chose for a blocked command on the Safety page (POST /api/safety/blocked/<id>/allow).
 HANDLED_WORDS = {"once": "Allowed once", "always": "Always allowed", "keep": "Kept blocked"}
 # Permission kinds that change or send something: while frozen they are refused without a card.
 ACT_KINDS = {"file.write", "file.mkdir", "file.move", "file.trash", "command.run", "git.commit", "git.push", "api.write",
              "mcp.risky", "calendar.add", "calendar.move", "calendar.respond", "mail.send", "system.change", "skill.save",
              "app.install", "cloud.send", "screen.read", "routine.save", "routine.change",
-             "git.branch", "git.pr", "git.ci", "git.clone", "mail.draft", "google.edit"}
+             "git.branch", "git.pr", "git.ci", "git.clone", "mail.draft", "google.edit", "web.act"}
 
 
 def who_words(by, button):
@@ -83,7 +83,7 @@ class Safety:
         # Allow once / Always allow / Keep blocked, and what you chose (older rows have none of these).
         cols = [r["name"] for r in self.s.q("PRAGMA table_info(blocked)")]
         for col, typ in (("cmd", "TEXT"), ("cmd_word", "TEXT"), ("cmd_group", "TEXT"), ("action_id", "TEXT"),
-                         ("handled", "TEXT"), ("handled_ts", "REAL")):
+                         ("handled", "TEXT"), ("handled_ts", "REAL"), ("source", "TEXT"), ("topic", "TEXT")):
             if col not in cols:
                 self.s.x(f"ALTER TABLE blocked ADD COLUMN {col} {typ}")
 
@@ -205,7 +205,7 @@ class Safety:
             self.refused += 1
         if task is not None:
             task.step(f"Stopped by you: {what} was not done.")
-        self.svc.actions.add(task, "safety.refused", f"Not done because Agent-OS is stopped: {what}"[:300], "", how="Stop")
+        self.svc.actions.add(task, "safety.refused", f"Not done because Svareon is stopped: {what}"[:300], "", how="Stop")
         return STOPPED
 
     def _titles(self, ids):
@@ -248,7 +248,8 @@ class Safety:
         return None
 
     # ---- blocked attempts
-    def blocked(self, task, kind, title, text, show_label="", show_text="", cmd=None, word=None, group=None, action_id=None):
+    def blocked(self, task, kind, title, text, show_label="", show_text="", cmd=None, word=None, group=None, action_id=None,
+                source=None, topic=None):
         """Keep one blocked attempt: a plain title, one sentence, and the raw text behind a Show link. A blocked command
         also keeps its exact line (cmd) and the word and group of your command rules it matched."""
         bid = uuid.uuid4().hex[:10]
@@ -257,6 +258,8 @@ class Safety:
                  (bid, time.time(), getattr(task, "id", "") or "", (getattr(task, "title", "") or "")[:120],
                   kind if kind in BLOCK_KINDS else "guard", title[:120], text[:600], show_label[:60], (show_text or "")[:4000],
                   (cmd or "")[:4000] or None, (word or "")[:40] or None, (group or "")[:20] or None, action_id or None))
+        if source or topic:     # v0.7: where an injection-guard attempt came from, and what it aimed at
+            self.s.x("UPDATE blocked SET source = ?, topic = ? WHERE id = ?", ((source or "")[:120], (topic or "")[:80], bid))
         return bid
 
     def blocked_get(self, bid):
@@ -280,7 +283,8 @@ class Safety:
                  "show_label": r["show_label"] or "", "show_text": r["show_text"] or "",
                  "cmd": r.get("cmd") or "", "word": r.get("cmd_word") or "", "group": r.get("cmd_group") or "",
                  "handled": r.get("handled") or "", "handled_label": HANDLED_WORDS.get(r.get("handled") or "", ""),
-                 "handled_time": time.strftime("%H:%M", time.localtime(r["handled_ts"])) if r.get("handled_ts") else ""}
+                 "handled_time": time.strftime("%H:%M", time.localtime(r["handled_ts"])) if r.get("handled_ts") else "",
+                 "source": r.get("source") or "", "topic": r.get("topic") or ""}
                 for r in rows]
 
     @staticmethod

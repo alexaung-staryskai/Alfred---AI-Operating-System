@@ -1,27 +1,27 @@
 """Connectors for Google Workspace, Microsoft 365 and Zoom.
 
-How sign-in works: you register a free OAuth app with each service (instructions in
-docs/CONNECTORS.md) and paste its client ID in Settings. Pressing Connect opens the
-service's own sign-in page in Firefox; the service sends you back to this computer
-(http://127.0.0.1:7700/oauth/<id>) and the token is kept in a file only you can read.
-Nothing goes through any other server.
+v0.7: every connection lives in Tools and connections, each service with its own page.
 
-What the AI can do with them: read (mail search, upcoming calendar events, file search,
-meetings), and each first use in a task needs your OK. Calendar events can be synced
-into the local calendar.
+Google: each service connects on its own (Sheets, Docs, Drive, Calendar, Slides, Contacts). Each Connect asks Google
+for that one service's permissions only, and keeps its own key (token-google-<service>.json). Disconnect deletes that
+key. Gmail is not connected through Google any more: mail comes through Thunderbird (aiosd/mailbridge.py).
 
-v0.5: sending mail and answering invites, both opt-in per account ("Allow sending mail",
-"Allow answering invites" in Settings > Privacy and connectors). Read only stays the
-default. Turning one on adds the service's send or calendar-write permission the next
-time you press Connect, and every mail and every answer still shows a card first:
-nothing is sent until you press Send, and a mail can be taken back for 10 seconds.
+Signing in: Svareon's own Google sign-in app (a desktop OAuth client: a public client with a loopback redirect and
+PKCE, so the user needs no secret) is read from /opt/aios/etc/oauth-apps.json. Until that file names one, the page says
+so and the user can add their own sign-in app under Advanced (client ID and secret from their own Google Cloud
+account). The client ID is kept in connectors.json, the secret in the private key file (cloud.Keys, keys.json), which
+the AI's sandbox can't see and no API answer ever returns.
+
+Microsoft 365 and Zoom keep their v0.6 sign-in (one Connect for the account). Microsoft's mail also comes through
+Thunderbird now, so Microsoft connects Calendar and OneDrive; answering invites stays an opt-in switch.
+
+Nothing is ever sent by the AI: mail drafts open in Thunderbird and the user presses Send there.
 
 Licensed under the Apache License, Version 2.0.
 """
 import base64
 import hashlib
 import json
-import mimetypes
 import os
 import re
 import secrets
@@ -29,59 +29,53 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from email.message import EmailMessage
-from email.utils import formatdate, make_msgid
 
 # Tests only: every service address goes to a stand-in server instead ("https://gmail.googleapis.com/x" ->
 # "<base>/gmail.googleapis.com/x"). It counts only with AIOS_TEST_MODE=1, never in the service systemd starts.
 TEST_BASE = (os.environ.get("AIOS_CONNECTOR_TEST_URL", "").rstrip("/")
              if os.environ.get("AIOS_TEST_MODE") == "1" and not os.environ.get("INVOCATION_ID") else "")
-SEND_SCOPES = {"google": "https://www.googleapis.com/auth/gmail.send", "microsoft": "Mail.Send"}
 CAL_SCOPES = {"google": "https://www.googleapis.com/auth/calendar.events", "microsoft": "Calendars.ReadWrite"}
 ANSWERS = {"accept": ("accepted", "accept"), "decline": ("declined", "decline"), "tentative": ("tentative", "tentativelyAccept")}
+MAIL_NOTE = ("Mail comes through Thunderbird now, not through Google or Microsoft. Use mail_search and mail_read to "
+             "read mail, and mail_draft to open a filled-in draft in Thunderbird. The user presses Send there.")
+NO_SEND = ("Svareon never sends mail itself. A draft opens in Thunderbird, filled in, and the user presses Send there.")
 
-# v0.6 Connect with Google: one sign-in, each Google service with its own level. Read only to start, plus email
-# drafts; sending an email asks you every time (one OK per email, never "always"). "Ask to edit" asks Google once
-# for the write permission, and each change still asks you first.
+# Google, service by service. Each connects on its own and asks Google for its own permissions only.
+# Levels: "read" (the default) or "edit" ("Ask to edit": Google is asked once for the write permission, and each
+# change still asks the user first). "off" is kept for older settings: the service is then not used even if connected.
 GA = "https://www.googleapis.com/auth/"
 GWS = [
-    # Gmail: "read" = read and draft (the default), "look" = read only, no drafts. Google has no permission for
-    # drafts alone: gmail.compose also covers sending, so Google's own page says "send email on your behalf".
-    # Agent-OS still shows you every email before it goes; "look" asks Google for reading alone.
-    {"id": "gmail", "name": "Gmail", "levels": ("read", "look", "off"),
-     "read": [GA + "gmail.readonly", GA + "gmail.compose"], "look": [GA + "gmail.readonly"], "edit": [],
-     "what": "Read and summarise mail, write drafts. Sending asks you each time",
-     "scope": "Read mail and make drafts. Each send asks you first"},
-    {"id": "calendar", "name": "Calendar", "levels": ("read", "edit", "off"),
-     "read": [GA + "calendar.readonly"], "edit": [GA + "calendar.events"],
-     "what": "See your days, find free time, suggest meetings", "scope": "See your events (read only)"},
-    {"id": "drive", "name": "Drive", "levels": ("read", "off"),
-     "read": [GA + "drive.readonly"], "edit": [],
-     "what": "Find files and read them", "scope": "See your files (read only)"},
-    {"id": "docs", "name": "Docs", "levels": ("read", "edit", "off"),
-     "read": [GA + "documents.readonly"], "edit": [GA + "documents"],
-     "what": "Read documents and pull out what you need", "scope": "See your documents (read only)"},
-    {"id": "sheets", "name": "Sheets", "levels": ("read", "edit", "off"),
-     "read": [GA + "spreadsheets.readonly"], "edit": [GA + "spreadsheets"],
+    {"id": "sheets", "name": "Google Sheets", "short": "Sheets", "levels": ("read", "edit", "off"),
+     "read": [GA + "spreadsheets.readonly"], "edit": [GA + "spreadsheets"], "hosts": ["sheets.googleapis.com"],
      "what": "Read tables and answer questions about them", "scope": "See your spreadsheets (read only)"},
-    {"id": "slides", "name": "Slides", "levels": ("read", "off"),
-     "read": [GA + "presentations.readonly"], "edit": [],
+    {"id": "docs", "name": "Google Docs", "short": "Docs", "levels": ("read", "edit", "off"),
+     "read": [GA + "documents.readonly"], "edit": [GA + "documents"], "hosts": ["docs.googleapis.com"],
+     "what": "Read documents and pull out what you need", "scope": "See your documents (read only)"},
+    {"id": "drive", "name": "Google Drive", "short": "Drive", "levels": ("read", "off"),
+     "read": [GA + "drive.readonly"], "edit": [], "hosts": ["www.googleapis.com/drive/"],
+     "what": "Find files and read them", "scope": "See your files (read only)"},
+    {"id": "calendar", "name": "Google Calendar", "short": "Calendar", "levels": ("read", "edit", "off"),
+     "read": [GA + "calendar.readonly"], "edit": [GA + "calendar.events"], "hosts": ["www.googleapis.com/calendar/"],
+     "what": "See your days, find free time, suggest meetings", "scope": "See your events (read only)"},
+    {"id": "slides", "name": "Google Slides", "short": "Slides", "levels": ("read", "off"),
+     "read": [GA + "presentations.readonly"], "edit": [], "hosts": ["slides.googleapis.com"],
      "what": "Read decks and summarise them", "scope": "See your presentations (read only)"},
-    {"id": "contacts", "name": "Contacts", "levels": ("read", "edit", "off"),
-     "read": [GA + "contacts.readonly"], "edit": [GA + "contacts"],
+    {"id": "contacts", "name": "Google Contacts", "short": "Contacts", "levels": ("read", "edit", "off"),
+     "read": [GA + "contacts.readonly"], "edit": [GA + "contacts"], "hosts": ["people.googleapis.com"],
      "what": "Look up addresses when it drafts for you", "scope": "See your contacts (read only)"},
 ]
 GWS_BY = {x["id"]: x for x in GWS}
-GOOGLE_WHAT = {"mail": "gmail", "calendar": "calendar", "files": "drive", "docs": "docs", "sheets": "sheets",
-               "slides": "slides", "contacts": "contacts"}
+FIRST = ("sheets", "docs", "drive")        # shown first on the Google page; the rest "connect the same way"
+GOOGLE_WHAT = {"calendar": "calendar", "files": "drive", "docs": "docs", "sheets": "sheets", "slides": "slides",
+               "contacts": "contacts"}
 APPS_FILE = os.environ.get("AIOS_OAUTH_APPS", "/opt/aios/etc/oauth-apps.json")
 
 
 def builtin_app(sid):
-    """The OAuth app this copy of Agent-OS ships with (etc/oauth-apps.json), if any. For a desktop app Google
-    doesn't treat the client secret as secret; it is never shown to the AI."""
+    """The sign-in app this copy of Svareon ships with (/opt/aios/etc/oauth-apps.json), if any. For a desktop app
+    Google doesn't treat a client secret as secret; it is never shown to the AI."""
     try:
-        with open(APPS_FILE) as f:
+        with open(os.environ.get("AIOS_OAUTH_APPS", APPS_FILE)) as f:
             d = json.load(f)
         a = d.get(sid) if isinstance(d, dict) else None
         return a if isinstance(a, dict) and a.get("client_id") else {}
@@ -97,57 +91,131 @@ def _url(u):
 
 SERVICES = {
     "google": {
-        "name": "Google Workspace", "detail": "Gmail, Calendar, Drive (read only)",
+        "name": "Google Workspace", "detail": "Sheets, Docs and Drive, each connected on its own",
         "auth": "https://accounts.google.com/o/oauth2/v2/auth", "token": "https://oauth2.googleapis.com/token",
-        "scopes": "https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/calendar.readonly "
-                  "https://www.googleapis.com/auth/drive.readonly",
-        "extra": {"access_type": "offline", "prompt": "consent"}, "needs_secret": True,
-        "what": ["mail", "calendar", "files", "docs", "sheets", "slides", "contacts"],
+        "scopes": "", "extra": {"access_type": "offline", "prompt": "consent"}, "needs_secret": True,
+        "what": ["calendar", "files", "docs", "sheets", "slides", "contacts"],
+        "how": ["Make a project in Google Cloud console.",
+                "Turn on the APIs for the services you want: Sheets, Docs, Drive (and Calendar, Slides, People).",
+                "Set up the consent screen and add yourself as a test user.",
+                "Make an OAuth client of type Desktop app.",
+                "Copy its client ID and secret here."],
     },
     "microsoft": {
-        "name": "Microsoft 365", "detail": "Outlook mail, Calendar, OneDrive (read only)",
+        "name": "Microsoft 365", "detail": "Calendar and OneDrive (read only)",
         "auth": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
         "token": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
-        "scopes": "offline_access Mail.Read Calendars.Read Files.Read User.Read", "extra": {}, "needs_secret": False,
-        "what": ["mail", "calendar", "files"],
+        "scopes": "offline_access Calendars.Read Files.Read User.Read", "extra": {}, "needs_secret": False,
+        "what": ["calendar", "files"],
+        "parts": [["calendar", "Outlook calendar", "See your events, find free time"],
+                  ["files", "OneDrive", "Find files and read them"]],
+        "how": ["Open Microsoft Entra admin center, App registrations.",
+                "Register a new app for personal and work accounts.",
+                "Add the redirect address below as a Mobile and desktop app.",
+                "Add the Calendars and Files read permissions.",
+                "Copy its Application (client) ID here."],
     },
     "zoom": {
-        "name": "Zoom", "detail": "Upcoming meetings and recordings (read only)",
+        "name": "Zoom", "detail": "Upcoming meetings (read only)",
         "auth": "https://zoom.us/oauth/authorize", "token": "https://zoom.us/oauth/token",
         "scopes": "", "extra": {}, "needs_secret": True, "what": ["meetings"],
+        "parts": [["meetings", "Upcoming meetings", "Times and topics of your meetings"]],
+        "how": ["Open Zoom App Marketplace, Develop, Build app.",
+                "Make a General app with user-level access.",
+                "Add the redirect address below.",
+                "Add the meeting read permission.",
+                "Copy its client ID and secret here."],
     },
 }
 
 
 class Connectors:
-    def __init__(self, data_dir, api_port, opener):
+    def __init__(self, data_dir, api_port, opener, keys=None):
         self.dir = os.path.join(data_dir, "secrets")
         os.makedirs(self.dir, mode=0o700, exist_ok=True)
         os.chmod(self.dir, 0o700)
         self.port = api_port
         self.open_url = opener
-        self.pending = {}   # state -> (service id, verifier, time)
-        self.flow = {}      # sid -> {"state": browser|saving|done|failed|cancelled, "at", "error"}
+        self.keys = keys        # cloud.Keys: your own sign-in app's secret lives there, never in connectors.json
+        self.pending = {}       # state -> (service id, verifier, time, scope, google service or "")
+        self.flow = {}          # sid or "google:<service>" -> {"state": browser|saving|done|failed|cancelled, "at", "error"}
+        self._migrate()
 
-    # ---- v0.6: the app that signs in (yours if you added one, else the one this copy ships with)
-    def client(self, sid):
+    def attach_keys(self, keys):
+        self.keys = keys
+        self._migrate()
+
+    # ---- moving older files to the v0.7 layout
+    def _migrate(self):
+        # v0.6 kept a client secret in connectors.json: it moves to the private key file.
+        if self.keys is not None:
+            cfg = self.config()
+            moved = False
+            for sid, c in list(cfg.items()):
+                if isinstance(c, dict) and c.get("client_secret"):
+                    self.keys.set(f"connector-{sid}-secret", c.pop("client_secret"))
+                    moved = True
+            if moved:
+                self._save("connectors.json", cfg)
+        # v0.6 had one Google key for all services: each service it allowed gets its own copy.
+        old = self._load("token-google.json")
+        if old.get("access_token"):
+            got = set(str(old.get("scope") or "").split())
+            for x in GWS:
+                if any(s in got for s in x["read"] + x["edit"]):
+                    t = dict(old)
+                    t["scope"] = " ".join(s for s in sorted(got) if s in x["read"] + x["edit"] + ["openid", "email"])
+                    self._save(f"token-google-{x['id']}.json", t)
+            try:
+                os.remove(self._path("token-google.json"))
+            except OSError:
+                pass
+
+    # ---- the app that signs in (yours under Advanced if you added one, else the one this copy ships with)
+    def own_app(self, sid):
         c = self.config().get(sid, {})
-        if c.get("client_id"):
-            return {"client_id": c["client_id"], "client_secret": c.get("client_secret", ""), "source": "yours"}
+        sec = str(self.keys.get(f"connector-{sid}-secret") or "") if self.keys is not None else ""
+        return {"client_id": c.get("client_id", ""), "client_secret": sec}
+
+    def client(self, sid):
+        own = self.own_app(sid)
+        if own["client_id"]:
+            return dict(own, source="yours")
         a = builtin_app(sid)
         if a:
-            return {"client_id": a["client_id"], "client_secret": a.get("client_secret", ""), "source": "agent-os"}
+            return {"client_id": a["client_id"], "client_secret": a.get("client_secret", ""), "source": "svareon"}
         return {"client_id": "", "client_secret": "", "source": ""}
 
-    # ---- v0.6: Google services and their levels
+    def set_client(self, sid, client_id, client_secret=""):
+        """Save (or with an empty id, remove) your own sign-in app. The secret goes to the private key file. An empty
+        secret with an id keeps the secret saved before ("Saved (type to replace)")."""
+        if sid not in SERVICES:
+            raise ValueError("unknown connector")
+        client_id = (client_id or "").strip()
+        cfg = self.config()
+        keep = {k: v for k, v in cfg.get(sid, {}).items() if k in ("allow_calendar", "services")}
+        if not client_id:
+            cfg[sid] = keep
+            self._save("connectors.json", cfg)
+            if self.keys is not None:
+                self.keys.delete(f"connector-{sid}-secret")
+            # The keys were issued to your app: without it they can't be renewed, so they go too.
+            self.disconnect(sid)
+            return
+        if SERVICES[sid]["needs_secret"] and not (client_secret or "").strip() and not self.own_app(sid)["client_secret"]:
+            raise ValueError("Paste the client ID and the secret.")
+        cfg[sid] = {"client_id": client_id, **keep}
+        self._save("connectors.json", cfg)
+        if (client_secret or "").strip() and self.keys is not None:
+            self.keys.set(f"connector-{sid}-secret", client_secret.strip())
+
+    # ---- Google services, their levels and their keys
     def levels(self):
         c = self.config().get("google", {})
-        got = c.get("services") if isinstance(c.get("services"), dict) else None
+        got = c.get("services") if isinstance(c.get("services"), dict) else {}
         out = {}
         for x in GWS:
-            v = (got or {}).get(x["id"])
-            if v is None:
-                v = "edit" if (x["id"] == "calendar" and c.get("allow_calendar") and got is None) else "read"
+            v = got.get(x["id"], "read")
             out[x["id"]] = v if v in x["levels"] else "read"
         return out
 
@@ -159,54 +227,69 @@ class Connectors:
             if v not in GWS_BY[k]["levels"]:
                 raise ValueError(f"{GWS_BY[k]['name']} can be set to: " + ", ".join(GWS_BY[k]["levels"]) + ".")
             cur[k] = v
-        if all(v == "off" for v in cur.values()):
-            raise ValueError("Pick at least one Google service, or press Disconnect.")
         cfg = self.config()
         cfg.setdefault("google", {})["services"] = cur
         self._save("connectors.json", cfg)
         return cur
 
+    def _gtok(self, service):
+        return self._load(f"token-google-{service}.json")
+
+    def gconnected(self, service):
+        return bool(self._gtok(service).get("access_token"))
+
+    def google_services_connected(self):
+        return [x["id"] for x in GWS if self.gconnected(x["id"])]
+
+    def service_scopes(self, service, level=None):
+        x = GWS_BY[service]
+        lv = level or self.levels().get(service, "read")
+        return " ".join(dict.fromkeys(["openid", "email"] + x["read"] + (x["edit"] if lv == "edit" else [])))
+
     def google_scopes(self, levels=None):
+        """Everything the connected services ask for together (for the record; each Connect asks for one service)."""
         lv = levels or self.levels()
         out = ["openid", "email"]
         for x in GWS:
-            if lv.get(x["id"]) == "look":
-                out += x.get("look", x["read"][:1])
             if lv.get(x["id"]) in ("read", "edit"):
-                out += x["read"]
-            if lv.get(x["id"]) == "edit":
-                out += x["edit"]
+                out += x["read"] + (x["edit"] if lv.get(x["id"]) == "edit" else [])
         return " ".join(dict.fromkeys(out))
 
     def google_ok(self, service, need="read"):
-        """True when the AI may use this Google service at this level now (set here and allowed by Google)."""
+        """True when the AI may use this Google service at this level now (connected, set here, allowed by Google)."""
         x = GWS_BY.get(service)
-        if not x or not self.connected("google"):
+        if not x or not self.gconnected(service):
             return False
         lv = self.levels().get(service, "off")
         if lv == "off" or (need == "edit" and lv != "edit"):
             return False
-        g = self.granted("google")
+        g = set(str(self._gtok(service).get("scope") or "").split())
         want = x["edit"] if need == "edit" else x["read"][:1]
-        return all(w in g for w in want) or (need == "read" and x["edit"] and x["edit"][0] in g)
+        return all(w in g for w in want) or (need == "read" and bool(x["edit"]) and x["edit"][0] in g)
 
     def google_missing(self):
-        """Services set to a level Google hasn't allowed yet (they need Connect again)."""
-        if not self.connected("google"):
-            return []
-        g, lv = self.granted("google"), self.levels()
+        """Connected services set to a level Google hasn't allowed yet (they need Connect again)."""
         out = []
+        lv = self.levels()
         for x in GWS:
-            need = ((x.get("look", x["read"][:1]) if lv[x["id"]] == "look" else x["read"]) +
-                    (x["edit"] if lv[x["id"]] == "edit" else [])) if lv[x["id"]] != "off" else []
-            if any(w not in g for w in need):
+            if not self.gconnected(x["id"]) or lv[x["id"]] == "off":
+                continue
+            g = set(str(self._gtok(x["id"]).get("scope") or "").split())
+            need = x["read"][:1] + (x["edit"] if lv[x["id"]] == "edit" else [])
+            if any(w not in g and not (w in x["read"] and x["edit"] and x["edit"][0] in g) for w in need):
                 out.append(x["id"])
         return out
 
     def google_view(self):
         lv, miss = self.levels(), self.google_missing()
-        return [{"id": x["id"], "name": x["name"], "what": x["what"], "scope": x["scope"], "level": lv[x["id"]],
-                 "levels": list(x["levels"]), "needs_connect": x["id"] in miss} for x in GWS]
+        out = []
+        for x in GWS:
+            tok = self._gtok(x["id"])
+            out.append({"id": x["id"], "name": x["name"], "short": x["short"], "what": x["what"], "scope": x["scope"],
+                        "level": lv[x["id"]], "levels": list(x["levels"]), "connected": bool(tok.get("access_token")),
+                        "account": tok.get("account", ""), "needs_connect": x["id"] in miss, "first": x["id"] in FIRST,
+                        "flow": self.flow.get("google:" + x["id"]) or {}})
+        return out
 
     # ---- small private files, readable only by this user
     def _path(self, name):
@@ -236,108 +319,113 @@ class Connectors:
         cfg = self.config()
         out = []
         for sid, s in SERVICES.items():
-            tok = self._load(f"token-{sid}.json")
             c = cfg.get(sid, {})
             cl = self.client(sid)
-            row = {"id": sid, "name": s["name"], "detail": s["detail"],
-                   "has_client": bool(cl["client_id"]), "client_source": cl["source"], "needs_secret": s["needs_secret"],
-                   "connected": bool(tok.get("access_token")), "account": tok.get("account", ""),
-                   "redirect": self.redirect(sid),
-                   "status": "Connected" if tok.get("access_token") else
-                             ("Ready to connect" if cl["client_id"] else "Needs a client ID")}
-            if sid in SEND_SCOPES:
-                # The label follows the switches: "(read only)" only while neither is on.
-                acts = [w for w, on in (("sends mail after you press Send", c.get("allow_send")),
-                                        ("answers invites after you press a button", c.get("allow_calendar"))) if on]
-                if acts:
-                    row["detail"] = s["detail"].replace("(read only)", "(reads; " + ", ".join(acts) + ")")
-                row.update({"allow_send": bool(c.get("allow_send")), "can_send": self.can("send", sid),
-                            "allow_calendar": bool(c.get("allow_calendar")), "can_calendar": self.can("calendar", sid),
-                            "send_note": self.why_not("send", sid), "calendar_note": self.why_not("calendar", sid)})
+            own = self.own_app(sid)
+            conn = self.connected(sid)
+            row = {"id": sid, "name": s["name"], "detail": s["detail"], "has_client": bool(cl["client_id"]),
+                   "client_source": cl["source"], "needs_secret": s["needs_secret"], "builtin": bool(builtin_app(sid)),
+                   "own": {"client_id": own["client_id"], "has_secret": bool(own["client_secret"])},
+                   "connected": conn, "account": self.account(sid), "redirect": self.redirect(sid), "how": s["how"],
+                   "status": "Connected" if conn else ("Ready to connect" if cl["client_id"] else "Needs a sign-in app")}
+            if sid == "microsoft":
+                row.update({"allow_calendar": bool(c.get("allow_calendar")), "can_calendar": self.can("calendar", sid),
+                            "calendar_note": self.why_not("calendar", sid), "allow_send": False, "can_send": False})
+            if sid in ("microsoft", "zoom"):
+                row["parts"] = [{"id": p[0], "name": p[1], "what": p[2], "level": "Read only"} for p in s["parts"]]
+                row["flow"] = self.flow.get(sid) or {}
             if sid == "google":
                 row["services"] = self.google_view()
-                row["flow"] = self.flow.get("google") or {}
                 row["missing"] = self.google_missing()
-                row["detail"] = ("Gmail, Calendar, Drive, Docs, Sheets, Slides and Contacts. Read only, plus email drafts; "
-                                 "sending asks each time")
+                n = len(self.google_services_connected())
+                row["connected_count"] = n
+                row["status"] = (f"{n} of {len(GWS)} connected" if n else
+                                 "Ready to connect" if cl["client_id"] else "Needs a sign-in app")
+                row["builtin_note"] = ("" if builtin_app("google") else
+                                       "Svareon's own Google sign-in isn't ready yet. Until it is, connect with your own "
+                                       "sign-in app under Advanced.")
             out.append(row)
         return out
 
-    # ---- v0.5: sending mail and answering invites (opt-in)
+    # ---- answering invites (Microsoft, opt-in; Google uses Calendar's "Ask to edit")
     def set_options(self, sid, allow_send=None, allow_calendar=None):
-        if sid not in SEND_SCOPES:
-            raise ValueError("Sending and answering invites work with Google and Microsoft accounts.")
+        if sid not in ("google", "microsoft"):
+            raise ValueError("Answering invites works with Google and Microsoft calendars.")
+        if allow_send:
+            raise ValueError(NO_SEND)
         cfg = self.config()
         c = cfg.setdefault(sid, {})
-        if allow_send is not None:
-            c["allow_send"] = bool(allow_send)
+        c.pop("allow_send", None)
         if allow_calendar is not None:
             c["allow_calendar"] = bool(allow_calendar)
         self._save("connectors.json", cfg)
-        return {"allow_send": bool(c.get("allow_send")), "allow_calendar": bool(c.get("allow_calendar"))}
+        return {"allow_send": False, "allow_calendar": bool(c.get("allow_calendar"))}
 
     def granted(self, sid):
-        """The permissions the service gave at the last Connect."""
+        """The permissions the service gave (for Google: all connected services together)."""
+        if sid == "google":
+            out = set()
+            for x in GWS:
+                out |= set(str(self._gtok(x["id"]).get("scope") or "").split())
+            return out
         tok = self._load(f"token-{sid}.json")
         return set(str(tok.get("scope") or "").split())
 
     def can(self, what, sid):
+        if what == "send":
+            return False            # v0.7: never. Drafts open in Thunderbird; the user presses Send there.
         if sid == "google":
-            if what == "send":       # v0.6: Gmail on means read and draft; each send still asks you (one OK per mail)
-                g = self.granted("google")
-                return self.levels()["gmail"] == "read" and self.connected("google") and \
-                    (GA + "gmail.compose" in g or GA + "gmail.send" in g)
             return self.google_ok("calendar", "edit")
         c = self.config().get(sid, {})
-        want = SEND_SCOPES if what == "send" else CAL_SCOPES
-        flag = "allow_send" if what == "send" else "allow_calendar"
         tok = self._load(f"token-{sid}.json")
-        return bool(sid in want and c.get(flag) and tok.get("access_token") and want[sid] in self.granted(sid))
+        return bool(sid in CAL_SCOPES and c.get("allow_calendar") and tok.get("access_token")
+                    and CAL_SCOPES[sid] in self.granted(sid))
 
     def why_not(self, what, sid):
-        """A plain sentence when sending (or answering invites) isn't possible yet, else ''."""
+        """A plain sentence when answering invites isn't possible yet (or about sending, which never is), else ''."""
+        if what == "send":
+            return NO_SEND
         name = SERVICES[sid]["name"]
-        c = self.config().get(sid, {})
-        tok = self._load(f"token-{sid}.json")
         if sid == "google":
-            if not tok.get("access_token"):
-                return "Google isn't connected. Press Connect with Google in Tools and connections."
+            if not self.gconnected("calendar"):
+                return "Google Calendar isn't connected. Connect it on the Google Workspace page in Tools and connections."
             if self.can(what, sid):
                 return ""
-            svc_ = "gmail" if what == "send" else "calendar"
-            lv = self.levels()[svc_]
-            if svc_ == "gmail" and lv == "off":
-                return "Gmail is off for the AI. Turn it on under Google Workspace in Tools and connections."
-            if svc_ == "gmail" and lv == "look":
-                return ("Gmail is set to Read only, so the AI can't write drafts or send. The user can choose "
-                        "\"Read, draft\" under Google Workspace in Tools and connections, then press Connect again.")
-            if svc_ == "calendar" and lv != "edit":
-                return ("Calendar is set to read only, so the AI can't answer invites in Google. Set Calendar to "
-                        "\"Ask to edit\" under Google Workspace in Tools and connections.")
-            return ("Google hasn't allowed this yet. Press Connect with Google again so Google can ask you once.")
-        label = "Allow sending mail" if what == "send" else "Allow answering invites"
-        doing = "send mail" if what == "send" else "answer invites"
+            if self.levels()["calendar"] != "edit":
+                return ("Google Calendar is set to read only, so the AI can't answer invites in Google. Set Calendar to "
+                        "\"Ask to edit\" on the Google Workspace page in Tools and connections.")
+            return "Google hasn't allowed this yet. Press Connect for Google Calendar again so Google can ask you once."
+        c = self.config().get(sid, {})
+        tok = self._load(f"token-{sid}.json")
         if not tok.get("access_token"):
-            return f"{name} isn't connected. Connect it in Settings > Privacy and connectors."
-        if not c.get("allow_send" if what == "send" else "allow_calendar"):
-            return (f"{name} is connected read only, so Agent-OS can't {doing} through it. To allow it, turn on "
-                    f"\"{label}\" for {name} in Settings > Privacy and connectors, then press Connect again.")
+            return f"{name} isn't connected. Connect it on its page in Tools and connections."
+        if not c.get("allow_calendar"):
+            return (f"{name} is connected read only, so Svareon can't answer invites through it. To allow it, turn on "
+                    f"\"Allow answering invites\" on the {name} page in Tools and connections, then press Connect again.")
         if not self.can(what, sid):
-            return (f"\"{label}\" is on, but {name} was connected before that. Press Connect again in Settings > "
-                    f"Privacy and connectors, so {name} can ask you to allow it.")
+            return (f"\"Allow answering invites\" is on, but {name} was connected before that. Press Connect again on "
+                    f"the {name} page, so {name} can ask you to allow it.")
         return ""
 
     def connected(self, sid):
+        if sid == "google":
+            return bool(self.google_services_connected())
         return bool(self._load(f"token-{sid}.json").get("access_token"))
 
     def account(self, sid):
+        if sid == "google":
+            for x in GWS:
+                a = self._gtok(x["id"]).get("account", "")
+                if a:
+                    return a
+            return ""
         return self._load(f"token-{sid}.json").get("account", "")
 
     def _send_json(self, sid, url, obj, method="POST"):
         data = json.dumps(obj).encode()
         req = urllib.request.Request(_url(url), data=data, method=method,
-                                     headers={"Authorization": "Bearer " + self.token(sid), "Content-Type": "application/json",
-                                              "Accept": "application/json"})
+                                     headers={"Authorization": "Bearer " + self.token(sid, url),
+                                              "Content-Type": "application/json", "Accept": "application/json"})
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 body = r.read()
@@ -345,55 +433,15 @@ class Connectors:
         except urllib.error.HTTPError as e:
             detail = e.read().decode("utf-8", "replace")[:300]
             if e.code in (401, 403):
-                raise ValueError(f"{SERVICES[sid]['name']} refused this ({e.code}). The account may need to be connected "
-                                 "again with sending allowed.") from None
+                raise ValueError(f"{SERVICES[sid]['name']} refused this ({e.code}). The service may need to be "
+                                 "connected again with editing allowed.") from None
             raise ValueError(f"{SERVICES[sid]['name']} said {e.code}: {detail}") from None
 
-    def send_mail(self, sid, to, cc, subject, body, attachments=(), reply_to="", sender=""):
-        """Send one plain-text mail. attachments: [(file name, bytes)]. Returns the service's message id."""
-        if not self.can("send", sid):
-            raise ValueError(self.why_not("send", sid) or "Sending isn't allowed for this account.")
-        if sid == "google":
-            msg = EmailMessage()
-            msg["To"] = ", ".join(to)
-            if cc:
-                msg["Cc"] = ", ".join(cc)
-            if sender:
-                msg["From"] = sender
-            msg["Subject"] = subject
-            msg["Date"] = formatdate(localtime=True)
-            msg["Message-ID"] = make_msgid(domain="agent-os.local")
-            thread = None
-            if reply_to:
-                d = self._get(sid, "https://gmail.googleapis.com/gmail/v1/users/me/messages/"
-                                   f"{urllib.parse.quote(reply_to)}?format=metadata&metadataHeaders=Message-ID")
-                h = {x["name"].lower(): x["value"] for x in d.get("payload", {}).get("headers", [])}
-                if h.get("message-id"):
-                    msg["In-Reply-To"] = h["message-id"]
-                    msg["References"] = h["message-id"]
-                thread = d.get("threadId")
-            msg.set_content(body)
-            for name, data in attachments:
-                ctype = mimetypes.guess_type(name)[0] or "application/octet-stream"
-                main, sub = ctype.split("/", 1)
-                msg.add_attachment(data, maintype=main, subtype=sub, filename=name)
-            raw = base64.urlsafe_b64encode(msg.as_bytes()).decode().rstrip("=")
-            out = self._send_json(sid, "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
-                                  {"raw": raw, **({"threadId": thread} if thread else {})})
-            return out.get("id", "")
-        if sid == "microsoft":
-            rec = lambda xs: [{"emailAddress": {"address": a}} for a in xs]  # noqa: E731
-            m = {"subject": subject, "body": {"contentType": "Text", "content": body}, "toRecipients": rec(to),
-                 "ccRecipients": rec(cc),
-                 "attachments": [{"@odata.type": "#microsoft.graph.fileAttachment", "name": n,
-                                  "contentBytes": base64.b64encode(d).decode()} for n, d in attachments]}
-            if reply_to:
-                self._send_json(sid, f"https://graph.microsoft.com/v1.0/me/messages/{urllib.parse.quote(reply_to)}/reply",
-                                {"message": {k: v for k, v in m.items() if k != "body" and k != "subject"}, "comment": body})
-            else:
-                self._send_json(sid, "https://graph.microsoft.com/v1.0/me/sendMail", {"message": m, "saveToSentItems": True})
-            return ""
-        raise ValueError("Mail can be sent through Google or Microsoft accounts only.")
+    def send_mail(self, *_a, **_k):
+        raise ValueError(NO_SEND)
+
+    def create_draft(self, *_a, **_k):
+        raise ValueError(MAIL_NOTE)
 
     def respond_invite(self, sid, remote_id, answer, me=""):
         """Tell the organizer your answer to an invite in a connected calendar."""
@@ -421,29 +469,41 @@ class Connectors:
             return True
         raise ValueError("Invites can be answered in Google or Microsoft calendars only.")
 
-    def set_client(self, sid, client_id, client_secret=""):
-        if sid not in SERVICES:
-            raise ValueError("unknown connector")
-        cfg = self.config()
-        keep = {k: v for k, v in cfg.get(sid, {}).items() if k in ("allow_send", "allow_calendar")}
-        cfg[sid] = {"client_id": client_id.strip(), "client_secret": client_secret.strip(), **keep}
-        self._save("connectors.json", cfg)
+    def _revoke_google(self, tok):
+        t = tok.get("refresh_token") or tok.get("access_token")
+        if not t:
+            return False
+        try:
+            req = urllib.request.Request(_url("https://oauth2.googleapis.com/revoke"),
+                                         data=urllib.parse.urlencode({"token": t}).encode(),
+                                         headers={"Content-Type": "application/x-www-form-urlencoded"})
+            urllib.request.urlopen(req, timeout=15).close()
+            return True
+        except Exception:  # noqa: BLE001
+            return False
 
-    def disconnect(self, sid):
-        """Deletes the key here. For Google the access is also taken back on Google's side (best effort)."""
+    def disconnect(self, sid, service=""):
+        """Delete the key here. Google: one service, or all with service ''. Google takes back a sign-in app's access
+        as a whole (all services at once), so the access is revoked on Google's side only when the last Google
+        service is disconnected (best effort); before that, only this service's key is deleted here."""
         revoked = False
         if sid == "google":
-            tok = self._load("token-google.json")
-            t = tok.get("refresh_token") or tok.get("access_token")
-            if t:
+            todo = [service] if service else [x["id"] for x in GWS]
+            last = {}
+            for s in todo:
+                if s not in GWS_BY:
+                    raise ValueError(f"Unknown Google service: {s}.")
+                tok = self._gtok(s)
+                if tok.get("access_token"):
+                    last = tok
                 try:
-                    req = urllib.request.Request(_url("https://oauth2.googleapis.com/revoke"),
-                                                 data=urllib.parse.urlencode({"token": t}).encode(),
-                                                 headers={"Content-Type": "application/x-www-form-urlencoded"})
-                    urllib.request.urlopen(req, timeout=15).close()
-                    revoked = True
-                except Exception:  # noqa: BLE001
-                    revoked = False
+                    os.remove(self._path(f"token-google-{s}.json"))
+                except OSError:
+                    pass
+                self.flow.pop("google:" + s, None)
+            if last and not self.google_services_connected():
+                revoked = self._revoke_google(last)
+            return revoked
         try:
             os.remove(self._path(f"token-{sid}.json"))
         except OSError:
@@ -451,44 +511,52 @@ class Connectors:
         self.flow.pop(sid, None)
         return revoked
 
-    def start(self, sid):
-        """Open the service's sign-in page. Returns the URL that was opened."""
+    def start(self, sid, service=""):
+        """Open the service's sign-in page. Google: one service at a time, asking only for its permissions.
+        Returns the URL that was opened."""
         s = SERVICES.get(sid)
+        if not s:
+            raise ValueError("unknown connector")
         c = self.config().get(sid, {})
-        cl = self.client(sid) if s else {}
-        if not s or not cl.get("client_id"):
+        cl = self.client(sid)
+        if sid == "google" and service not in GWS_BY:
+            raise ValueError("Pick the Google service to connect: " + ", ".join(x["short"] for x in GWS) + ".")
+        if not cl.get("client_id"):
             if sid == "google":
-                raise ValueError("This copy of Agent-OS has no Google sign-in app yet. Until it has one, add your own "
-                                 "client ID under Advanced (Settings > Privacy and connectors).")
-            raise ValueError("Add a client ID for this connector first (Settings > Privacy > Connectors).")
+                raise ValueError("Svareon's own Google sign-in isn't ready yet. Until it is, add your own sign-in app "
+                                 "under Advanced on the Google Workspace page.")
+            raise ValueError(f"Add a sign-in app for {s['name']} first, on its page in Tools and connections.")
+        if sid == "google" and self.levels().get(service) == "off":
+            self.set_levels({service: "read"})
         verifier = secrets.token_urlsafe(48)
         challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
         state = secrets.token_urlsafe(16)
         self.pending = {k: v for k, v in self.pending.items() if time.time() - v[2] < 900}
         q = {"client_id": cl["client_id"], "response_type": "code", "redirect_uri": self.redirect(sid),
              "state": state, "code_challenge": challenge, "code_challenge_method": "S256"}
-        if s["scopes"]:
+        if sid == "google":
+            q["scope"] = self.service_scopes(service)
+        elif s["scopes"]:
             scopes = s["scopes"]
-            if c.get("allow_send") and sid in SEND_SCOPES:
-                scopes += " " + SEND_SCOPES[sid]
             if c.get("allow_calendar") and sid in CAL_SCOPES:
                 scopes += " " + CAL_SCOPES[sid]
-            if sid == "google":
-                scopes = self.google_scopes()
             q["scope"] = scopes
-        self.pending[state] = (sid, verifier, time.time(), q.get("scope", ""))
+        self.pending[state] = (sid, verifier, time.time(), q.get("scope", ""), service)
         q.update(s["extra"])
         url = s["auth"] + "?" + urllib.parse.urlencode(q)
-        self.flow[sid] = {"state": "browser", "at": time.time(), "error": ""}
+        self.flow[f"google:{service}" if sid == "google" else sid] = {"state": "browser", "at": time.time(), "error": ""}
         self.open_url(url)
         return url
 
     def finish(self, sid, code, state):
+        """The service sent the user back with a code: trade it for the key. Returns (token, google service or '')."""
         got = self.pending.pop(state, None)
         if not got or got[0] != sid:
             raise ValueError("This sign-in link is old or was not started here.")
+        service = got[4] if len(got) > 4 else ""
+        fkey = f"google:{service}" if service else sid
         s, c = SERVICES[sid], self.client(sid)
-        self.flow[sid] = dict(self.flow.get(sid) or {}, state="saving")
+        self.flow[fkey] = dict(self.flow.get(fkey) or {}, state="saving")
         form = {"grant_type": "authorization_code", "code": code, "redirect_uri": self.redirect(sid),
                 "client_id": c["client_id"], "code_verifier": got[1]}
         if c.get("client_secret"):
@@ -496,46 +564,57 @@ class Connectors:
         try:
             tok = self._post(s["token"], form, sid)
         except Exception as e:  # noqa: BLE001
-            self.flow[sid] = dict(self.flow[sid], state="failed", error=f"{s['name']} didn't send the key back ({e}).")
-            raise ValueError(self.flow[sid]["error"]) from None
+            self.flow[fkey] = dict(self.flow[fkey], state="failed", error=f"{s['name']} didn't send the key back ({e}).")
+            raise ValueError(self.flow[fkey]["error"]) from None
         tok["obtained"] = time.time()
-        if not tok.get("scope") and len(got) > 3:
+        if not tok.get("scope"):
             tok["scope"] = got[3]       # some services don't repeat what they granted: it is what was asked for
-        self._save(f"token-{sid}.json", tok)
-        try:            # the address the mail card shows as From
+        fname = f"token-google-{service}.json" if service else f"token-{sid}.json"
+        self._save(fname, tok)
+        try:            # the account the page shows
             if sid == "google":
-                acct = ""
-                for u, k in (("https://openidconnect.googleapis.com/v1/userinfo", "email"),
-                             ("https://gmail.googleapis.com/gmail/v1/users/me/profile", "emailAddress")):
-                    try:
-                        acct = self._get(sid, u).get(k, "")
-                    except Exception:  # noqa: BLE001  (Gmail may be off, or userinfo not granted)
-                        acct = ""
-                    if acct:
-                        break
-                tok["account"] = acct
+                tok["account"] = self._get(sid, "https://openidconnect.googleapis.com/v1/userinfo").get("email", "")
             elif sid == "microsoft":
                 me = self._get(sid, "https://graph.microsoft.com/v1.0/me")
                 tok["account"] = me.get("mail") or me.get("userPrincipalName") or ""
-            self._save(f"token-{sid}.json", tok)
+            self._save(fname, tok)
         except Exception:  # noqa: BLE001
             pass
-        self.flow[sid] = dict(self.flow.get(sid) or {}, state="done", error="")
-        return tok
+        self.flow[fkey] = dict(self.flow.get(fkey) or {}, state="done", error="")
+        return tok, service
 
     def _post(self, url, form, sid):
         data = urllib.parse.urlencode(form).encode()
         headers = {"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"}
-        c = self.config().get(sid, {})
+        c = self.client(sid)
         if sid == "zoom" and c.get("client_secret"):
             headers["Authorization"] = "Basic " + base64.b64encode(f"{c['client_id']}:{c['client_secret']}".encode()).decode()
         with urllib.request.urlopen(urllib.request.Request(_url(url), data=data, headers=headers), timeout=30) as r:
             return json.load(r)
 
-    def token(self, sid):
-        tok = self._load(f"token-{sid}.json")
-        if not tok.get("access_token"):
-            raise ValueError(f"{SERVICES[sid]['name']} is not connected. Connect it in Settings > Privacy > Connectors.")
+    @staticmethod
+    def service_for(url):
+        """The Google service whose key an address needs ('' for an address any key may use, like userinfo)."""
+        u = re.sub(r"^https?://", "", str(url or ""))
+        for x in GWS:
+            if any(u.startswith(h) for h in x["hosts"]):
+                return x["id"]
+        return ""
+
+    def token(self, sid, url=""):
+        if sid == "google":
+            svc_ = self.service_for(url)
+            names = [svc_] if svc_ else self.google_services_connected()
+            fname = f"token-google-{names[0]}.json" if names else ""
+            tok = self._load(fname) if fname else {}
+            if not tok.get("access_token"):
+                n = GWS_BY[svc_]["name"] if svc_ else "Google"
+                raise ValueError(f"{n} is not connected. Connect it on the Google Workspace page in Tools and connections.")
+        else:
+            fname = f"token-{sid}.json"
+            tok = self._load(fname)
+            if not tok.get("access_token"):
+                raise ValueError(f"{SERVICES[sid]['name']} is not connected. Connect it on its page in Tools and connections.")
         if time.time() > tok.get("obtained", 0) + int(tok.get("expires_in", 3600)) - 120 and tok.get("refresh_token"):
             c = self.client(sid)
             form = {"grant_type": "refresh_token", "refresh_token": tok["refresh_token"], "client_id": c["client_id"]}
@@ -546,39 +625,36 @@ class Connectors:
             new.setdefault("scope", tok.get("scope", ""))
             new.setdefault("account", tok.get("account", ""))
             new["obtained"] = time.time()
-            self._save(f"token-{sid}.json", new)
+            self._save(fname, new)
             tok = new
         return tok["access_token"]
 
     def _get(self, sid, url):
-        req = urllib.request.Request(_url(url), headers={"Authorization": "Bearer " + self.token(sid), "Accept": "application/json"})
+        req = urllib.request.Request(_url(url), headers={"Authorization": "Bearer " + self.token(sid, url),
+                                                         "Accept": "application/json"})
         with urllib.request.urlopen(req, timeout=30) as r:
             return json.load(r)
 
     # ---- read-only actions the AI may use (each needs an OK in the task)
     def read(self, sid, what, query=""):
+        if what == "mail" and sid in ("google", "microsoft"):
+            raise ValueError(MAIL_NOTE)
         if sid not in SERVICES or what not in SERVICES[sid]["what"]:
             raise ValueError(f"{sid} can't read {what}.")
         q = urllib.parse.quote(query or "")
         if sid == "google":
             svc_ = GOOGLE_WHAT[what]
+            name = GWS_BY[svc_]["name"]
+            if not self.gconnected(svc_):
+                raise ValueError(f"{name} isn't connected. The user can press Connect for {name} on the Google Workspace "
+                                 "page in Tools and connections.")
             if self.levels()[svc_] == "off":
-                raise ValueError(f"{GWS_BY[svc_]['name']} is off for the AI. The user can turn it on under Google Workspace "
-                                 "in Tools and connections.")
+                raise ValueError(f"{name} is off for the AI. The user can turn it on on the Google Workspace page.")
             if not self.google_ok(svc_):
-                raise ValueError(f"Google hasn't allowed {GWS_BY[svc_]['name']} yet. The user can press Connect with "
-                                 "Google again so Google asks once.")
+                raise ValueError(f"Google hasn't allowed {name} yet. The user can press Connect for {name} again so "
+                                 "Google asks once.")
             if what in ("docs", "sheets", "slides", "contacts"):
                 return self._google_read_more(what, query or "")
-            if what == "mail":
-                ids = self._get(sid, f"https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=8&q={q}")
-                out = []
-                for m in ids.get("messages", [])[:8]:
-                    d = self._get(sid, f"https://gmail.googleapis.com/gmail/v1/users/me/messages/{m['id']}?format=metadata"
-                                       "&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date")
-                    h = {x["name"]: x["value"] for x in d.get("payload", {}).get("headers", [])}
-                    out.append(f"{h.get('Date','')} | {h.get('From','')} | {h.get('Subject','')} | {d.get('snippet','')} | id {m['id']}")
-                return "\n".join(out) or "No mail found."
             if what == "calendar":
                 tmin = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
                 d = self._get(sid, "https://www.googleapis.com/calendar/v3/calendars/primary/events?singleEvents=true"
@@ -590,13 +666,6 @@ class Connectors:
                 d = self._get(sid, f"https://www.googleapis.com/drive/v3/files?pageSize=15&q={fq}&fields=files(name,modifiedTime,mimeType)")
                 return "\n".join(f"{f['modifiedTime']} | {f['name']}" for f in d.get("files", [])) or "No files found."
         if sid == "microsoft":
-            if what == "mail":
-                url = "https://graph.microsoft.com/v1.0/me/messages?$top=8&$select=id,subject,from,receivedDateTime,bodyPreview"
-                if query:
-                    url += "&$search=" + urllib.parse.quote(f'"{query}"')
-                d = self._get(sid, url)
-                return "\n".join(f"{m.get('receivedDateTime','')} | {m.get('from',{}).get('emailAddress',{}).get('address','')} | "
-                                 f"{m.get('subject','')} | {m.get('bodyPreview','')[:200]} | id {m.get('id','')}" for m in d.get("value", [])) or "No mail found."
             if what == "calendar":
                 a = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
                 b = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + 30 * 86400))
@@ -776,27 +845,6 @@ class Connectors:
             return "\n".join(out)
         raise ValueError("Not supported.")
 
-    def create_draft(self, to, cc, subject, body, reply_to=""):
-        """Save a Gmail draft (nothing is sent). Returns the draft id."""
-        if not self.can("send", "google"):
-            raise ValueError(self.why_not("send", "google"))
-        msg = EmailMessage()
-        msg["To"] = ", ".join(to)
-        if cc:
-            msg["Cc"] = ", ".join(cc)
-        msg["Subject"] = subject
-        msg.set_content(body)
-        obj = {"message": {"raw": base64.urlsafe_b64encode(msg.as_bytes()).decode()}}
-        if reply_to:
-            try:
-                d = self._get("google", f"https://gmail.googleapis.com/gmail/v1/users/me/messages/{urllib.parse.quote(reply_to)}?format=minimal")
-                if d.get("threadId"):
-                    obj["message"]["threadId"] = d["threadId"]
-            except Exception:  # noqa: BLE001
-                pass
-        out = self._send_json("google", "https://gmail.googleapis.com/gmail/v1/users/me/drafts", obj)
-        return out.get("id", "")
-
     EDITS = {"calendar_add": "calendar", "doc_append": "docs", "sheet_write": "sheets", "contact_add": "contacts"}
 
     def google_edit(self, action, a):
@@ -806,10 +854,13 @@ class Connectors:
             raise ValueError("action is calendar_add, doc_append, sheet_write or contact_add.")
         if not self.google_ok(svc_, "edit"):
             lv = self.levels().get(svc_)
+            if not self.gconnected(svc_):
+                raise ValueError(f"{GWS_BY[svc_]['name']} isn't connected. The user can connect it on the Google Workspace "
+                                 "page in Tools and connections.")
             raise ValueError(f"{GWS_BY[svc_]['name']} is set to {'off' if lv == 'off' else 'read only'} for the AI, so it can't "
-                             "change it. The user can choose Ask to edit under Google Workspace in Tools and connections."
+                             "change it. The user can choose Ask to edit on the Google Workspace page in Tools and connections."
                              if lv != "edit" else f"Google hasn't allowed editing {GWS_BY[svc_]['name']} yet. Press Connect "
-                             "with Google again so Google asks once.")
+                             f"for {GWS_BY[svc_]['name']} again so Google asks once.")
         if action == "calendar_add":
             ev = {"summary": a["title"], "start": {"dateTime": a["start"]}, "end": {"dateTime": a["end"]},
                   "description": a.get("notes", "")}

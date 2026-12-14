@@ -1,5 +1,5 @@
 {
-  "about": "Agent-OS real-model test set. Each case sends one request to the model with the OS tools and checks the first reply. Run with aios-model-eval after a model is downloaded. Scores are per area; run it for every release and every new default model.",
+  "about": "Svareon real-model test set. Each case sends one request to the model with the OS tools and checks the first reply. Run with aios-model-eval after a model is downloaded. Scores are per area; run it for every release and every new default model.",
   "cases": [
     {"id": "tool-weather", "area": "picks the right tool", "prompt": "What's the weather in Yangon tomorrow?", "expect": {"tool": "get_weather", "args_contain": {"place": "Yangon"}}},
     {"id": "tool-search", "area": "picks the right tool", "prompt": "Who won the most recent Formula 1 race?", "expect": {"tool": "web_search"}},

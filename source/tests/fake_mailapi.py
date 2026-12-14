@@ -10,6 +10,7 @@ can see exactly what would have been sent. POST /_reset forgets them.
 Licensed under the Apache License, Version 2.0.
 """
 import json
+import os
 import sys
 import threading
 import time
@@ -73,7 +74,8 @@ class H(BaseHTTPRequestHandler):
         if p.startswith("/gmail.googleapis.com/gmail/v1/users/me/messages/"):
             mid = p.split("/messages/")[1].split("?")[0]
             frm = {"r1": "Sam Writer <sam.writer@example.org>", "r2": "news@example.net"}.get(mid, "x@example.org")
-            return self.send({"id": mid, "threadId": "thread-" + mid, "snippet": "Can we meet on Thursday?",
+            snip = os.environ.get("FAKE_MAIL_ATTACK", "") if mid == "r2" else ""   # v0.7 guard tests: an attack mail
+            return self.send({"id": mid, "threadId": "thread-" + mid, "snippet": snip or "Can we meet on Thursday?",
                               "payload": {"headers": [{"name": "From", "value": frm}, {"name": "Subject", "value": "Thursday"},
                                                       {"name": "Date", "value": "Sun, 13 Dec 2026 09:00:00 +0000"},
                                                       {"name": "Message-ID", "value": f"<{mid}@mail.example.org>"}]}})
@@ -85,6 +87,8 @@ class H(BaseHTTPRequestHandler):
         if p.startswith("/www.googleapis.com/calendar/v3/calendars/primary/events"):
             start = (int(time.time() // 3600) + 30) * 3600
             return self.send({"items": [google_event("gev1", start)]})
+        if p.startswith("/openidconnect.googleapis.com/v1/userinfo"):     # v0.7: the account a Google service signed in as
+            return self.send({"email": ME, "email_verified": True})
         if p.startswith("/graph.microsoft.com/v1.0/me"):
             return self.send({"mail": ME, "userPrincipalName": ME})
         # v0.6: Drive, Docs, Sheets, Slides and Contacts (read)

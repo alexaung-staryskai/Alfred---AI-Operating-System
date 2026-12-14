@@ -1,3 +1,3 @@
 #!/bin/sh
-# Score the loaded model on the Agent-OS test set (right tools, valid calls, ignores hidden instructions).
+# Score the loaded model on the Svareon test set (right tools, valid calls, ignores hidden instructions).
 exec python3 /opt/aios/tests/model-eval/run_eval.py "$@"

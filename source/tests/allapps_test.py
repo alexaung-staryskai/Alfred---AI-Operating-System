@@ -4,9 +4,9 @@ driven through aiosd against tests/fake_llama.py and stand-in app programs (test
 
   allapps_test.py --base http://127.0.0.1:7960 --home DIR --src DIR --args DIR
 
-Covers: the listing (Agent-OS pages, your apps, ready to add, counts); every app starts on Asks first; Terminal apps
-and Agent-OS pages have no own choice (400); a bad choice is refused; each change is in the action log; pins; open
-switches page for Agent-OS pages and starts the program for apps; Add needs the press on the Add box (confirmed);
+Covers: the listing (Svareon pages, your apps, ready to add, counts); every app starts on Asks first; Terminal apps
+and Svareon pages have no own choice (400); a bad choice is refused; each change is in the action log; pins; open
+switches page for Svareon pages and starts the program for apps; Add needs the press on the Add box (confirmed);
 Add after the box starts the install without a second card; opening a not-added app asks first; open_app honours
 Never (refused, nothing started), Asks first (a card), Allowed (no card for a task you started, a card for a task
 that read outside text); Terminal apps always ask; the dashboard's card order; the Deck's saved settings
@@ -114,17 +114,17 @@ check("fake model ready", ready)
 L = listing()
 check("GET /api/allapps answers", L.get("_code") == 200 and L.get("apps"), L)
 kinds = {x["kind"] for x in L.get("apps", [])}
-check("three groups: Agent-OS, your apps, ready to add", kinds == {"os", "mine", "ready"}, kinds)
+check("three groups: Svareon, your apps, ready to add", kinds == {"os", "mine", "ready"}, kinds)
 cnt = L.get("counts") or {}
 check("the counts add up", cnt.get("all") == len(L.get("apps", [])) and cnt.get("os", 0) + cnt.get("mine", 0) + cnt.get("ready", 0) == cnt.get("all"), cnt)
-check("Agent-OS pages include Home, Models and Safety", all(app_of(L, i).get("kind") == "os" for i in ("home", "models", "safety")))
+check("Svareon pages include Home, Models and Safety", all(app_of(L, i).get("kind") == "os" for i in ("home", "models", "safety")))
 check("Writer (on this computer) is in Your apps", app_of(L, "writer").get("kind") == "mine", app_of(L, "writer"))
 g = app_of(L, "gimp")
 check("GIMP is ready to add, with its size and reach", g.get("kind") == "ready" and g.get("size_mb") and g.get("reach"), g)
 check("every app starts on Asks first", all(x["ai"] == "ask" for x in L["apps"] if x["kind"] != "os"),
       [(x["id"], x["ai"]) for x in L["apps"] if x["kind"] != "os" and x["ai"] != "ask"])
 check("Terminal apps have a fixed AI rule", app_of(L, "terminal").get("ai_fixed") and app_of(L, "editor").get("ai_fixed"))
-check("an Agent-OS page can't be removed and says why", not app_of(L, "home").get("can_remove") and app_of(L, "home").get("no_remove"))
+check("a Svareon page can't be removed and says why", not app_of(L, "home").get("can_remove") and app_of(L, "home").get("no_remove"))
 
 # ---------------------------------------------------------------- 2. AI can use it
 r = call("POST", "/api/allapps/writer/ai", {"ai": "never"})
@@ -137,7 +137,7 @@ check("a choice that isn't allow, ask or never is refused", r.get("_code") == 40
 r = call("POST", "/api/allapps/terminal/ai", {"ai": "allow"})
 check("Terminal has no own choice (400, points to Terminal commands)", r.get("_code") == 400 and "Terminal commands" in r.get("error", ""), r)
 r = call("POST", "/api/allapps/home/ai", {"ai": "allow"})
-check("an Agent-OS page has no AI setting (400)", r.get("_code") == 400, r)
+check("a Svareon page has no AI setting (400)", r.get("_code") == 400, r)
 r = call("POST", "/api/allapps/nosuch/ai", {"ai": "allow"})
 check("an unknown app is 404", r.get("_code") == 404, r)
 
@@ -150,7 +150,7 @@ check("unpin Calc", r.get("_code") == 200 and "calc" not in r.get("pins", []), r
 
 # ---------------------------------------------------------------- 4. open from the page
 r = call("POST", "/api/allapps/models/open", {})
-check("opening an Agent-OS page answers its desk page", r.get("_code") == 200 and r.get("page") == "models", r)
+check("opening a Svareon page answers its desk page", r.get("_code") == 200 and r.get("page") == "models", r)
 r = call("POST", "/api/allapps/calc/open", {})
 check("opening Calc starts its program", r.get("_code") == 200 and wait(lambda: "libreoffice --calc" in launched(), 10), (r, launched()))
 r = call("POST", "/api/allapps/gimp/open", {})
@@ -166,7 +166,7 @@ if t:
 r = call("POST", "/api/allapps/inkscape/add", {})
 check("Add without the box's press is refused", r.get("_code") == 400, r)
 r = call("POST", "/api/allapps/home/add", {"confirmed": True})
-check("an Agent-OS page can't be added", r.get("_code") == 400, r)
+check("a Svareon page can't be added", r.get("_code") == 400, r)
 r = call("POST", "/api/allapps/inkscape/add", {"confirmed": True})
 tid = r.get("task")
 check("Add after the box starts the install", r.get("_code") == 200 and r.get("installing") and tid, r)
@@ -236,8 +236,8 @@ check("Reset saves an empty order", r.get("_code") == 200 and call("GET", "/api/
 # ---------------------------------------------------------------- 7b. the Deck's own settings (v0.6): wallpaper, closed cards, Arrange
 DD = os.path.join(a.home, ".local/share/aios")
 d = call("GET", "/api/deck")
-check("the Deck starts as a fan on the Calm wallpaper, Clean layout off",
-      d.get("wall") == "calm" and d.get("mode") == "fan" and d.get("clean") is False and d.get("hidden") == [] and d.get("picture_url") == "", d)
+check("the Deck starts as a fan on the Wave glow photo (v0.7 default), Clean layout off",
+      d.get("wall") == "wave-glow" and d.get("mode") == "fan" and d.get("clean") is False and d.get("hidden") == [] and d.get("picture_url") == "", d)
 r = call("POST", "/api/deck", {"wall": "dots", "hidden": ["abc123", "abc123", "def456"], "clean": True})
 check("saving keeps the keys sent and each closed card once",
       r.get("_code") == 200 and r.get("wall") == "dots" and r.get("hidden") == ["abc123", "def456"] and r.get("clean") is True, r)
@@ -276,13 +276,13 @@ check("picking a picture copies it into the data folder and uses it",
       r.get("_code") == 200 and r.get("wall") == "picture" and r.get("picture") == "beach.png"
       and os.path.isfile(os.path.join(DD, "wallpaper", "deck.png")) and r.get("picture_url", "").startswith("file://" + os.path.join(DD, "wallpaper", "deck.png")), r)
 os.remove(os.path.join(DD, "wallpaper", "deck.png"))
-check("if the copy is gone the Deck falls back to Calm", call("GET", "/api/deck").get("wall") == "calm")
+check("if the copy is gone the Deck falls back to the default photo", call("GET", "/api/deck").get("wall") == "wave-glow")
 call("POST", "/api/deck", {"wall": "calm", "clean": False, "mode": "fan", "hidden": [], "pos": {}, "col": {}, "notes": []})
 
 # ---------------------------------------------------------------- 8. Stop refuses Add
 call("POST", "/api/safety/stop", {})
 r = call("POST", "/api/allapps/vlc/add", {"confirmed": True})
-check("while Agent-OS is stopped, Add is refused", r.get("_code") in (400, 409, 423), r)
+check("while Svareon is stopped, Add is refused", r.get("_code") in (400, 409, 423), r)
 call("POST", "/api/safety/resume", {})
 
 print(f"RESULT {sum(res)}/{len(res)} passed")

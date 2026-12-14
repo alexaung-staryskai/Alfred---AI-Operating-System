@@ -31,7 +31,7 @@ a = ap.parse_args()
 B = a.base
 res = []
 SCALE = max(1.0, float(os.environ.get("AIOS_TEST_TIMEOUT_SCALE") or 1))
-STOPPED = "Stopped by you. Agent-OS is stopped"
+STOPPED = "Stopped by you. Svareon is stopped"
 TOKEN = os.environ.get("AIOS_TOKEN", "")
 
 

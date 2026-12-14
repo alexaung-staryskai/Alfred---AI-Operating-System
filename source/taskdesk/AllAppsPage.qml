@@ -4,7 +4,7 @@ import QtQuick.Controls.Basic
 import QtQuick.Templates as T
 
 // All apps (v0.6): every app in one place, opened from the menu's All apps row.
-// Groups: Agent-OS (its own pages), Your apps (on this computer), Ready to add (from Flathub, each asks first).
+// Groups: Svareon (its own pages), Your apps (on this computer), Ready to add (from Flathub, each asks first).
 // Each app's dots button: Pin to Deck, AI can use it (Allowed, Asks first, Never; every app starts on Asks first),
 // What it can reach (Apps inventory), Remove (only apps added from Flathub; it asks first on a card).
 // GET /api/allapps; POST /api/allapps/<id>/open | ai | pin | add.
@@ -56,7 +56,7 @@ Item {
     // Counts for each filter button; reads the filter as an argument (writing filt here made a binding loop).
     function count(f) { var n = 0; for (var i = 0; i < apps.length; i++) { if (inFilter(apps[i], f) && match(apps[i])) n++ } return n }
     readonly property var sections: {
-        var out = [], defs = [["os", "Agent-OS", "Comes with the system"], ["mine", "Your apps", "On this computer"], ["ready", "Ready to add", "From Flathub, each asks you first"]]
+        var out = [], defs = [["os", "Svareon", "Comes with the system"], ["mine", "Your apps", "On this computer"], ["ready", "Ready to add", "From Flathub, each asks you first"]]
         for (var d = 0; d < defs.length; d++) {
             var list = apps.filter(function(a) { return a.kind === defs[d][0] && aa.inFilter(a) && aa.match(a) })
             if (list.length) out.push({ title: defs[d][1], note: defs[d][2], apps: list })
@@ -137,7 +137,7 @@ Item {
                         Keys.onReturnPressed: if (aa.first) aa.openIt(aa.first) }
                 SegPick {
                     value: aa.filt; onPicked: function(v) { aa.filt = v; aa.menuFor = "" }
-                    options: [["all", "All " + aa.count("all")], ["os", "Agent-OS " + aa.count("os")], ["mine", "Your apps " + aa.count("mine")],
+                    options: [["all", "All " + aa.count("all")], ["os", "Svareon " + aa.count("os")], ["mine", "Your apps " + aa.count("mine")],
                               ["running", "Running " + aa.count("running")], ["ready", "Ready to add " + aa.count("ready")]]
                 }
             }

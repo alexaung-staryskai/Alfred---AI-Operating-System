@@ -71,7 +71,7 @@ env -i PATH="$T/bin:/usr/bin:/bin" HOME="$T/home" AIOS_LLAMA_BIN="$SRC/tests/fak
   AIOS_TEST_MODE=1 AIOS_CONNECTOR_TEST_URL=http://127.0.0.1:$((P+3)) AIOS_NET_TEST="$SRC/tests/fake_aios_net.py" FAKE_NET_STATE="$S/net.json" \\
   FAKE_WLR_STATE="$S/wlr.json" AIOS_DISPLAY_REVERT=3 AIOS_LAUNCH_WAIT=0.5 \\
   FAKE_SLOW_MODEL_MATCH=slow FAKE_LOAD_S=10 \\
-  python3 "$SRC/aiosd/aiosd.py" >> "$T/aiosd.log" 2>&1 &
+  AIOS_TEST_MODE=1 AIOS_PROTECTED_DIR="$T/guard" AIOS_GUARD_HELPER="$SRC/tests/fake_guard_helper.py" python3 "$SRC/aiosd/aiosd.py" >> "$T/aiosd.log" 2>&1 &
 echo \$! > "$T/aiosd.pid"
 N=\$(python3 -c "import os;print(int(60*max(1.0,float(os.environ.get('AIOS_TEST_TIMEOUT_SCALE') or 1))))")
 for _ in \$(seq 1 "\$N"); do python3 -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:$P/api/health',timeout=2)" 2>/dev/null && exit 0; sleep 1; done

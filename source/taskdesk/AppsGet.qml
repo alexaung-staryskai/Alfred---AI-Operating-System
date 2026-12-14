@@ -43,10 +43,10 @@ Item {
             width: fl.width; spacing: 14
             Text {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap
-                text: ag.failed ? "This AI service has no app list to install from. Update Agent-OS to get it back."
+                text: ag.failed ? "This AI service has no app list to install from. Update Svareon to get it back."
                       : !ag.cat ? "Reading the app list…"
                       : ag.missing.length === 0 ? "Every app on the list is already on this computer."
-                      : "Apps picked for Agent-OS that aren't on this computer yet. They come from Flathub and run sandboxed. Installing asks for your OK on the Desk first, and you can say no there."
+                      : "Apps picked for Svareon that aren't on this computer yet. They come from Flathub and run sandboxed. Installing asks for your OK on the Desk first, and you can say no there."
                 font.family: app.th.font; font.pixelSize: app.fs(13.5); color: app.th.text
             }
             Flow {
@@ -64,7 +64,7 @@ Item {
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 10
                                 Rectangle {
-                                    width: 36; height: 36; radius: app.th.dark ? app.th.radius : 9
+                                    width: 36; height: 36; radius: app.th.caps ? app.th.radius : 9
                                     color: app.th.dark ? "transparent" : Qt.rgba(app.th.accent.r, app.th.accent.g, app.th.accent.b, 0.12)
                                     border.width: app.th.dark ? 1 : 0; border.color: app.th.accent
                                     Text { anchors.centerIn: parent; text: modelData.name.charAt(0); font.pixelSize: app.fs(17); font.weight: Font.Bold; color: app.th.accent }

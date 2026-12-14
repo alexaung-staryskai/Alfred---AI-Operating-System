@@ -1,9 +1,9 @@
 #!/bin/bash
-# Agent-OS add-ons: programs left out of the ISO to keep it small, installed from Settings.
+# Svareon add-ons: programs left out of the ISO to keep it small, installed from Settings.
 #   aios-addon status                 one JSON line
 #   aios-addon install voice|ocr      PROGRESS <pct> <words> ... then DONE <words> or ERROR <sentence>
 #   aios-addon remove  voice|ocr
-# voice: whisper.cpp speech-to-text (signed Agent-OS pack), espeak-ng, ffmpeg (Ubuntu packages)
+# voice: whisper.cpp speech-to-text (signed Svareon pack), espeak-ng, ffmpeg (Ubuntu packages)
 # ocr:   tesseract-ocr + English data (Ubuntu packages)
 # Licensed under the Apache License, Version 2.0.
 set -u
@@ -39,7 +39,7 @@ apt_get() {
   # $1 pct start, $2 pct end, rest: packages
   local a=$1 b=$2; shift 2
   say "$a" "Getting the package list"
-  apt-get update -qq >/tmp/aios-addon-apt.log 2>&1 || fail "Agent-OS couldn't reach the Ubuntu package server. Check the internet connection and try again."
+  apt-get update -qq >/tmp/aios-addon-apt.log 2>&1 || fail "Svareon couldn't reach the Ubuntu package server. Check the internet connection and try again."
   say $(( (a + b) / 2 )) "Downloading and installing $*"
   apt-get install -y -q --no-install-recommends "$@" >>/tmp/aios-addon-apt.log 2>&1 || fail "Installing $* didn't finish. Try again; the details are in /tmp/aios-addon-apt.log."
   say "$b" "Installed $*"
@@ -48,18 +48,18 @@ apt_get() {
 install_whisper() {
   [ -x "$WDIR/bin/whisper-cli" ] && { say 60 "The speech-to-text program is already here"; return; }
   [ -n "$PACK_BASE" ] || fail "No download address is set for the speech-to-text program (/etc/aios/addons.conf)."
-  local t; t=$(mktemp -d) || fail "Agent-OS couldn't make a temporary folder."
+  local t; t=$(mktemp -d) || fail "Svareon couldn't make a temporary folder."
   trap 'rm -rf "$t"' RETURN
   say 10 "Downloading the speech-to-text program"
   curl -fsSL --retry 3 -o "$t/INDEX" "$PACK_BASE/INDEX" && curl -fsSL --retry 3 -o "$t/INDEX.sig" "$PACK_BASE/INDEX.sig" \
-    || fail "Agent-OS couldn't download the speech-to-text program. Check the internet connection and try again."
+    || fail "Svareon couldn't download the speech-to-text program. Check the internet connection and try again."
   openssl pkeyutl -verify -pubin -inkey "$KEY" -rawin -in "$t/INDEX" -sigfile "$t/INDEX.sig" >/dev/null 2>&1 \
-    || fail "The download list isn't signed by Agent-OS, so nothing was installed."
+    || fail "The download list isn't signed by Svareon, so nothing was installed."
   local line sum file
   line=$(grep " whisper-cli-$ARCH.tar.gz\$" "$t/INDEX" | head -n1)
   [ -n "$line" ] || fail "There's no speech-to-text program for this computer type ($ARCH) yet."
   sum=${line%% *}; file=${line##* }
-  curl -fsSL --retry 3 -o "$t/$file" "$PACK_BASE/$file" || fail "Agent-OS couldn't download the speech-to-text program. Try again."
+  curl -fsSL --retry 3 -o "$t/$file" "$PACK_BASE/$file" || fail "Svareon couldn't download the speech-to-text program. Try again."
   echo "$sum  $t/$file" | sha256sum -c --status || fail "The downloaded speech-to-text program didn't match its signed checksum, so nothing was installed."
   say 50 "Installing the speech-to-text program"
   rm -rf "$WDIR.new"; mkdir -p "$WDIR.new"

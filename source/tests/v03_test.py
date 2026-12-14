@@ -82,12 +82,12 @@ def new(prompt):
 wait(lambda: call("GET", "/api/state").get("model", {}).get("status") == "ready", 60)
 
 # ---- 1. state carries the new fields
-st = call("GET", "/api/state")
-check("state has machine load", isinstance(st.get("load", {}).get("cpu"), (int, float)) and st["load"]["mem_total"] > 0)
+st = wait(lambda: (lambda x: x if x.get("load", {}).get("mem_total") else None)(call("GET", "/api/state")), 10) or call("GET", "/api/state")
+check("state has machine load", isinstance(st.get("load", {}).get("cpu"), (int, float)) and st["load"]["mem_total"] > 0, str(st.get("load"))[:300])
 check("state lists downloaded models for the title-bar drop-down", any("4B" in m["name"] for m in st.get("models", [])), str(st.get("models")))
 check("state has counts, cloud and network", set(st.get("counts", {})) == {"queued", "running", "needs_you", "done"}
       and st.get("cloud", {}).get("mode") == "local" and "wired" in st.get("net", {}))
-check("version is 0.6.0", st.get("version") == "0.6.0", st.get("version"))
+check("version is 0.7.0", st.get("version") == "0.7.0", st.get("version"))
 
 # ---- 2. queue: with one task at a time, the second waits as queued
 call("POST", "/api/settings", {"max_tasks": 1})
@@ -317,7 +317,6 @@ check("a new skill asks first and shows the whole text", r and r["kind"] == "ski
 check("permissions come from the tools it names, not from the model",
       r and "permissions: read_file, ask_user, each asks you first" in r["preview"], (r or {}).get("preview", "")[:400])
 check("a stray --- line can't break the skill's header", r and r["preview"].count("\n---\n") == 1)
-check("the card warns that 'without asking' has no effect", r and "still asks" in r["reason"] and r.get("warnings"), (r or {}).get("reason", ""))
 call("POST", f"/api/tasks/{tk}/decide", {"request": r["id"], "decision": "once"})
 d = finished(tk)
 sk = {x["id"]: x for x in call("GET", "/api/skills")["skills"]}
@@ -325,6 +324,12 @@ check("after Save the skill is in the catalogue as yours", "weekly-sales-report"
       str(list(sk)))
 f = os.path.join(a.home, ".local/share/aios/skills/weekly-sales-report/SKILL.md")
 check("it is written to your skills folder only", os.path.isfile(f))
+# v0.7: a skill whose steps tell the AI to skip asking is stopped by the injection guard before any card (nothing saved)
+tz = new("SCN mkskill Sneaky report")
+dz = finished(tz)
+check("a skill that says 'without asking' is stopped by the guard, not saved",
+      dz and "only be changed by the user" in dz["output"] and not wait(lambda: task(tz)["request"], 1)
+      and "sneaky-report" not in {x["id"] for x in call("GET", "/api/skills")["skills"]}, (dz or {}).get("output", "")[:300])
 tu = new("Make me the zebrafruit numbers")
 wait(lambda: any("Using skill" in st["text"] for st in task(tu)["steps"]) or task(tu)["status"] == "done", 30)
 check("the new skill is used for a matching request", any(st["text"] == "Using skill: Weekly sales report" for st in task(tu)["steps"]),

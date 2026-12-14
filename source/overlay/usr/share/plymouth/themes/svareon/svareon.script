@@ -1,0 +1,116 @@
+# Svareon start-up and shut-down screen (Plymouth script theme).
+# Licensed under the Apache License, Version 2.0.
+#
+# The stacked logo in the middle of a midnight-blue screen, three teal dots that pulse one after another
+# under it, and at shut-down or restart a line that says so. The words are pictures (made by
+# build/boot-art/make-boot-art.py), so the start-up needs no fonts. If a password is ever asked for
+# (a locked disk), it shows a line and one dot per letter typed.
+# Nothing waits on this screen: the desk's start (getty on tty1) quits Plymouth before it logs in.
+
+Window.SetBackgroundTopColor(0.027, 0.106, 0.200);      # #071B33
+Window.SetBackgroundBottomColor(0.020, 0.082, 0.157);   # #051528
+
+sw = Window.GetWidth();
+sh = Window.GetHeight();
+sx = Window.GetX();
+sy = Window.GetY();
+
+# ---- the logo, smaller on a small screen
+logo_image = Image("logo.png");
+lw = Math.Min(logo_image.GetWidth(), Math.Int(sw * 0.42));
+lh = Math.Int(logo_image.GetHeight() * lw / logo_image.GetWidth());
+if (lw < logo_image.GetWidth())
+  logo_image = logo_image.Scale(lw, lh);
+logo = Sprite(logo_image);
+logo.SetX(sx + Math.Int(sw / 2 - lw / 2));
+logo.SetY(sy + Math.Int(sh * 0.44 - lh / 2));
+logo.SetZ(10);
+
+# ---- three teal dots under the logo
+dot_image = Image("dot.png");
+gap = 26;
+dots_y = sy + Math.Int(sh * 0.44 + lh / 2 + 36);
+for (i = 0; i < 3; i++)
+  {
+    dots[i] = Sprite(dot_image);
+    dots[i].SetX(sx + Math.Int(sw / 2 - dot_image.GetWidth() / 2 + (i - 1) * gap));
+    dots[i].SetY(dots_y);
+    dots[i].SetZ(10);
+    dots[i].SetOpacity(0.3);
+  }
+
+# ---- at shut-down or restart, say so under the dots
+mode = Plymouth.GetMode();
+if (mode == "shutdown")
+  words_image = Image("words-shutdown.png");
+else if (mode == "reboot")
+  words_image = Image("words-reboot.png");
+if (words_image)
+  {
+    words = Sprite(words_image);
+    words.SetX(sx + Math.Int(sw / 2 - words_image.GetWidth() / 2));
+    words.SetY(dots_y + 34);
+    words.SetZ(10);
+  }
+
+# ---- the dots pulse one after another (Plymouth calls this 50 times a second)
+tick = 0;
+fun refresh_callback ()
+  {
+    tick++;
+    for (i = 0; i < 3; i++)
+      {
+        wave = Math.Sin(tick * 0.09 - i * 0.9);
+        dots[i].SetOpacity(0.25 + 0.75 * Math.Clamp(wave, 0, 1));
+      }
+  }
+Plymouth.SetRefreshFunction(refresh_callback);
+
+# ---- a password, if one is ever asked for: a line and one dot per letter
+ask_image = Image("words-password.png");
+bullet_image = Image("bullet.png");
+ask = Sprite(ask_image);
+ask.SetX(sx + Math.Int(sw / 2 - ask_image.GetWidth() / 2));
+ask.SetY(dots_y + 34);
+ask.SetZ(20);
+ask.SetOpacity(0);
+
+fun hide_bullets ()
+  {
+    for (i = 0; bullets[i]; i++)
+      bullets[i].SetOpacity(0);
+  }
+
+fun password_callback (prompt, count)
+  {
+    if (words) words.SetOpacity(0);
+    ask.SetOpacity(1);
+    hide_bullets();
+    shown = Math.Min(count, 24);
+    left = sx + Math.Int(sw / 2 - shown * 16 / 2);
+    for (i = 0; i < shown; i++)
+      {
+        if (!bullets[i])
+          bullets[i] = Sprite(bullet_image);
+        bullets[i].SetX(left + i * 16);
+        bullets[i].SetY(dots_y + 76);
+        bullets[i].SetZ(20);
+        bullets[i].SetOpacity(1);
+      }
+  }
+Plymouth.SetDisplayPasswordFunction(password_callback);
+
+fun normal_callback ()
+  {
+    ask.SetOpacity(0);
+    hide_bullets();
+    if (words) words.SetOpacity(1);
+  }
+Plymouth.SetDisplayNormalFunction(normal_callback);
+
+fun quit_callback ()
+  {
+    for (i = 0; i < 3; i++)
+      dots[i].SetOpacity(0);
+  }
+Plymouth.SetQuitFunction(quit_callback);

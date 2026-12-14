@@ -30,7 +30,10 @@ Item {
         if (k === "later") return app.schedText(t)
         var step = (t.steps || []).length ? t.steps[t.steps.length - 1].text : ""
         if (k === "working") {
-            var w = t.paused ? "Paused" : t.waiting === "model" ? "Waiting for the model" : step.replace(/^─+\s*|\s*─+$/g, "")
+            var w = t.paused ? "Paused" : t.waiting === "model" ? "Waiting for the model"
+                  : t.browser && t.browser.state === "working" ? "Working in Firefox" + (t.browser.host ? " · " + t.browser.host : "")
+                  : t.browser && t.browser.state === "take" ? "You have the tab in Firefox"
+                  : step.replace(/^─+\s*|\s*─+$/g, "")
             return inProject ? "Working · " + w : w
         }
         if (inProject) return app.stateName(t)

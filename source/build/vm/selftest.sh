@@ -1,5 +1,5 @@
 #!/bin/bash
-# Boot an Agent-OS ISO in QEMU with aios.selftest=1 (the same as the boot menu's self-test entry) and keep what the
+# Boot a Svareon ISO in QEMU with aios.selftest=1 (the same as the boot menu's self-test entry) and keep what the
 # self-test writes to the serial port.
 #
 #   build/vm/selftest.sh amd64|arm64 <iso> <log file>

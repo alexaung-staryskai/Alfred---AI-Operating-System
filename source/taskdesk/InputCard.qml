@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls.Basic
 
 // A small form the AI asked for. The AI sends short lines ("ask", "pick a|b", "date",
-// "ok Send"); Agent-OS turns each line into a native control as it arrives.
+// "ok Send"); Svareon turns each line into a native control as it arrives.
 // There are no scripts and no password boxes: a card that asks for a secret never
 // reaches the screen.
 ColumnLayout {

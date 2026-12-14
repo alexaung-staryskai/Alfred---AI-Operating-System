@@ -1,7 +1,8 @@
-/* Agent-OS phone app. Colours and sizes from the approved v0.5 design (head.html, mobile.html).
+/* Svareon phone app. Colours and sizes from the approved v0.5 design (head.html, mobile.html).
    System fonts only: the phone may have no internet. Licensed under the Apache License, Version 2.0. */
 .th-default{--bg:#ebe8e2;--card:#ffffff;--line:#d6d1c7;--text:#1f1d1a;--muted:#5f5a52;--primary:#2d5be3;--ink:#ffffff;--amber:#b87a06;--amberSoft:#fff4da;--amberLine:#e5b048;--amberText:#6e4700;--good:#2f7d4f;--danger:#b3263a;--dangerSoft:#fde8ea;--top:#f7f5f1;--soft:#efece6;--r:8px;--rc:12px;--tt:none;--ls:0;--shadow:0 10px 30px rgba(31,29,26,.16);--ring:#cfc8bb;--dim:rgba(31,29,26,.45)}
 .th-helm{--bg:#0a0908;--card:#15120f;--line:#3a3229;--text:#f3e8d8;--muted:#b4a58f;--primary:#d4a84b;--ink:#120e0a;--amber:#e8a048;--amberSoft:#1e1710;--amberLine:#e8a048;--amberText:#ffddb0;--good:#9fb86a;--danger:#e0735c;--dangerSoft:#2a1410;--top:#000000;--soft:#1d1915;--r:4px;--rc:4px;--tt:uppercase;--ls:.1em;--shadow:0 12px 30px rgba(0,0,0,.6);--ring:#3a3229;--dim:rgba(0,0,0,.62)}
+.th-aurora{--bg:#071B33;--card:#0D2747;--line:#2A4B72;--text:#E8EDF3;--muted:#A9B8CB;--primary:#00BFA5;--ink:#071B33;--amber:#D4AF37;--amberSoft:#2A2716;--amberLine:#D4AF37;--amberText:#E9CD6E;--good:#7ADB8F;--danger:#FF8A80;--dangerSoft:#3A1A28;--top:#051528;--soft:#12304F;--r:8px;--rc:12px;--tt:none;--ls:.01em;--shadow:0 14px 34px rgba(0,0,0,.45);--ring:#2A4B72;--dim:rgba(2,10,22,.62)}
 [hidden]{display:none!important}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}

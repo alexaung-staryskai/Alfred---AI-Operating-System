@@ -232,13 +232,11 @@ call("POST", "/api/settings", {"style": "expressive"})
 bad = call("POST", "/api/settings", {"style": "loud"})
 check("bad style refused", bad.get("_code") == 400)
 
-# ---- 5. the AI's web reader refuses private addresses
+# ---- 5. the AI's web pages (v0.7: a Firefox tab) never open this computer or the local network: no card, no tab
 tid = new("SCN web http://127.0.0.1:7700/api/state")
-t = card(tid)
-check("web read asks first", t and t["request"]["kind"] == "web.read")
-decide(t, "once")
 t = done(tid, 60)
-check("reader refuses a private address", t and "private" in t["output"].lower(), t["output"][-120:] if t else "")
+check("a private address is refused before anything is asked", t and not t.get("request") and
+      ("local network" in t["output"] or "settings" in t["output"].lower()), t["output"][-160:] if t else "")
 
 # ---- 6. memory tiers, meaning search, consolidation
 n1 = call("POST", "/api/memory", {"text": "My automobile is a blue Honda Jazz"})["id"]
@@ -259,11 +257,11 @@ check("tier can be changed", next(n for n in call("GET", "/api/memory")["notes"]
 
 # ---- 7. connectors, GPU, install, skills, settings
 c = call("GET", "/api/connectors")["connectors"]
-check("three connectors listed", [x["id"] for x in c] == ["google", "microsoft", "zoom"] and all(x["status"] == "Needs a client ID" for x in c))
-bad = call("POST", "/api/connectors/google/connect")
-check("connect refused without a client ID", bad.get("_code") == 400)
-call("POST", "/api/connectors/google/client", {"client_id": "test-id.apps.googleusercontent.com"})
-url = call("POST", "/api/connectors/google/connect").get("url", "")
+check("three connectors listed", [x["id"] for x in c] == ["google", "microsoft", "zoom"] and all(x["status"] == "Needs a sign-in app" for x in c))
+bad = call("POST", "/api/connectors/google/sheets/connect")
+check("connect refused without a sign-in app", bad.get("_code") == 400)
+call("POST", "/api/connectors/google/client", {"client_id": "test-id.apps.googleusercontent.com", "client_secret": "test-secret"})
+url = call("POST", "/api/connectors/google/sheets/connect").get("url", "")
 check("connect builds a PKCE sign-in link", "code_challenge=" in url and "readonly" in url and "127.0.0.1" in urllib.request.unquote(url))
 page = urllib.request.urlopen(B + "/oauth/google?code=x&state=wrong").read().decode()
 check("sign-in callback with a wrong state is refused", "Not connected" in page)

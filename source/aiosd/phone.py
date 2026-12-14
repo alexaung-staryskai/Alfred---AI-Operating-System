@@ -202,7 +202,7 @@ class PhoneServer:
             t = str(self.a.theme() or "default")
         except Exception:  # noqa: BLE001
             t = "default"
-        return "helm" if t in ("helm", "hud") else "default"
+        return "helm" if t in ("helm", "hud") else "aurora" if t == "aurora" else "default"
 
     def _guard(self):
         try:
@@ -511,10 +511,10 @@ class PhoneServer:
             o = urllib.parse.urlsplit(origin)
             want = "https" if self._is_secure(host) else "http"
             if o.scheme != want or o.netloc.lower() != host.lower():
-                raise _Reply(403, {"error": "Only the Agent-OS page from this computer can use this."})
+                raise _Reply(403, {"error": "Only the Svareon page from this computer can use this."})
         sfs = h.headers.get("Sec-Fetch-Site")
         if sfs is not None and sfs not in ("same-origin", "none"):
-            raise _Reply(403, {"error": "Only the Agent-OS page from this computer can use this."})
+            raise _Reply(403, {"error": "Only the Svareon page from this computer can use this."})
         if method not in ("GET", "POST"):
             raise _Reply(405, {"error": "not allowed"})
         if method != "POST" and (h.headers.get("Content-Length") or "0") != "0":
@@ -903,7 +903,7 @@ class PhoneServer:
         with self.lock:
             self.challenges[dev["id"] + ":register"] = {"c": c, "exp": _now() + CHALLENGE_TTL}
         mine = [p["cred_id"] for p in self.data["passkeys"] if p["device"] == dev["id"]]
-        return {"options": webauthn.creation_options(_split_host(self._secure_host()), "Agent-OS on " + self._name(),
+        return {"options": webauthn.creation_options(_split_host(self._secure_host()), "Svareon on " + self._name(),
                                                      dev["id"].encode(), dev["name"], c, mine)}
 
     def api_passkey_finish(self, b, ctx):
@@ -969,7 +969,7 @@ class _Reply(Exception):
 
 def _make_handler(ps):
     class Handler(BaseHTTPRequestHandler):
-        server_version = "Agent-OS"
+        server_version = "Svareon"
         sys_version = ""
         protocol_version = "HTTP/1.1"
         timeout = 20

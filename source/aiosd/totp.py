@@ -1,6 +1,6 @@
 """Authenticator codes (TOTP, RFC 6238) for checks from the phone and Telegram.
 
-The user adds Agent-OS to an authenticator app once (a QR code in Settings). After that a
+The user adds Svareon to an authenticator app once (a QR code in Settings). After that a
 6-digit code from that app confirms a sign-in or an approval when no passkey can be used.
 
   * 6 digits, 30-second steps, HMAC-SHA1 (what every authenticator app does by default)
@@ -92,7 +92,7 @@ def clean_code(code):
     return c if len(c) == DIGITS and c.isascii() and c.isdigit() else ""
 
 
-def uri(secret, account="Agent-OS", issuer="Agent-OS"):
+def uri(secret, account="Svareon", issuer="Svareon"):
     """otpauth:// link for authenticator apps (shown as a QR code)."""
     label = urllib.parse.quote(f"{issuer}:{account}", safe="")
     q = urllib.parse.urlencode({"secret": secret, "issuer": issuer, "algorithm": "SHA1", "digits": DIGITS, "period": STEP})
@@ -125,7 +125,7 @@ class Authenticator:
     KEY = "totp"
     PENDING = "totp_pending"
 
-    def __init__(self, keys, state_path, account="Agent-OS"):
+    def __init__(self, keys, state_path, account="Svareon"):
         self.keys = keys
         self.path = state_path
         self.account = account

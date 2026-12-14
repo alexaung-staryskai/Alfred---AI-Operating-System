@@ -1,6 +1,6 @@
 {
-  "name": "Agent-OS",
-  "short_name": "Agent-OS",
+  "name": "Svareon",
+  "short_name": "Svareon",
   "description": "Ask your computer, answer what needs you, and press Stop from your phone.",
   "start_url": "/",
   "scope": "/",

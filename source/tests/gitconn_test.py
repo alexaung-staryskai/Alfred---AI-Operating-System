@@ -299,7 +299,7 @@ check("a pull request must come from an ai/ branch", "starts with ai/" in out(t)
 t = seq(["git_open_pr", {"service": "github", "repo": "alex-test/agent-os", "branch": "ai/wifi-retry",
                          "title": "Retry Wi-Fi", "body": "Three tries."}])
 c = card(t, kind="git.pr")
-check("opening a pull request asks, showing the text with the AI signature", c and "Written by the AI in Agent-OS for alex-test"
+check("opening a pull request asks, showing the text with the AI signature", c and "Written by the AI in Svareon for alex-test"
       in (c.get("preview") or "") and "ai/wifi-retry → main" in (c.get("preview") or ""), c)
 decide(t, "once", c)
 o = out(t)

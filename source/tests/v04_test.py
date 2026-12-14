@@ -119,7 +119,7 @@ def p(*x):
 
 wait(lambda: call("GET", "/api/state").get("model", {}).get("status") == "ready", 60)
 st = call("GET", "/api/state")
-check("version is 0.6.0", st.get("version") == "0.6.0", st.get("version"))
+check("version is 0.7.0", st.get("version") == "0.7.0", st.get("version"))
 check("state has task states, notices and projects", all(k in st for k in ("states", "notices", "unseen", "projects", "needs_you")))
 
 # ---- 1. a task is a conversation you continue, and it never closes by itself
@@ -589,9 +589,9 @@ t = settled(tid)
 check("a request to change bank details is flagged as possible fraud", any("fraud" in x["text"] for x in t["steps"]) and
       "1,300" in t["output"], [x["text"] for x in t["steps"]][-4:])
 
-# the light browser speaks plainly
+# v0.7: the light browser is gone (Firefox is the one browser); its address answers nothing
 r = call("GET", "/api/browse?url=" + urllib.parse.quote("file:///etc/passwd"))
-check("the browser refuses files with a plain message", "http" in r.get("error", "") and not r.get("text"), r)
+check("the light browser is gone: /api/browse reads nothing", r.get("_code") == 404 and not r.get("text"), r)
 
 # Excel dates and Word tables (checked above in the document reads); a cut sheet is said so
 

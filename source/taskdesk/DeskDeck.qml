@@ -8,8 +8,9 @@ import QtQuick.Templates as T
 // - Close (×) takes a card off the Deck; the task carries on and search still finds it. Undo, Show all.
 // - Arrange turns the cards into sticky notes you place yourself: snap to grid, colours, notes,
 //   Tidy up into columns, group labels, arrow keys, Undo, Reset to fan.
-// - Wallpaper (Deck only): Calm, Plain, Horizon, Soft dots, Grid or your own picture, and the
-//   Clean layout (clock, request box and your apps; Super+D brings the cards back).
+// - Wallpaper (Deck only): v0.7's eight photos (Wave glow is the default), Calm or your own picture (Plain,
+//   Horizon, Soft dots and Grid stay for anyone who picked them), "Change the Deck picture every morning", and the
+//   Clean layout (clock, request box and your apps; Super+D brings the cards back). Cards stay solid on any photo.
 // Everything here is kept in deck.json in the data folder (GET and POST /api/deck): ids,
 // positions, colours and your notes, nothing from the answers.
 Item {
@@ -17,23 +18,30 @@ Item {
     clip: true
 
     // ---------------------------------------------------------------- saved state
-    property var ds: ({ wall: "calm", clean: false, mode: "fan", hidden: [], restored: [], pos: ({}), col: ({}),
-                        notes: [], snap: true, labels: false, picture_url: "" })
+    property var ds: ({ wall: "wave-glow", clean: false, mode: "fan", hidden: [], restored: [], pos: ({}), col: ({}),
+                        notes: [], snap: true, labels: false, picture_url: "", daily: false, photos: [] })
     property var prevDs: null           // what Undo puts back
     property string toast: ""
     property bool loaded: false
     readonly property bool clean: !!ds.clean
     readonly property bool arrange: ds.mode === "arrange"
     readonly property bool onPicture: ds.wall === "picture" && ds.picture_url !== ""
-    onVisibleChanged: if (visible) { load(); loadApps() }
-    Component.onCompleted: { load(); loadApps() }
+    // v0.7: one of the photos that come with Svareon (taskdesk/wallpapers/)
+    readonly property string photoFile: { var ps = ds.photos || []; for (var i = 0; i < ps.length; i++) if (ps[i].id === ds.wall) return ps[i].file; return "" }
+    readonly property bool onPhoto: photoFile !== ""
+    readonly property bool onImage: onPicture || onPhoto
+    readonly property url imageUrl: onPicture ? ds.picture_url : onPhoto ? Qt.resolvedUrl("wallpapers/" + photoFile) : ""
+    onVisibleChanged: if (visible) { load(true); loadApps() }
+    Component.onCompleted: { load(visible); loadApps() }
     Binding { target: app; property: "deckClean"; value: deck.visible && deck.clean }
 
     function task(id) { var t = app.taskById(id); return t && t.id ? t : null }
     function copy(o) { return JSON.parse(JSON.stringify(o)) }
-    function load() {
-        app.api("GET", "/api/deck", null, function(o, code) {
+    // shown: the Deck is on screen, so "Change the Deck picture every morning" may move to the next photo (once a day)
+    function load(shown) {
+        app.api(shown ? "POST" : "GET", shown ? "/api/deck/shown" : "/api/deck", shown ? {} : null, function(o, code) {
             if (code === 200 && o) { deck.ds = o; deck.loaded = true; deck.loadRestored() }
+            else if (shown) deck.load(false)        // an older service without /api/deck/shown
         })
     }
     // Change some keys now, then keep them. undoable: Undo puts the old values back.
@@ -44,13 +52,13 @@ Item {
         ds = next
         if (text !== undefined) { toast = text; toastTimer.restart() }
         app.api("POST", "/api/deck", upd, function(o, code) {
-            if (code === 200 && o) { if (o.picture_url !== undefined) { var n = deck.copy(deck.ds); n.picture_url = o.picture_url; n.wall = o.wall; deck.ds = n } }
+            if (code === 200 && o) { if (o.picture_url !== undefined) { var n = deck.copy(deck.ds); n.picture_url = o.picture_url; n.wall = o.wall; n.daily = o.daily; deck.ds = n } }
             else { deck.ds = before; deck.toast = "That didn't save. Your Deck is as it was."; toastTimer.restart() }
         })
     }
     function undo() {
         if (!prevDs) return
-        var back = {}, keys = ["wall", "clean", "mode", "hidden", "restored", "pos", "col", "notes", "snap", "labels"]
+        var back = {}, keys = ["wall", "clean", "mode", "hidden", "restored", "pos", "col", "notes", "snap", "labels", "daily"]
         keys.forEach(function(k) { back[k] = deck.prevDs[k] })
         if (back.wall === "picture" && !deck.ds.picture_url) back.wall = "calm"
         prevDs = null
@@ -244,67 +252,18 @@ Item {
     Shortcut { sequences: ["Meta+D"]; enabled: deck.visible; onActivated: deck.save({ clean: !deck.clean }, deck.clean ? "Cards are back" : "Clean layout on. Super+D brings the cards back.", true) }
 
     // ---------------------------------------------------------------- wallpaper
-    component Wall: Canvas {
-        id: wc
-        property string kind: "calm"
-        property url picture: ""
-        property string key: kind + "|" + app.themeName + "|" + width + "x" + height
-        onKeyChanged: requestPaint()
-        onPaint: {
-            var c = getContext("2d"), w = width, h = height, dark = app.th.dark, hud = app.th.hud, g
-            c.clearRect(0, 0, w, h)
-            var bg = String(app.th.bg)
-            function calm() {
-                g = c.createLinearGradient(0, 0, w * 0.4, h)
-                if (hud) { g.addColorStop(0, "#081420"); g.addColorStop(1, "#03060a") }
-                else if (dark) { g.addColorStop(0, "#13100d"); g.addColorStop(1, "#050404") }
-                else { g.addColorStop(0, "#f0ede7"); g.addColorStop(1, "#e1dbd0") }
-                c.fillStyle = g; c.fillRect(0, 0, w, h)
-                var r = Math.max(w, h) * 0.75
-                g = c.createRadialGradient(w * 0.82, h * 0.02, 0, w * 0.82, h * 0.02, r)
-                g.addColorStop(0, hud ? "rgba(51,214,255,0.10)" : dark ? "rgba(212,168,75,0.10)" : "rgba(255,255,255,0.8)"); g.addColorStop(0.62, "rgba(0,0,0,0)")
-                c.fillStyle = g; c.fillRect(0, 0, w, h)
-                g = c.createRadialGradient(w * 0.07, h * 1.04, 0, w * 0.07, h * 1.04, r * 0.85)
-                g.addColorStop(0, hud ? "rgba(51,120,255,0.08)" : dark ? "rgba(232,160,72,0.05)" : "rgba(190,178,160,0.32)"); g.addColorStop(0.62, "rgba(0,0,0,0)")
-                c.fillStyle = g; c.fillRect(0, 0, w, h)
-            }
-            if (kind === "plain") { c.fillStyle = bg; c.fillRect(0, 0, w, h) }
-            else if (kind === "horizon") {
-                g = c.createLinearGradient(0, 0, 0, h)
-                if (dark) { g.addColorStop(0, bg); g.addColorStop(1, hud ? "#0a1a2a" : "#1a140e") } else { g.addColorStop(0, "#e6eaee"); g.addColorStop(1, "#efece6") }
-                c.fillStyle = g; c.fillRect(0, 0, w, h)
-                c.save(); c.translate(w / 2, h); c.scale(1.5, 0.55)
-                g = c.createRadialGradient(0, 0, 0, 0, 0, w / 2 * 1.0)
-                g.addColorStop(0, hud ? "rgba(51,160,255,0.22)" : dark ? "rgba(212,140,60,0.20)" : "#d8cdbb"); g.addColorStop(0.62, "rgba(0,0,0,0)")
-                c.fillStyle = g; c.fillRect(-w, -h * 2, w * 2, h * 2); c.restore()
-            } else if (kind === "dots") {
-                calm()
-                c.fillStyle = dark ? "rgba(255,255,255,0.07)" : "rgba(31,29,26,0.09)"
-                var s = Math.max(10, 26 * w / 1280)
-                for (var y = s / 2; y < h; y += s) for (var x = s / 2; x < w; x += s) { c.beginPath(); c.arc(x, y, Math.max(0.6, 1.3 * w / 1280), 0, Math.PI * 2); c.fill() }
-            } else if (kind === "grid") {
-                c.fillStyle = bg; c.fillRect(0, 0, w, h)
-                c.strokeStyle = dark ? "rgba(255,255,255,0.06)" : "rgba(31,29,26,0.07)"; c.lineWidth = 1
-                var gs = Math.max(8, 32 * w / 1280)
-                c.beginPath()
-                for (var gx = 0.5; gx < w; gx += gs) { c.moveTo(gx, 0); c.lineTo(gx, h) }
-                for (var gy = 0.5; gy < h; gy += gs) { c.moveTo(0, gy); c.lineTo(w, gy) }
-                c.stroke()
-            } else calm()
-        }
-    }
-    Wall { id: wall; anchors.fill: parent; kind: deck.onPicture ? "calm" : deck.ds.wall || "calm" }
+    DeckWall { id: wall; anchors.fill: parent; kind: deck.onImage ? "calm" : deck.ds.wall || "calm" }
     Image {
-        anchors.fill: parent; visible: deck.onPicture; asynchronous: true; cache: false
-        source: deck.onPicture ? deck.ds.picture_url : ""; fillMode: Image.PreserveAspectCrop
+        anchors.fill: parent; visible: deck.onImage; asynchronous: true; cache: deck.onPhoto
+        source: deck.imageUrl; fillMode: Image.PreserveAspectCrop
         sourceSize.width: 1920; sourceSize.height: 1200
     }
     Rectangle {     // a soft shade at the top so words stay readable on a picture
-        visible: deck.onPicture; width: parent.width; height: 170
+        visible: deck.onImage; width: parent.width; height: 170
         gradient: Gradient { GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.38) } GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0) } }
     }
-    readonly property color onWall: onPicture ? "#ffffff" : app.th.text
-    readonly property color onWallMuted: onPicture ? Qt.rgba(1, 1, 1, 0.9) : app.th.muted
+    readonly property color onWall: onImage ? "#ffffff" : app.th.text
+    readonly property color onWallMuted: onImage ? Qt.rgba(1, 1, 1, 0.9) : app.th.muted
 
     // ---------------------------------------------------------------- small parts
     component Ico: Canvas {
@@ -384,7 +343,7 @@ Item {
         ColumnLayout {
             Layout.fillWidth: true; spacing: 0
             Text { text: app.th.up("Deck"); font.family: app.th.font; font.pixelSize: app.fs(20); font.weight: Font.Bold
-                   font.letterSpacing: app.th.caps ? 1.6 : 0; color: deck.onWall; style: deck.onPicture ? Text.Raised : Text.Normal; styleColor: "#40000000" }
+                   font.letterSpacing: app.th.caps ? 1.6 : 0; color: deck.onWall; style: deck.onImage ? Text.Raised : Text.Normal; styleColor: "#40000000" }
             Text { Layout.fillWidth: true; elide: Text.ElideRight; visible: deck.width >= 800
                    text: deck.arrange ? "Your cards as sticky notes. Drag them, or pick one and use the arrow keys."
                                       : "Running and recent tasks, one card each. Arrow keys or scroll flip through."
@@ -629,7 +588,7 @@ Item {
             delegate: Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: index === deck.front ? 22 : 8; height: 8; radius: app.th.helm || app.th.hud ? 1 : 4
-                color: index === deck.front ? app.th.primary : deck.onPicture ? Qt.rgba(1, 1, 1, 0.7) : app.th.line
+                color: index === deck.front ? app.th.primary : deck.onImage ? Qt.rgba(1, 1, 1, 0.7) : app.th.line
                 MouseArea { anchors.fill: parent; anchors.margins: -5; cursorShape: Qt.PointingHandCursor; onClicked: deck.front = index }
             }
         }
@@ -703,7 +662,7 @@ Item {
         visible: !deck.clean && deck.arrange
         x: (deck.width - width) / 2; y: deck.topY; width: 1232 * deck.bs + 2; height: 500 * deck.bs + 2
         radius: app.th.cardRadius; color: "transparent"
-        border.width: 1; border.color: deck.onPicture || app.th.dark ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(0, 0, 0, 0.22)
+        border.width: 1; border.color: deck.onImage || app.th.dark ? Qt.rgba(1, 1, 1, 0.45) : Qt.rgba(0, 0, 0, 0.22)
         Accessible.role: Accessible.Pane; Accessible.name: "Arrange board. Drag cards, or tab to one and use the arrow keys."
         MouseArea { anchors.fill: parent; onClicked: deck.selId = "" }
         Item {
@@ -712,11 +671,11 @@ Item {
             // the grid it snaps to
             Canvas {
                 anchors.fill: parent; visible: deck.ds.snap; opacity: 0.6
-                property string key: app.themeName + deck.onPicture
+                property string key: app.themeName + deck.onImage
                 onKeyChanged: requestPaint()
                 onPaint: {
                     var c = getContext("2d"); c.clearRect(0, 0, width, height)
-                    c.fillStyle = deck.onPicture || app.th.dark ? "rgba(255,255,255,0.35)" : "rgba(31,29,26,0.18)"
+                    c.fillStyle = deck.onImage || app.th.dark ? "rgba(255,255,255,0.35)" : "rgba(31,29,26,0.18)"
                     for (var y = 20; y < height; y += 20) for (var x = 20; x < width; x += 20) c.fillRect(x - 0.6, y - 0.6, 1.2, 1.2)
                 }
             }
@@ -725,7 +684,7 @@ Item {
                 delegate: Text {
                     x: 40 + index * 280; y: 14; text: app.th.up(modelData[0])
                     font.family: app.th.font; font.pixelSize: 13; font.weight: Font.Bold; font.letterSpacing: app.th.caps ? 1.2 : 0.4
-                    color: deck.onWall; style: deck.onPicture ? Text.Raised : Text.Normal; styleColor: "#55000000"
+                    color: deck.onWall; style: deck.onImage ? Text.Raised : Text.Normal; styleColor: "#55000000"
                 }
             }
             Repeater {
@@ -977,7 +936,7 @@ Item {
             y: Math.max(20, parent.height * 0.14); spacing: 4
             Text { Layout.alignment: Qt.AlignHCenter; text: Qt.formatTime(cleanView.now, "hh:mm")
                    font.family: app.th.font; font.pixelSize: Math.min(96, deck.height * 0.13); font.weight: Font.Light; color: deck.onWall
-                   style: deck.onPicture ? Text.Raised : Text.Normal; styleColor: "#40000000" }
+                   style: deck.onImage ? Text.Raised : Text.Normal; styleColor: "#40000000" }
             Text { Layout.alignment: Qt.AlignHCenter; text: Qt.formatDate(cleanView.now, "dddd d MMMM")
                    font.family: app.th.font; font.pixelSize: app.fs(18); color: deck.onWallMuted }
             Rectangle {
@@ -1072,7 +1031,7 @@ Item {
         readonly property point at: { var dep = [deck.width, deck.height, deck.clean, opened]; return wallBtn.mapToItem(null, 0, 0) }
         x: Math.max(8, (deck.clean ? deck.mapToItem(null, deck.width, 0).x - 20 : at.x + wallBtn.width) - width)
         y: (deck.clean ? deck.mapToItem(null, 0, 0).y + 12 : at.y) + 46
-        width: Math.min(400, deck.width - 30); padding: 16
+        width: Math.min(460, deck.width - 30); padding: 16
         implicitHeight: contentItem.implicitHeight + topPadding + bottomPadding
         closePolicy: T.Popup.CloseOnEscape | T.Popup.CloseOnPressOutside
         onClosed: deck.picsOpen = false
@@ -1087,39 +1046,35 @@ Item {
                 XBtn { width: 28; height: 28; tip: "Close"; onClicked: picker.close() }
             }
             Text { Layout.fillWidth: true; Layout.topMargin: -8; wrapMode: Text.WordWrap
-                   text: deck.picsOpen ? "From your Pictures, Downloads and Desktop folders. A copy is kept in Agent-OS's data folder, so it stays after updates."
-                                       : "For the Deck page only. Home and Dashboard keep the standard look. Colours follow your theme."
+                   text: deck.picsOpen ? "From your Pictures, Downloads and Desktop folders. A copy is kept in Svareon's data folder, so it stays after updates."
+                                       : "For the Deck page only. Home and Dashboard keep the plain theme background. Cards stay solid, so they're easy to read on any picture."
                    font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
-            GridLayout {
+            WallPick {
                 visible: !deck.picsOpen
-                Layout.fillWidth: true; columns: 3; columnSpacing: 10; rowSpacing: 10
-                Repeater {
-                    model: [["calm", "Calm"], ["plain", "Plain"], ["horizon", "Horizon"], ["dots", "Soft dots"], ["grid", "Grid (v0.5)"], ["picture", "Your picture"]]
-                    delegate: ColumnLayout {
-                        Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 4
-                        readonly property bool on: (deck.onPicture ? "picture" : deck.ds.wall) === modelData[0]
-                        Accessible.role: Accessible.RadioButton; Accessible.name: modelData[1]; Accessible.checked: on
-                        Rectangle {
-                            Layout.fillWidth: true; Layout.preferredHeight: 62; radius: app.th.radius; clip: true
-                            color: app.th.soft; border.width: parent.on ? 2 : 1; border.color: parent.on ? app.th.primary : app.th.line
-                            Wall { anchors.fill: parent; anchors.margins: 1; kind: modelData[0] === "picture" ? "calm" : modelData[0]; visible: modelData[0] !== "picture" || !deck.ds.picture_url }
-                            Image { anchors.fill: parent; anchors.margins: 1; visible: modelData[0] === "picture" && deck.ds.picture_url !== ""
-                                    source: visible ? deck.ds.picture_url : ""; fillMode: Image.PreserveAspectCrop; sourceSize.width: 240; asynchronous: true }
-                            Text { visible: modelData[0] === "picture" && !deck.ds.picture_url; anchors.centerIn: parent; text: "+ Pick"
-                                   font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Bold; color: app.th.primary }
-                            Rectangle { visible: parent.parent.on; x: parent.width - 22; y: 4; width: 18; height: 18; radius: 9; color: app.th.primary
-                                        Text { anchors.centerIn: parent; text: "✓"; font.pixelSize: 11; font.bold: true; color: app.th.inkAccent } }
-                            MouseArea {
-                                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (modelData[0] === "picture" && !deck.ds.picture_url) { deck.openPics(); return }
-                                    deck.save({ wall: modelData[0] }, undefined, true)
-                                }
-                            }
-                        }
-                        Text { text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: parent.on ? Font.Bold : Font.Normal; color: app.th.text }
-                    }
+                Layout.fillWidth: true
+                wall: deck.onPicture ? "picture" : deck.ds.wall || "calm"
+                pictureUrl: deck.ds.picture_url || ""
+                photos: deck.ds.photos || []
+                onPicked: function(id) { deck.save({ wall: id }, undefined, true) }
+                onPickOwn: deck.openPics()
+            }
+            // v0.7: Change the picture every morning (off by default)
+            Rectangle {
+                visible: !deck.picsOpen
+                Layout.fillWidth: true; implicitHeight: 1; color: app.th.line
+            }
+            RowLayout {
+                visible: !deck.picsOpen
+                Layout.fillWidth: true; spacing: 12
+                Accessible.role: Accessible.CheckBox; Accessible.name: "Change the Deck picture every morning"; Accessible.checked: !!deck.ds.daily
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 2
+                    Text { text: "Change the Deck picture every morning"; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.text }
+                    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                           text: "The next photo, the first time you open the Deck each day."
+                           font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                 }
+                Switch2 { on: !!deck.ds.daily; onToggled: deck.save({ daily: !deck.ds.daily }, !deck.ds.daily ? "A new photo each morning, starting tomorrow" : undefined, false) }
             }
             Text { visible: !deck.picsOpen && !!deck.ds.picture_url; text: "Pick another picture"; font.family: app.th.font; font.pixelSize: app.fs(12); font.underline: true; color: app.th.primary
                    MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: deck.openPics() } }

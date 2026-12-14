@@ -181,7 +181,7 @@ def get(name):
 
 wait(lambda: st().get("model", {}).get("status") == "ready", 60)
 s0 = st()
-check("version is 0.6.0", s0.get("version") == "0.6.0", s0.get("version"))
+check("version is 0.7.0", s0.get("version") == "0.7.0", s0.get("version"))
 
 # ---------------------------------------------------------------- 1. new state keys
 sf = s0.get("safety") or {}
@@ -240,7 +240,7 @@ r = call("POST", "/api/tasks", {"prompt": "hello"})
 check("a new request is refused while stopped, in plain words", r.get("_code") == 409 and "Resume all" in r.get("error", ""), r)
 r = call("POST", f"/api/tasks/{slow}/reply", {"text": "more"})
 check("a reply is refused while stopped", r.get("_code") == 409, r)
-# Let the stopped task go by hand: the tool call it makes next is refused, because Agent-OS is still stopped.
+# Let the stopped task go by hand: the tool call it makes next is refused, because Svareon is still stopped.
 call("POST", f"/api/tasks/{sw}/resume")
 d = settled(sw, 40)
 check("a tool call made after Stop is refused: 'Stopped by you'", d and d["status"] == "done" and STOPPED in d["output"],
@@ -268,7 +268,7 @@ call("POST", f"/api/tasks/{mine}/stop")
 env = dict(os.environ, AIOS_URL=B, AIOS_TOKEN=TOKEN)
 out = subprocess.run([sys.executable, helper_path(a.src, "aios-stop")], env=env,
                      capture_output=True, text=True, timeout=30 * SCALE)
-check("aios-stop (Super+Esc) stops Agent-OS", out.returncode == 0 and st()["safety"]["frozen"] is True
+check("aios-stop (Super+Esc) stops Svareon", out.returncode == 0 and st()["safety"]["frozen"] is True
       and "Stopped." in out.stdout, out.stdout + out.stderr)
 call("POST", "/api/safety/resume", {})
 rc_path = os.path.join(a.src, "overlay", "etc", "skel-aios", ".config", "labwc", "rc.xml")
@@ -302,7 +302,8 @@ t = tool("set_volume", {"level": 30, "why": "The music is too loud."})
 c = card(t, kind="system.change")
 cd = (c or {}).get("card") or {}
 check("a volume change shows a system card", cd.get("type") == "system" and cd.get("what") == "volume"
-      and cd.get("rows") == [{"label": "Volume", "from": "50%", "to": "30%"}] and cd.get("allow_minor_box") is True
+      and cd.get("rows") == [{"label": "Volume", "from": "50%", "to": "30%"}] and cd.get("allow_minor_box") is False
+      and "Settings" in (cd.get("settings_hint") or "")
       and cd.get("why") == "The music is too loud.", cd)
 check("the system card offers once or no only", c and c.get("options") == ["once", "deny"], c and c.get("options"))
 decide(t, "once", c, answer={"allow_minor": True})
@@ -311,8 +312,11 @@ check("the 'AI is acting' light is on while the volume changes", seen and seen.g
 d = settled(t)
 check("the volume is changed after Yes", d and "Volume is now 30%" in d["output"] and get("volume") == "0.30", (d or {}).get("output"))
 check("the acting light goes off afterwards", wait(lambda: st()["safety"]["acting"] is None, 10) is not None or st()["safety"]["acting"] is None)
-check("ticking the box allows volume and brightness changes without asking",
-      call("GET", "/api/settings").get("allow_minor_system") is True)
+# v0.7: an OK card never changes a setting (the old box is gone, and an answer that still sends it is ignored).
+check("an OK card can't turn on 'no ask for volume and brightness'",
+      call("GET", "/api/settings").get("allow_minor_system") is False)
+call("POST", "/api/settings", {"allow_minor_system": True})    # the person, in Settings (asks for the password)
+check("the person turns it on in Settings", call("GET", "/api/settings").get("allow_minor_system") is True)
 t = tool("set_brightness", {"level": 60})
 d = settled(t)
 check("with the rule on, brightness changes with no card (still logged)", d and "Brightness is now 60%" in d["output"]
@@ -429,17 +433,22 @@ tmp = call("POST", "/api/contacts", {"name": "Temp Person", "email": "temp@examp
 r = call("DELETE", "/api/contacts", {"id": tmp.get("id")})
 check("a contact can be removed", r.get("ok") and not call("GET", "/api/contacts?q=temp").get("contacts"), r)
 
-# ---------------------------------------------------------------- 6. mail: card, undo window, sending
-MAILARGS = {"to": ["stranger@example.net"], "subject": "Thursday", "body": "Hi, Thursday at 10 works for me."}
-t = tool("send_mail", MAILARGS)
+# ---------------------------------------------------------------- 6. mail (v0.7: through Thunderbird) and Google per service
+# v0.7: send_mail is gone. Mail is read and drafted through Thunderbird (tests/run-conn-test.sh covers it); Google
+# connects one service at a time. Here: what changed for the v0.5 and v0.6 mail paths.
+t = tool("mail_draft", {"to": ["stranger@example.net"], "subject": "Thursday", "body": "Hi, Thursday at 10 works for me."})
+c = card(t, kind="app.get")
+check("with no Thunderbird, a draft offers Get Thunderbird and nothing is sent", c and c.get("scope") == "Thunderbird", c)
+if c:
+    decide(t, "deny", c)
 d = settled(t)
-check("with no mail account connected, nothing is sent and it says why", d and "No mail account is connected" in d["output"]
-      and not sends(), (d or {}).get("output"))
+check("...and saying no opens no draft and sends nothing", d and "No draft was opened" in d["output"] and not sends(),
+      (d or {}).get("output"))
 call("POST", "/api/connectors/google/client", {"client_id": "test-client", "client_secret": "test-secret"})
 
 
-def connect_google():
-    u = call("POST", "/api/connectors/google/connect", {}).get("url", "")
+def connect_google(svc):
+    u = call("POST", f"/api/connectors/google/{svc}/connect", {}).get("url", "")
     q = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)
     req = urllib.request.Request(B + "/oauth/google?" + urllib.parse.urlencode({"code": "abc", "state": q.get("state", [""])[0]}))
     with urllib.request.urlopen(req, timeout=30 * SCALE) as r:
@@ -447,139 +456,33 @@ def connect_google():
     return q.get("scope", [""])[0], page
 
 
-scope, page = connect_google()
-check("connecting asks for read and drafts by default, never plain send", "gmail.send" not in scope and "gmail.readonly" in scope
-      and "gmail.compose" in scope and "calendar.events" not in scope, scope)
-check("...and the page says read only, plus drafts", "read only, plus email drafts" in page, page[:300])
+scope, page = connect_google("calendar")
+check("connecting Calendar asks for Calendar only, read only", scope == "openid email https://www.googleapis.com/auth/calendar.readonly"
+      and "gmail" not in scope, scope)
+check("...and the page names Calendar", "Google Calendar is connected" in page, page[:300])
 g = next((x for x in call("GET", "/api/connectors")["connectors"] if x["id"] == "google"), {})
-check("v0.6: Gmail on means mail can go, one OK per email; invites need Ask to edit on Calendar",
-      g.get("can_send") is True and g.get("can_calendar") is False and g.get("account") == "me@example.com", g)
+check("v0.7: Google never sends mail; invites need Ask to edit on Calendar",
+      g.get("can_send") in (None, False) and g.get("can_calendar") is not True and g.get("account") == "me@example.com", g)
 r = call("POST", "/api/connectors/google/services", {"services": {"calendar": "edit"}})
 g = next((x for x in r.get("connectors", []) if x["id"] == "google"), {})
-check("after Calendar is set to Ask to edit, it still needs a new Connect", g.get("can_calendar") is False
-      and "calendar" in g.get("missing", []), g.get("missing"))
-scope, page = connect_google()
+check("after Calendar is set to Ask to edit, it needs a new Connect", "calendar" in g.get("missing", []), g.get("missing"))
+scope, page = connect_google("calendar")
 g = next((x for x in call("GET", "/api/connectors")["connectors"] if x["id"] == "google"), {})
-check("connecting again asks for calendar changes too", "calendar.events" in scope and "gmail.send" not in scope, scope)
-check("...and the account can send and answer invites now, as the connected address", g.get("can_send") is True
-      and g.get("can_calendar") is True and g.get("account") == "me@example.com" and not g.get("missing"), g)
-# A mail to an unknown address: the card warns
-t = tool("send_mail", MAILARGS)
-c = card(t, kind="mail.send")
-cd = (c or {}).get("card") or {}
-check("a mail shows the mail card with every field", cd.get("type") == "mail" and cd.get("to") == ["stranger@example.net"]
-      and cd.get("cc") == [] and cd.get("from") == "me@example.com" and cd.get("subject") == "Thursday"
-      and cd.get("body") == MAILARGS["body"] and cd.get("attachments") == [] and cd.get("undo_s") == 10
-      and cd.get("account") == "Google" and cd.get("service") == "google", cd)
-check("an unknown address is warned about", cd.get("to_known") is False and cd.get("unknown") == ["stranger@example.net"]
-      and "not in your contacts" in cd.get("warning", ""), cd.get("warning"))
-check("the mail card offers Send or no only", c and c.get("options") == ["once", "deny"])
-check("the notice names the mail", any("send a mail to stranger@example.net" in n["text"] for n in st()["notices"]))
-decide(t, "once", c)
-ob = wait(lambda: task(t).get("outbox"), 10)
-check("after Send the mail waits 10 seconds, shown on the task", ob and ob["state"] == "waiting" and ob["undo_s"] == 10, ob)
-check("...and nothing is sent yet", not sends())
-r = call("POST", f"/api/tasks/{t}/undo_send")
-check("Undo within the window takes it back", r.get("ok") is True, r)
-d = settled(t)
-nap(1)
-check("an undone mail is never sent", d and "Not sent: you pressed Undo" in d["output"] and not sends(), (d or {}).get("output"))
-check("...and the log says so", any(x["kind"] == "mail.undo" for x in actions()))
-r = call("POST", f"/api/tasks/{t}/undo_send")
-check("Undo when nothing waits says so", r.get("_code") == 409)
-# Send to a contact: known, sent after the window
-t = tool("send_mail", {"to": ["Robin Example <robin@example.com>"], "cc": ["stranger@example.net"], "subject": "Plan",
-                       "body": "Here is the plan."})
-c = card(t, kind="mail.send")
-cd = (c or {}).get("card") or {}
-check("a contact's address is shown as in your contacts", cd.get("known", {}).get("robin@example.com") == "contacts"
-      and cd.get("unknown") == ["stranger@example.net"] and cd.get("to") == ["robin@example.com"], cd)
-t0 = time.time()
-decide(t, "once", c, answer={"body": "Here is the plan, edited by me.", "subject": "Plan v2"})
-d = settled(t, 60)
-sent = sends()
-check("after the 10-second window the mail is sent", d and len(sent) == 1 and time.time() - t0 >= 9.5 and "Sent to" in d["output"],
-      (d or {}).get("output"))
-raw = raw_of(sent[0]) if sent else ""
-check("the sent mail has the edited subject and body, To and Cc", "Subject: Plan v2" in raw and "edited by me" in raw
-      and "To: robin@example.com" in raw and "Cc: stranger@example.net" in raw, raw[:400])
-check("it went with the account's token", sent and sent[0]["auth"] == "Bearer fake-access")
-row = next((x for x in actions() if x["kind"] == "mail.send"), None)
-check("the sent mail is in the action log", row and "robin@example.com" in row["summary"], row)
-# Now the Cc address has been written to: no warning next time
-t = tool("send_mail", {"to": ["stranger@example.net"], "subject": "Again", "body": "x"})
-c = card(t, kind="mail.send")
-check("an address you sent to before is no longer warned about", c and c["card"]["to_known"] is True and c["card"]["warning"] == "")
-decide(t, "deny", c)
-settled(t)
-# Stop during the undo window holds the mail
-t = tool("send_mail", {"to": ["robin@example.com"], "subject": "Held", "body": "Should not go."})
-decide(t, "once", card(t, kind="mail.send"))
-wait(lambda: (task(t).get("outbox") or {}).get("state") == "waiting", 10)
-r = call("POST", "/api/safety/stop", {})
-check("Stop during the undo window holds the mail", "1 mail held back" in r.get("summary", ""), r)
-call("POST", f"/api/tasks/{t}/resume")
-call("POST", "/api/safety/resume", {})
-c2 = card(t, kind="mail.send")
-check("after Resume all the held mail is offered again, and nothing went meanwhile",
-      c2 and (c2.get("card") or {}).get("held") is True and len(sends()) == 1, c2)
-decide(t, "deny", c2)
-d = settled(t, 30)
-nap(1)
-check("...and saying no leaves it unsent", d and "Not sent" in d["output"] and len(sends()) == 1, (d or {}).get("output"))
-check("...and History shows it as not sent because of Stop",
-      any(r["id"] == t and r.get("result") == "held" for g in call("GET", "/api/history").get("sessions", []) for r in g.get("rows", [])),
-      [r for g in call("GET", "/api/history").get("sessions", []) for r in g.get("rows", []) if r["id"] == t])
-# A reply with an attachment
-with open(p("Documents", "notes.txt"), "w") as f:
-    f.write("Agenda: budget, hiring.\n")
-t = tool("send_mail", {"to": ["robin@example.com"], "subject": "Re: Thursday", "body": "Notes attached.",
-                       "attachments": ["~/Documents/notes.txt"], "reply_to": "r1"})
-c = card(t, kind="file.read")
-check("attaching a file asks to read it first", c and c["scope"].endswith("Documents/notes.txt"), c)
-decide(t, "once", c)
-c = card(t, kind="mail.send")
-check("the mail card lists the attachment", c and c["card"]["attachments"] and c["card"]["attachments"][0]["name"] == "notes.txt", c and c.get("card"))
-decide(t, "once", c)
-d = settled(t, 60)
-sent = sends()
-raw = raw_of(sent[-1]) if sent else ""
-check("the reply goes in the same conversation, with the file", len(sent) == 2 and sent[-1]["body"].get("threadId") == "thread-r1"
-      and "In-Reply-To: <r1@mail.example.org>" in raw and 'filename="notes.txt"' in raw, (sent[-1]["body"].get("threadId") if sent else None, raw[:300]))
-# Mail read through the connector teaches who wrote to you
+check("connecting again asks for calendar changes too, and still no mail", "calendar.events" in scope and "gmail" not in scope, scope)
+check("...and the calendar can answer invites now", not g.get("missing"), g)
+for svc in ("docs", "sheets", "drive", "contacts"):
+    connect_google(svc)
 t = tool("connector_read", {"service": "google", "what": "mail"})
-decide(t, "once", card(t, kind="connector.read"))
-settled(t)
-t = tool("find_contact", {"query": "Sam"})
 d = settled(t)
-check("addresses in mail you read can be found (and say where from)", d and "sam.writer@example.org" in d["output"]
-      and "mail you received" in d["output"], (d or {}).get("output"))
-t = tool("send_mail", {"to": ["sam.writer@example.org"], "subject": "Hi", "body": "x"})
-c = card(t, kind="mail.send")
-check("an address you only received mail from still gets the warning", c and c["card"]["to_known"] is False, c and c.get("card"))
-decide(t, "deny", c)
-settled(t)
+check("reading mail from Google points to Thunderbird, with no card and no Gmail call", d and "Thunderbird" in d["output"]
+      and not [x for x in mail_log() if "gmail" in x["path"]], (d or {}).get("output"))
 
-# ---------------------------------------------------------------- 6b. v0.6 Google Workspace: levels, drafts, edits, reading more
+
+# ---------------------------------------------------------------- 6b. v0.6 Google Workspace: levels, edits, reading more
 def mail_posts(part):
     return [r for r in mail_log() if r["method"] in ("POST", "PUT") and part in r["path"]]
 
 
-t = tool("send_mail", {"to": ["robin@example.com"], "subject": "Plan", "body": "Draft me please."})
-c = card(t, kind="mail.send")
-cd = (c or {}).get("card") or {}
-check("v0.6: the Gmail send card can keep the mail as a draft, and says the OK is for one email",
-      cd.get("can_draft") is True and "This OK is for this one email" in cd.get("once_note", ""), cd)
-n_send, n_draft = len(sends()), len(mail_posts("/users/me/drafts"))
-decide(t, "deny", c, answer={"keep_draft": True})
-d = settled(t)
-check("...Keep as draft saves a Gmail draft and sends nothing", len(sends()) == n_send
-      and len(mail_posts("/users/me/drafts")) == n_draft + 1, (d or {}).get("output"))
-check("...and the log says a draft was saved", any(x["kind"] == "mail.draft" for x in actions()))
-t = tool("mail_draft", {"to": ["robin@example.com"], "subject": "Notes", "body": "Here are the notes."})
-d = settled(t)
-check("mail_draft saves a draft with no card, and sends nothing", d and "Saved as a draft in Gmail" in d["output"]
-      and not task(t).get("request") and len(sends()) == n_send, (d or {}).get("output"))
 t = tool("connector_read", {"service": "google", "what": "docs", "query": "Pilot"})
 decide(t, "once", card(t, kind="connector.read"))
 d = settled(t)
@@ -597,7 +500,8 @@ d = settled(t)
 check("Docs on Read only: an edit is refused, with where to change it", d and "Not changed" in d["output"]
       and "Ask to edit" in d["output"] and not mail_posts(":batchUpdate"), (d or {}).get("output"))
 call("POST", "/api/connectors/google/services", {"services": {"docs": "edit", "sheets": "edit"}})
-connect_google()
+connect_google("docs")
+connect_google("sheets")
 t = tool("google_edit", {"action": "doc_append", "file": "Pilot", "text": "Next call on Friday."})
 c = card(t, kind="google.edit")
 check("Docs on Ask to edit: the edit shows a card with the text, Yes or no only", c and c.get("options") == ["once", "deny"]
@@ -624,8 +528,8 @@ c = card(t, kind="google.edit")
 check("a value that looks like a formula is flagged and kept as plain text", c and "kept as plain text: B5" in (c.get("preview") or ""), c)
 decide(t, "deny", c)
 settled(t)
-r = call("POST", "/api/connectors/google/services", {"services": {k: "off" for k in ("gmail", "calendar", "drive", "docs", "sheets", "slides", "contacts")}})
-check("every service off at once is refused (Disconnect does that)", r.get("_code") == 400, r)
+r = call("POST", "/api/connectors/google/services", {"services": {"gmail": "read"}})
+check("v0.7: Gmail is no longer a Google service here (mail comes through Thunderbird)", r.get("_code") == 400, r)
 call("POST", "/api/connectors/google/services", {"services": {"docs": "read", "sheets": "read"}})
 
 # ---------------------------------------------------------------- 7. invites
@@ -689,7 +593,7 @@ check("the Safety page has the four numbers", [x["label"] for x in sv.get("stats
       ["Actions today", "Asked you first", "Blocked", "Can be undone"], sv.get("stats"))
 perm = next((x for x in sv.get("permissions", []) if x["id"] == "allow_minor_system"), None)
 check("the volume and brightness rule shows as a permission you can turn off", perm and perm["kind"] == "setting" and perm["btn"] == "Turn off", sv.get("permissions"))
-check("mail sending shows as a permission too", any(x["id"] == "send:google" for x in sv.get("permissions", [])))
+check("v0.7: no mail-sending permission is shown (Svareon never sends)", not any(x["id"].startswith("send:") for x in sv.get("permissions", [])))
 r = call("POST", "/api/safety/permission", {"id": "allow_minor_system", "kind": "setting"})
 check("turning the rule off works", r.get("ok") and call("GET", "/api/settings")["allow_minor_system"] is False)
 t = tool("set_volume", {"level": 20})
@@ -815,14 +719,14 @@ hv = call("GET", "/api/history")
 check("History keeps more than the 300 tasks the desk loads", hv["counts"]["all"] >= 350 + before, hv["counts"])
 check("rows older than history_days are pruned at start and nightly", not call("GET", "/api/history?q=Ancient")["sessions"]
       and hv.get("days") == 30, hv.get("days"))
-# The seal: the whole log deleted outside Agent-OS shows
+# The seal: the whole log deleted outside Svareon shows
 check("the seal is fine before", st()["safety"]["seal"]["ok"] is True)
 restart(lambda: sql("DELETE FROM actions") and None or sql("DELETE FROM actions_meta"))
 seal = st()["safety"]["seal"]
-check("deleting the whole action log outside Agent-OS shows at the next start", seal["ok"] is False and seal["broken_at"]
-      and "deleted outside Agent-OS" in seal["note"], seal)
+check("deleting the whole action log outside Svareon shows at the next start", seal["ok"] is False and seal["broken_at"]
+      and "deleted outside Svareon" in seal["note"], seal)
 v = call("GET", "/api/actions/verify")
-check("the log check says so too", v.get("ok") is False and any("deleted outside Agent-OS" in (b.get("summary") or "") for b in v.get("broken", [])), v)
+check("the log check says so too", v.get("ok") is False and any("deleted outside Svareon" in (b.get("summary") or "") for b in v.get("broken", [])), v)
 check("a new sealed log started", any(x["kind"] == "safety.seal" for x in actions()))
 restart()
 check("the warning stays after another restart", st()["safety"]["seal"]["ok"] is False)
@@ -861,10 +765,12 @@ check("the guard leaves no '.com' tail after a removed part",
 _tot = _ft.column_totals("Invoice,Due date,Amount,Date paid\nA1,2026-01-05,1000.20,2026-01-20\nA2,2026-02-05,1100.20,2026-02-21\n")
 check("date columns are skipped without a 'check by hand' warning", "2,100.40" in _tot and "Due date" in _tot
       and "by hand" not in _tot, _tot)
-_t = tool("write_file", {"path": "Documents/report.docx", "content": "hello"})
+# v0.7: .docx/.odt/.xlsx/.ods are real files now (tests/run-office-test.sh); slides are still refused in plain words.
+_t = tool("write_file", {"path": "Documents/report.pptx", "content": "hello"})
 _d = settled(_t)
-check("write_file refuses a Word file with a plain sentence", _d and "docx" in (_d.get("output") or "").lower()
-      and not os.path.exists(p("Documents", "report.docx")), (_d or {}).get("output"))
+check("write_file refuses slides with a plain sentence", _d and "pptx" in (_d.get("output") or "").lower()
+      and "can't be made here" in (_d.get("output") or "") and not os.path.exists(p("Documents", "report.pptx")),
+      (_d or {}).get("output"))
 _r = call("POST", "/api/contacts", {"name": "N" * 200, "email": "long@example.com"})
 check("a contact name over 120 characters is refused", _r.get("_code") == 400, _r)
 _r = call("POST", "/api/contacts", {"name": "Robin Again", "email": "robin@example.com"})

@@ -107,7 +107,7 @@ check("a bare app name opens it", r and r[0]["kind"] == "open" and r[0]["app"] =
 r = rows("open the spreadsheet")
 check("everyday names work (spreadsheet = Calc)", r and r[0].get("app") == "calc", r)
 r = rows("Files")
-check("Agent-OS's own Files opens by name too", r and r[0]["kind"] == "open" and r[0]["app"] == "files", r)
+check("Svareon's own Files opens by name too", r and r[0]["kind"] == "open" and r[0]["app"] == "files", r)
 r = rows("write a calc tip for my team")
 check("a sentence that only mentions an app isn't an open", all(x["kind"] != "open" for x in r), r)
 r = rows("draft a proposal for Harbor Logistics in Writer")

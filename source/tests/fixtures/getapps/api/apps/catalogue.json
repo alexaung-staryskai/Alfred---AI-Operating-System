@@ -1,7 +1,7 @@
 {"apps": [
-  {"id": "terminal", "name": "Terminal", "detail": "foot. Type ai <request> to ask the AI.", "installed": true, "can_install": false, "flatpak": "", "source": "Comes with Agent-OS", "inv_id": "", "installing": "", "task": ""},
-  {"id": "files", "name": "File manager", "detail": "PCManFM-Qt", "installed": true, "can_install": false, "flatpak": "", "source": "Comes with Agent-OS", "inv_id": "", "installing": "", "task": ""},
-  {"id": "writer", "name": "Writer", "detail": "LibreOffice documents", "installed": true, "can_install": false, "flatpak": "", "source": "Comes with Agent-OS", "inv_id": "", "installing": "", "task": ""},
-  {"id": "calc", "name": "Calc", "detail": "LibreOffice spreadsheets", "installed": true, "can_install": false, "flatpak": "", "source": "Comes with Agent-OS", "inv_id": "", "installing": "", "task": ""},
+  {"id": "terminal", "name": "Terminal", "detail": "foot. Type ai <request> to ask the AI.", "installed": true, "can_install": false, "flatpak": "", "source": "Comes with Svareon", "inv_id": "", "installing": "", "task": ""},
+  {"id": "files", "name": "File manager", "detail": "PCManFM-Qt", "installed": true, "can_install": false, "flatpak": "", "source": "Comes with Svareon", "inv_id": "", "installing": "", "task": ""},
+  {"id": "writer", "name": "Writer", "detail": "LibreOffice documents", "installed": true, "can_install": false, "flatpak": "", "source": "Comes with Svareon", "inv_id": "", "installing": "", "task": ""},
+  {"id": "calc", "name": "Calc", "detail": "LibreOffice spreadsheets", "installed": true, "can_install": false, "flatpak": "", "source": "Comes with Svareon", "inv_id": "", "installing": "", "task": ""},
   {"id": "firefox", "name": "Firefox", "detail": "Web browser", "installed": false, "can_install": true, "flatpak": "org.mozilla.firefox", "source": "Flathub", "inv_id": "", "installing": "", "task": ""}
 ], "not_installed": 1, "can_install": 1, "note": "Installs come from Flathub and run sandboxed. Each one waits for your OK on the Desk first."}

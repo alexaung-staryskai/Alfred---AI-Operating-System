@@ -4,8 +4,15 @@ import QtQuick.Layouts
 
 // First run: no model yet. Also the time zone: the live system starts on UTC, so the first screen says which zone the
 // clock uses (the service's best offline guess) and lets you pick yours (step "tz": a searchable list).
+// v0.7: "Don't show this again" beside Look around first, and a close ×. Closing with the box ticked saves
+// welcome_hidden in the settings, so it stays closed at every start; Settings, Help, Show welcome screen brings it back.
 Panel {
     id: w
+    property bool hideNext: false        // the box on screen
+    function closeIt() {
+        if (w.hideNext) app.api("POST", "/api/settings", { welcome_hidden: true }, function() { app.refresh() })
+        app.welcomeDismissed = true; app.welcomeForced = false; w.hideNext = false; w.step = ""
+    }
     property var cat: []
     property var tz: null                // GET /api/timezone
     property string step: ""             // "" | "tz"
@@ -40,10 +47,11 @@ Panel {
     ColumnLayout {
         id: wcol
         width: wf.width - (wf.contentHeight > wf.height ? 8 : 0); spacing: app.height < 700 ? 10 : 14
-        Text { text: "Welcome to Agent-OS"; font.family: app.th.font; font.pixelSize: app.fs(26); font.weight: Font.Bold; color: app.th.text }
+        Text { Layout.fillWidth: true; Layout.rightMargin: 36; wrapMode: Text.WordWrap
+               text: "Welcome to Svareon"; font.family: app.th.font; font.pixelSize: app.fs(26); font.weight: Font.Bold; color: app.th.text }
         // ---- step "tz": pick the time zone
         Text { visible: w.step === "tz"; Layout.fillWidth: true; wrapMode: Text.WordWrap
-               text: "Pick your time zone. The clock, reminders and History use it. It's set for the whole computer and kept when you install Agent-OS to a disk."
+               text: "Pick your time zone. The clock, reminders and History use it. It's set for the whole computer and kept when you install Svareon to a disk."
                font.family: app.th.font; font.pixelSize: app.fs(15); color: app.th.text }
         TzPicker {
             id: tzPick
@@ -99,10 +107,30 @@ Panel {
             delegate: ModelOffer { Layout.fillWidth: true; m: modelData; onChanged: w.load() }
         }
         Text { visible: w.step === ""; Layout.fillWidth: true; wrapMode: Text.WordWrap
-               text: "No internet? Copy .gguf files to a USB drive named AIOS-MODELS and plug it in." + (app.st.live ? " To keep models after a restart, install to a disk or set up a data disk in Settings." : "")
+               text: "No internet? Copy model files (ending in .gguf) to a USB drive named AIOS-MODELS and plug it in." + (app.st.live ? " To keep models after a restart, install to a disk or set up a data disk in Settings." : "")
                font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
     }
     }
-    Btn { id: lookBtn; visible: w.step === ""; text: "Look around first"; kind: "ghost"; onClicked: app.welcomeDismissed = true }
+    Rectangle { visible: lookBtn.visible; width: parent.width; height: 1; color: app.th.line }
+    RowLayout {
+        id: lookBtn; visible: w.step === ""; width: parent.width; spacing: 12
+        Tick { id: hideTick; text: "Don't show this again"; checked: w.hideNext; onToggled: w.hideNext = checked }
+        Item { Layout.fillWidth: true }
+        Btn { text: "Look around first"; kind: "ghost"; onClicked: w.closeIt() }
+    }
+    Text { visible: lookBtn.visible && w.hideNext; width: parent.width; wrapMode: Text.WordWrap
+           text: "It won't open at start-up once you close it. You can open it again from Help in the menu."
+           font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+    }
+    // the close ×, top right
+    Rectangle {
+        x: w.width - width - 12; y: 12
+        parent: w; z: 5
+        width: 32; height: 32; radius: 16
+        color: xma.containsMouse ? app.th.hover : "transparent"
+        Accessible.role: Accessible.Button; Accessible.name: "Close welcome screen"
+        LineIcon { anchors.centerIn: parent; width: 14; height: 14; name: "close"; ink: app.th.muted }
+        MouseArea { id: xma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: w.closeIt() }
+        ToolTip.visible: xma.containsMouse; ToolTip.text: "Close"; ToolTip.delay: 500
     }
 }

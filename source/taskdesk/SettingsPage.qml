@@ -39,6 +39,10 @@ Item {
             if (what.indexOf("cmd-find-") === 0) cmdRules.q = what.substring(9)
             if (what === "cmd-reset") cmdRules.confirmReset = true
         }
+        if (what.indexOf("sec-you") === 0) { app.page = "settings"; app.settingsTab = "you"; setYou.hook(what) }
+        if (what.indexOf("net-search") === 0) { app.page = "settings"; app.settingsTab = "search"; setSearch.hook(what) }   // v0.7 net
+        if (what === "net-home") { app.page = "settings"; app.settingsTab = "home" }
+        if (what.indexOf("sec-pol") === 0) { app.page = "settings"; app.settingsTab = "policies"; setPol.hook(what); if (what === "sec-pol-try") secScroll.start() }
         if (what === "tz-pick" || what.indexOf("tz-pick-") === 0) {   // tz-pick-<words, _ for space>: the list searched
             app.page = "settings"; app.settingsTab = "display"; sp.tzOpen = true
             if (what.length > 8) tzList.search(what.substring(8).replace(/_/g, " "))
@@ -62,9 +66,15 @@ Item {
     property string keyMsg: ""
     property string keyProv: ""
     // The settings sections, listed down the left side (v0.5 adds Phone, Telegram and Voice; Safety is its own page)
-    readonly property var tabs: [["network", "Network", ""], ["display", "Display", ""], ["ai", "AI and models", ""], ["appearance", "Appearance", ""],
-                                 ["storage", "Storage", ""], ["folders", "Folders", "Where Agent-OS keeps your skills, connectors, memory and models on this computer."],
-                                 ["privacy", "Privacy and connectors", ""], ["safety", "Safety", ""],
+    // v0.7 puts the two locked pages first: only you can change them, and saving asks for your computer password.
+    readonly property var lockedTabs: ["you", "policies", "ai", "privacy", "commands", "safety"]
+    readonly property var tabs: [["you", "System prompt and profile", "What the AI always knows about you and how it should work for you. It outranks web pages, emails and files."],
+                                 ["policies", "Policies", "Your own rules for prompts and data. Every task checks them before the AI reads your prompt. Only you can make or change them."],
+                                 ["network", "Network", ""], ["display", "Display", ""], ["ai", "AI and models", ""], ["appearance", "Appearance", ""],
+                                 ["home", "Home", "What the circle on the Home screen shows."],
+                                 ["search", "Search and news", "Where web searches and the daily briefing get their results. Search keys are for you to type; the AI never sees them."],
+                                 ["storage", "Storage", ""], ["folders", "Folders", "Where Svareon keeps your skills, connectors, memory and models on this computer."],
+                                 ["privacy", "Privacy", "What stays on this computer, and for how long. Connections are in Tools and connections."], ["safety", "Safety", ""],
                                  ["commands", "Terminal commands", "Which commands the AI may run in its own terminal without asking you first."],
                                  ["phone", "Phone", "Send requests and answer \"needs you\" from your phone. The phone can ask; it can never widen permissions."],
                                  ["telegram", "Telegram", "Reach " + (app.st.hostname || "this computer") + " from Telegram. The bot runs on this computer and only answers your account. Every check happens on your phone, never in the chat."],
@@ -82,7 +92,13 @@ Item {
     function dispAct(what) { app.api("POST", "/api/display/" + what, {}, function() { sp.dispLeft = 0; sp.loadDisp() }) }
     Timer { interval: 1000; repeat: true; running: sp.dispLeft > 0
             onTriggered: { sp.dispLeft -= 1; if (sp.dispLeft <= 0) sp.loadDisp() } }
-    onTabChanged: if (tab === "display") { loadDisp(); loadTz() }
+    onTabChanged: { if (tab === "display") { loadDisp(); loadTz() } if (tab === "appearance") loadDeck() }
+    // v0.7: the Deck wallpaper, also chosen here (the same deck.json as the Deck's own picker)
+    property var deck: ({ wall: "wave-glow", daily: false, photos: [], picture_url: "" })
+    function loadDeck() { app.api("GET", "/api/deck", null, function(o, code) { if (code === 200 && o) sp.deck = o }) }
+    function saveDeck(upd) {
+        app.api("POST", "/api/deck", upd, function(o, code) { if (code === 200 && o) sp.deck = o; else sp.loadDeck() })
+    }
     Component.onCompleted: if (tab === "display") loadTz()
     // the time in the chosen zone, kept current while the Display tab shows
     property string tzNow: ""
@@ -114,7 +130,7 @@ Item {
             app.refresh()
         })
     }
-    onVisibleChanged: if (visible) { load(); loadNet(); if (tab === "display") { loadDisp(); loadTz() } }
+    onVisibleChanged: if (visible) { load(); loadNet(); if (tab === "display") { loadDisp(); loadTz() } if (tab === "appearance") loadDeck() }
     // Turning the sandbox off asks first; turning it on doesn't.
     function askSandboxOff() { sandboxAsk.open() }
     Popup {
@@ -262,8 +278,10 @@ Item {
                     color: cur ? app.th.card : (nvma.containsMouse ? app.th.hover : "transparent")
                     border.width: cur ? 1 : 0; border.color: app.th.line
                     Rectangle { visible: parent.cur; x: 0; y: 8; width: 3; height: parent.height - 16; radius: 1; color: app.th.accent }
-                    Text { x: 12; width: parent.width - 20; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
-                           text: app.th.up(modelData[1].replace(" and connectors", "")); font.family: app.th.font; font.pixelSize: app.fs(14); fontSizeMode: Text.HorizontalFit; minimumPixelSize: app.fs(10); font.letterSpacing: app.th.caps ? 1 : 0
+                    LineIcon { visible: sp.lockedTabs.indexOf(modelData[0]) >= 0; name: "lock"; width: 14; height: 14
+                               x: parent.width - 22; anchors.verticalCenter: parent.verticalCenter; ink: parent.cur ? app.th.text : app.th.muted }
+                    Text { x: 12; width: parent.width - 20 - (sp.lockedTabs.indexOf(modelData[0]) >= 0 ? 18 : 0); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
+                           text: app.th.up(modelData[1].replace(" and connectors", "").replace("System prompt and profile", "Prompt and profile")); font.family: app.th.font; font.pixelSize: app.fs(14); fontSizeMode: Text.HorizontalFit; minimumPixelSize: app.fs(10); font.letterSpacing: app.th.caps ? 1 : 0
                            font.weight: parent.cur ? Font.Bold : Font.Normal; color: parent.cur ? app.th.text : app.th.muted }
                     MouseArea { id: nvma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: if (modelData[0] === "safety") app.page = "safety"; else app.settingsTab = modelData[0] }
@@ -272,19 +290,26 @@ Item {
         }
     }
 
+    // snapshot hook sec-pol-try: the Policies editor scrolled down to its Try a prompt box
+    Timer { id: secScroll; interval: 1500; onTriggered: setScroll.contentItem.contentY = Math.max(0, setScroll.contentItem.contentHeight - setScroll.height) }
     ScrollView {
+        id: setScroll
         x: snav.width + 18; y: 18; width: sp.width - snav.width - 36; height: sp.height - 36; clip: true
         contentWidth: availableWidth
         ColumnLayout {
             width: parent.width; spacing: 14
             PageTitle { Layout.fillWidth: true; title: sp.tabInfo[1]; sub: sp.tabInfo[2] }
             // v0.5 sections, each in its own file
+            SettingsYou { id: setYou; Layout.fillWidth: true; visible: sp.tab === "you" }
+            SettingsPolicies { id: setPol; Layout.fillWidth: true; visible: sp.tab === "policies" }
             SettingsPhone { id: setPhone; Layout.fillWidth: true; visible: sp.tab === "phone" }
             SettingsTelegram { Layout.fillWidth: true; visible: sp.tab === "telegram" }
             SettingsVoice { Layout.fillWidth: true; visible: sp.tab === "voice" }
             SettingsCommands { id: cmdRules; Layout.fillWidth: true; visible: sp.tab === "commands" }
+            SettingsHome { Layout.fillWidth: true; visible: sp.tab === "home" }          // v0.7 net
+            SettingsSearch { id: setSearch; Layout.fillWidth: true; visible: sp.tab === "search" }
             GridLayout {
-                visible: ["phone", "telegram", "voice", "commands"].indexOf(sp.tab) < 0
+                visible: ["you", "policies", "phone", "telegram", "voice", "commands", "home", "search"].indexOf(sp.tab) < 0
                 Layout.fillWidth: true; columns: width > 900 ? 2 : 1; columnSpacing: 14; rowSpacing: 14
 
 
@@ -316,8 +341,8 @@ Item {
                             visible: sp.net.ok
                             label: "Join the wired network at startup"
                             on: !!sp.net.wired_autojoin
-                            help: sp.net.wired_autojoin ? "Agent-OS joins by itself when a cable is in and the network answers. If not, it starts offline and joins later when it can."
-                                                        : "Agent-OS starts offline. Press Connect when you want the network."
+                            help: sp.net.wired_autojoin ? "Svareon joins by itself when a cable is in and the network answers. If not, it starts offline and joins later when it can."
+                                                        : "Svareon starts offline. Press Connect when you want the network."
                             onToggled: sp.netDo("wired-autojoin", { on: !sp.net.wired_autojoin })
                         }
                         Note { visible: sp.net.ok
@@ -476,7 +501,7 @@ Item {
                         Row2 { label: "Text size"
                             Repeater { model: [10, 11, 12, 13]
                                 Btn { small: true; text: modelData + " pt"; kind: app.textPt === modelData ? "primary" : "normal"; onClicked: sp.save("text_pt", modelData) } } }
-                        Note { text: "Font: Ubuntu Sans for text and Ubuntu Sans Mono for code, in Agent-OS, the file manager, the terminal and LibreOffice. The size here sets Agent-OS; other apps use 11 pt." }
+                        Note { text: "Font: Ubuntu Sans for text and Ubuntu Sans Mono for code, in Svareon, the file manager, the terminal and LibreOffice. The size here sets Svareon; other apps use 11 pt." }
                         SectionHead { text: "Date and time"; block: app.th.c2 }
                         Row2 { label: "Time zone"
                             Text { text: !sp.tz ? "Reading…" : sp.tz.label + (sp.tz.label === "UTC" ? "" : " (" + sp.tz.offset_words + ")") + " · " + (sp.tzNow || sp.tz.time_words) + " now"
@@ -484,7 +509,7 @@ Item {
                             Btn { small: true; text: "Change"; enabled2: !!sp.tz; onClicked: sp.tzOpen = true } }
                         Note { visible: !!sp.tz && !sp.tz.chosen && sp.tz.label === "UTC"; color: app.th.amberText
                                text: "Not set yet: the clock shows UTC, the time with no time zone. Pick yours with Change." }
-                        Note { text: "The time zone is set for the whole computer and the clock changes at once. It's kept with your settings, so Agent-OS installed to a disk keeps it too." }
+                        Note { text: "The time zone is set for the whole computer and the clock changes at once. It's kept with your settings, so Svareon installed to a disk keeps it too." }
                     }
                 }
                 // ---- appearance
@@ -493,16 +518,67 @@ Item {
                     Layout.fillWidth: true; Layout.alignment: Qt.AlignTop; stripe: app.th.c1
                     ColumnLayout {
                         width: parent.width; spacing: 8
-                        SectionHead { text: "Appearance"; block: app.th.c1 }
-                        Row2 { label: "Theme"
-                            Repeater { model: [["default", "Default"], ["hud", "HUD"], ["helm", "Helm"]]
-                                Btn { small: true; text: modelData[1]; kind: app.themeName === modelData[0] ? "primary" : "normal"; onClicked: app.setTheme(modelData[0]) } } }
+                        SectionHead { text: "Theme"; block: app.th.c1 }
+                        Flow {      // v0.7: four themes, each with a small preview (also in the menu under Look)
+                            Layout.fillWidth: true; spacing: 10
+                            Repeater {
+                                model: app.th.all
+                                Rectangle {
+                                    id: tt
+                                    readonly property bool cur: app.themeName === modelData[0]
+                                    width: 172; height: 116; radius: app.th.radius
+                                    color: tma.containsMouse ? app.th.hover : app.th.card
+                                    border.width: cur ? 2 : 1; border.color: cur ? app.th.primary : app.th.line
+                                    Accessible.role: Accessible.RadioButton; Accessible.name: modelData[1] + " theme"; Accessible.checked: cur
+                                    Rectangle {     // the preview: its background, a card, its action colour and its Needs you colour
+                                        x: 10; y: 10; width: parent.width - 20; height: 54; radius: 6
+                                        color: modelData[3]; border.width: 1; border.color: app.th.line
+                                        Rectangle { x: 8; y: 8; width: parent.width * 0.55; height: parent.height - 16; radius: 4; color: modelData[4]
+                                            Rectangle { x: 6; y: parent.height - 12; width: parent.width - 12; height: 5; radius: 2; color: modelData[5] } }
+                                        Rectangle { x: parent.width - 30; y: 10; width: 14; height: 14; radius: 7; color: modelData[6] }
+                                        Rectangle { x: parent.width - 30; y: 30; width: 14; height: 14; radius: 7; color: modelData[5] }
+                                    }
+                                    RowLayout {
+                                        x: 12; y: 72; width: parent.width - 24; spacing: 6
+                                        ColumnLayout { Layout.fillWidth: true; spacing: 0
+                                            Text { text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.text }
+                                            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData[2]; font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted } }
+                                        LineIcon { visible: tt.cur; width: 18; height: 18; name: "tick"; ink: app.th.primary }
+                                    }
+                                    MouseArea { id: tma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.setTheme(modelData[0]) }
+                                }
+                            }
+                        }
+                        Note { text: "New installs start on Aurora. Every theme keeps text easy to read." }
                         Row2 { label: "Answers"
                             Btn { small: true; text: "Expressive"; kind: sp.d.style !== "plain" ? "primary" : "normal"; onClicked: sp.save("style", "expressive") }
                             Btn { small: true; text: "Plain"; kind: sp.d.style === "plain" ? "primary" : "normal"; onClicked: sp.save("style", "plain") } }
                         Note { text: sp.d.style === "plain" ? "Plain: no emoji, charts still shown when the AI has real numbers." : "Expressive: emoji, headings and charts. Charts only use numbers the AI read, with the source shown under them." }
                         Row2 { label: "Motion"
                             Btn { small: true; text: app.motion ? "On" : "Off"; onClicked: sp.save("motion", !app.motion) } }
+                    }
+                }
+                // ---- appearance: the Deck wallpaper (v0.7)
+                Panel {
+                    visible: sp.tab === "appearance"
+                    Layout.fillWidth: true; Layout.alignment: Qt.AlignTop; stripe: app.th.c3
+                    ColumnLayout {
+                        width: parent.width; spacing: 8
+                        SectionHead { text: "Deck wallpaper"; block: app.th.c3 }
+                        Note { text: "For the Deck page only. Home and Dashboard keep the plain theme background, and cards stay solid on any picture." }
+                        WallPick {
+                            Layout.fillWidth: true; Layout.maximumWidth: 720
+                            thumbH: 72
+                            wall: sp.deck.wall === "picture" && sp.deck.picture_url ? "picture" : sp.deck.wall || "calm"
+                            pictureUrl: sp.deck.picture_url || ""
+                            photos: sp.deck.photos || []
+                            onPicked: function(id) { sp.saveDeck({ wall: id }) }
+                            onPickOwn: { app.page = "desk"; app.viewPick = "deck"; app.deckDemo = ""; app.deckDemo = "pics" }
+                        }
+                        SwitchRow { label: "Change the Deck picture every morning"; on: !!sp.deck.daily
+                                    help: "Moves to the next photo the first time you open the Deck after midnight."
+                                    onToggled: sp.saveDeck({ daily: !sp.deck.daily }) }
+                        Note { text: "The eight photos were made with ChatGPT for Svareon. Calm is the plain look from version 0.6." }
                     }
                 }
 
@@ -513,12 +589,13 @@ Item {
                     ColumnLayout {
                         width: parent.width; spacing: 8
                         SectionHead { text: "On-device AI"; block: app.th.c2 }
-                        Row2 { label: "Processor threads: " + (sp.d.threads || "?")
+                        Row2 { label: "Processor cores: " + (sp.d.threads || "?")
                             Btn { small: true; text: "-"; onClicked: sp.save("threads", Math.max(1, sp.d.threads - 1)) }
                             Btn { small: true; text: "+"; onClicked: sp.save("threads", sp.d.threads + 1) } }
-                        Row2 { label: "Context"
-                            Repeater { model: [4096, 8192, 16384]
-                                Btn { small: true; text: (modelData / 1024) + "K"; kind: sp.d.ctx === modelData ? "primary" : "normal"; onClicked: sp.save("ctx", modelData) } } }
+                        Row2 { label: "How much it reads"
+                            Repeater { model: [[4096, "Short"], [8192, "Medium"], [16384, "Long"]]
+                                Btn { small: true; text: modelData[1]; kind: sp.d.ctx === modelData[0] ? "primary" : "normal"; onClicked: sp.save("ctx", modelData[0]) } } }
+                        Note { text: "How much of the conversation and its files the AI can hold at once. Long reads more but is slower and uses more memory." }
                         Row2 { label: "Faster answers (draft model)"
                             Repeater { model: [["auto", "Auto"], ["off", "Off"]]
                                 Btn { small: true; text: modelData[1]; kind: sp.d.draft === modelData[0] ? "primary" : "normal"; onClicked: sp.save("draft", modelData[0]) } } }
@@ -527,7 +604,7 @@ Item {
                         Row2 { label: "Meaning search"
                             Btn { small: true; text: sp.d.embed_model === "off" ? "Turn on" : "Turn off"
                                   onClicked: app.api("POST", "/api/settings", { embed_model: sp.d.embed_model === "off" ? "auto" : "off" }, function() { sp.load(); app.refresh() }) } }
-                        Note { text: sp.d.memory && sp.d.memory.meaning ? "Ready: memory finds notes by meaning, not only by exact words." : (sp.d.embed_model === "off" ? "Off: memory finds notes by their words only." : "On, waiting for an embedding model. Add one on the Models page.") }
+                        Note { text: sp.d.memory && sp.d.memory.meaning ? "Ready: memory finds notes by meaning, not only by exact words." : (sp.d.embed_model === "off" ? "Off: memory finds notes by their words only." : "On, waiting for a meaning-search model. Add one on the Models page.") }
                         Btn { small: true; text: "Reload the model to apply"
                               onClicked: app.api("POST", "/api/models/use", { path: app.st.model.path }) }
                     }
@@ -577,12 +654,10 @@ Item {
                             Repeater { model: [60, 120, 300, 900]
                                 Btn { small: true; text: modelData < 120 ? modelData + "s" : (modelData / 60) + "m"; kind: sp.d.sandbox_timeout === modelData ? "primary" : "normal"; onClicked: sp.save("sandbox_timeout", modelData) } } }
                         SectionHead { text: "Web search and weather"; block: app.th.c3 }
-                        Note { text: "Each search and weather lookup asks you first. Only the search words go to the search service, and only the place name goes to Open-Meteo. The AI's reader has no cookies and no logins." }
-                        Row2 { label: "Search service: " + (!sp.d.search_engine || sp.d.search_engine === "duckduckgo" ? "DuckDuckGo" : sp.d.search_engine)
-                            Btn { small: true; text: "DuckDuckGo"; kind: (!sp.d.search_engine || sp.d.search_engine === "duckduckgo") ? "primary" : "normal"; onClicked: sp.save("search_engine", "duckduckgo") } }
-                        RowLayout { Layout.fillWidth: true; spacing: 6
-                            Field { id: searx; Layout.fillWidth: true; placeholder: "Or your own SearXNG server, e.g. https://searx.example.org" }
-                            Btn { small: true; text: "Use it"; enabled2: searx.value.indexOf("http") === 0; onClicked: { sp.save("search_engine", searx.value); searx.value = "" } } }
+                        Note { text: "Each search and weather lookup asks you first. Only the search words go to the search service, and only the place name goes to Open-Meteo. Pages the AI opens show in a Firefox tab of their own, with its own cookies, apart from yours." }
+                        // v0.7: the search services, their keys and the news feeds have their own page (SettingsSearch.qml)
+                        Row2 { label: "Search services and news feeds"
+                            Btn { small: true; text: "Open Search and news"; onClicked: app.settingsTab = "search" } }
                     }
                 }
 
@@ -631,7 +706,7 @@ Item {
                         width: parent.width; spacing: 8
                         SectionHead { text: "Install to disk"; block: app.th.amber }
                         Note { color: app.th.text; font.pixelSize: app.fs(14)
-                               text: "You're running from the USB stick or ISO. Installing copies Agent-OS to a disk so it starts without the stick and keeps everything." }
+                               text: "You're running from the USB stick or ISO. Installing copies Svareon to a disk so it starts without the stick and keeps everything." }
                         Repeater {
                             model: sp.d.install.targets || []
                             delegate: RowLayout { Layout.fillWidth: true; spacing: 8
@@ -684,72 +759,6 @@ Item {
                     }
                 }
 
-                // ---- connectors
-                Panel {
-                    visible: sp.tab === "privacy"
-                    Layout.fillWidth: true; Layout.alignment: Qt.AlignTop; Layout.columnSpan: parent.columns; stripe: app.th.c4
-                    ColumnLayout {
-                        width: parent.width; spacing: 10
-                        SectionHead { text: "Connectors"; block: app.th.c4 }
-                        Note { text: "A connector reads only after you sign in. Sending mail and answering invites are off until you switch them on below, and even then nothing goes until you press Send or an answer on the card. You make the app ID in the service's own developer console, so your data goes straight from the service to this computer. The steps are in the Connectors guide (CONNECTORS.md in /opt/aios/docs)." }
-                        Repeater {
-                            model: sp.d.connectors
-                            delegate: ColumnLayout {
-                                id: cn
-                                readonly property var conn: modelData
-                                Layout.fillWidth: true; spacing: 6
-                                RowLayout { Layout.fillWidth: true; spacing: 8
-                                    Text { text: modelData.name; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
-                                    Text { Layout.fillWidth: true; text: modelData.detail; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
-                                    Text { text: modelData.status + (modelData.account ? " · " + modelData.account : ""); font.family: app.th.font; font.pixelSize: app.fs(12)
-                                           color: modelData.connected ? app.th.good : app.th.muted } }
-                                RowLayout { Layout.fillWidth: true; spacing: 6; visible: !modelData.connected
-                                    Field { id: cid; Layout.fillWidth: true; placeholder: modelData.has_client ? "Client ID saved (type to replace)" : "Client ID" }
-                                    Field { id: csec; Layout.preferredWidth: 180; visible: modelData.needs_secret; placeholder: "Client secret"; echoMode: TextInput.Password }
-                                    Btn { small: true; text: "Save"; onClicked: app.api("POST", "/api/connectors/" + modelData.id + "/client", { client_id: cid.value, client_secret: csec.value }, function() { cid.value = ""; csec.value = ""; sp.load() }) }
-                                    Btn { small: true; kind: "primary"; text: "Connect"; enabled2: modelData.has_client
-                                          onClicked: app.api("POST", "/api/connectors/" + modelData.id + "/connect", {}, function(o, code) { app.say(code === 200 ? "Sign in on the page that opened in Firefox" : ((o && o.error) || "Couldn't start")) }) }
-                                }
-                                Note { visible: !modelData.connected; text: "Redirect address to register: " + modelData.redirect; font.family: app.th.mono }
-                                // v0.5: sending mail and answering invites, off by default (Google and Microsoft)
-                                Repeater {
-                                    model: modelData.allow_send !== undefined && modelData.id !== "google"
-                                           ? [["allow_send", "Allow sending mail", "Mail goes only after you press Send on its card.", "can_send", "send_note"],
-                                              ["allow_calendar", "Allow answering invites", "An answer goes only after you press it on the card.", "can_calendar", "calendar_note"]] : []
-                                    delegate: RowLayout {
-                                        Layout.fillWidth: true; spacing: 10
-                                        Switch2 {
-                                            on: !!cn.conn[modelData[0]]
-                                            onToggled: {
-                                                var b = {}; b[modelData[0]] = !cn.conn[modelData[0]]
-                                                app.api("POST", "/api/connectors/" + cn.conn.id + "/sending", b, function(o, code) {
-                                                    if (code === 200) app.say(b[modelData[0]] ? (cn.conn.connected ? "Press Connect again so " + cn.conn.name + " can ask you to allow it." : "On. It takes effect when you connect.") : "Off.")
-                                                    sp.load() })
-                                            }
-                                        }
-                                        ColumnLayout { Layout.fillWidth: true; spacing: 0
-                                            Text { text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
-                                            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
-                                                   text: cn.conn[modelData[0]] && cn.conn.connected && !cn.conn[modelData[3]] ? "On, but " + cn.conn.name + " was connected before. Press Connect again to allow it."
-                                                         : modelData[2]
-                                                   font.family: app.th.font; font.pixelSize: app.fs(12)
-                                                   color: cn.conn[modelData[0]] && cn.conn.connected && !cn.conn[modelData[3]] ? app.th.amberText : app.th.muted } }
-                                    }
-                                }
-                                Note { visible: modelData.id === "google"
-                                       text: "What the AI may use in Google, service by service, is on the Google Workspace page. Sending through Gmail needs a permission Google calls restricted: until your Google app is verified by Google, only the test users you list in its developer console can allow it." }
-                                Btn { visible: modelData.id === "google"; small: true; text: "Open Google Workspace…"; onClicked: app.page = "google" }
-                                RowLayout { visible: modelData.connected; spacing: 8
-                                    Btn { visible: modelData.id !== "google" && (!!(modelData.allow_send && !modelData.can_send) || !!(modelData.allow_calendar && !modelData.can_calendar))
-                                          small: true; kind: "primary"; text: "Connect again"
-                                          onClicked: app.api("POST", "/api/connectors/" + modelData.id + "/connect", {}, function(o, code) { app.say(code === 200 ? "Sign in on the page that opened in Firefox" : ((o && o.error) || "Couldn't start")) }) }
-                                    Btn { small: true; kind: "ghost"; text: "Disconnect"
-                                          onClicked: app.api("POST", "/api/connectors/" + modelData.id + "/disconnect", {}, sp.load) } }
-                            }
-                        }
-                    }
-                }
-
                 // ---- skills: search, open, edit, delete, and the New skill wizard (SkillsPanel.qml)
                 SkillsPanel {
                     visible: sp.tab === "ai"
@@ -798,10 +807,11 @@ Item {
                         width: parent.width; spacing: 4
                         SectionHead { text: "About"; block: app.th.c1 }
                         Repeater {
-                            model: ["Agent-OS " + (sp.d.system.version || "") + (sp.d.install.live ? " (live)" : ""),
+                            model: ["Svareon " + (sp.d.system.version || "") + (sp.d.install.live ? " (live)" : ""),
                                     "Processor: " + (sp.d.system.cpu || "") + " (" + (sp.d.system.cores || "") + " cores)",
-                                    "Memory: " + (sp.d.system.ram || "") + ", " + (sp.d.system.ram_free || "") + " free", "Data: " + (sp.d.system.data_dir || ""),
-                                    "Licence: Apache-2.0. Models keep their own licences (Apache-2.0, MIT for voice)."]
+                                    "Memory: " + (sp.d.system.ram || "") + ", " + (sp.d.system.ram_free || "") + " free", "Your settings and history are kept in " + (sp.d.system.data_dir || ""),
+                                    "Licence: Apache-2.0. Models keep their own licences (Apache-2.0, MIT for voice).",
+                                    "Deck pictures: made with ChatGPT for Svareon. The Svareon name and logo belong to the project."]
                             delegate: Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                         }
                     }

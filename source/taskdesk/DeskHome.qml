@@ -136,6 +136,7 @@ Item {
         if (c.type === "mail") return (/^re:/i.test(c.subject || "") ? "Send the reply to " : "Send the email to ") + ((c.to || [])[0] || "someone") + "?"
         if (c.type === "invite") return ({ decline: "Decline", tentative: "Answer maybe to" })[c.answer] ? ({ decline: "Decline", tentative: "Answer maybe to" })[c.answer] + " “" + (c.title || "") + "”?" : "Accept “" + (c.title || "") + "”?"
         if (c.type === "system") return ({ display: "Change the display?", volume: "Change the volume?", brightness: "Change the brightness?", wifi: "Change the Wi-Fi?" })[c.what] || "Change a setting?"
+        if (p.kind === "policy.ask") return "Your policy paused " + (p.title ? "“" + p.title + "”" : "a task")
         return p.kind === "card" ? (p.title || "A task") + " asks you something" : app.askLine(p) || "A task needs your OK"
     }
     // What makes a one-click answer unsafe: shown in full, and the quick button becomes Review.
@@ -151,6 +152,7 @@ Item {
         if (c.type === "mail") return c.subject || ""
         if (c.type === "invite") return c.when || ""
         if (c.type === "system") return c.why || ""
+        if (p.kind === "policy.ask") return p.reason || ""
         return p.title ? "Asked by " + p.title : ""
     }
     function hook(what) {
@@ -213,12 +215,12 @@ Item {
             Item {
                 visible: pl.glyph !== ""; width: 16; height: 16; anchors.verticalCenter: parent.verticalCenter
                 Rectangle { visible: pl.glyph === "need"; anchors.centerIn: parent; width: 14; height: 14; radius: 7; color: app.th.amber
-                            Text { anchors.centerIn: parent; text: "!"; font.pixelSize: 10; font.weight: Font.Black; color: "#ffffff" } }
+                            Text { anchors.centerIn: parent; text: "!"; font.pixelSize: 10; font.weight: Font.Black; color: app.th.aurora ? app.th.inkAmber : "#ffffff" } }
                 Rectangle { visible: pl.glyph === "run"; anchors.centerIn: parent; width: 13; height: 13; radius: 6.5; color: "transparent"; border.width: 1.5; border.color: app.th.primary
                             Rectangle { anchors.centerIn: parent; width: 7; height: 7; radius: 3.5; color: app.th.primary } }
                 Rectangle { visible: pl.glyph === "sched"; anchors.centerIn: parent; width: 10; height: 10; radius: 5; color: app.th.card; border.width: 2; border.color: app.th.muted }
                 Rectangle { visible: pl.glyph === "done"; anchors.centerIn: parent; width: 12; height: 12; radius: 6; color: app.th.good
-                            Text { anchors.centerIn: parent; text: "✓"; font.pixelSize: 8; font.weight: Font.Bold; color: "#ffffff" } }
+                            Text { anchors.centerIn: parent; text: "✓"; font.pixelSize: 8; font.weight: Font.Bold; color: app.th.inkGood } }
             }
             Text { text: pl.text; anchors.verticalCenter: parent.verticalCenter; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
             Text { visible: pl.n !== ""; text: pl.n; anchors.verticalCenter: parent.verticalCenter; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
@@ -254,7 +256,7 @@ Item {
                 Flow {
                     Layout.fillWidth: true; spacing: 0
                     readonly property var started: (app.st.session || {}).started || hm.today.started
-                    Text { visible: !!parent.started; text: "Agent-OS started at " + (typeof parent.started === "number" ? app.hm(parent.started) : parent.started) + " · "
+                    Text { visible: !!parent.started; text: "Svareon started at " + (typeof parent.started === "number" ? app.hm(parent.started) : parent.started) + " · "
                            font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                     Link { text: "see this session"; font.pixelSize: app.fs(13); onClicked: app.showInHistory("", "", "session") }
                 }
@@ -289,7 +291,7 @@ Item {
                             readonly property bool isToday: wk.today !== undefined ? !!wk.today : index === hm.week.length - 1
                             Rectangle { anchors.bottom: dl.top; anchors.bottomMargin: 3; width: parent.width; radius: 3
                                         height: Math.max(3, (wk.n || 0) / wkRow.mx * (parent.height - dl.height - 6))
-                                        color: parent.isToday ? app.th.primary : (app.th.hud ? "#1d4258" : app.th.dark ? "#3a3229" : "#cfc8bb") }
+                                        color: parent.isToday ? app.th.primary : (app.th.hud ? "#1d4258" : app.th.aurora ? "#2A4B72" : app.th.dark ? "#3a3229" : "#cfc8bb") }
                             Text { id: dl; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
                                    text: String(wk.d || "").charAt(0); font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                             ToolTip.visible: wma.containsMouse; ToolTip.text: (wk.d || "") + ": " + (wk.n || 0)
@@ -367,14 +369,22 @@ Item {
                         id: ncol; x: 12; y: 12; width: parent.width - 24; spacing: 2
                         Text { Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                                text: hm.needTitle(parent.parent.p); font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.amberText }
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight; visible: text !== ""
+                        Text { Layout.fillWidth: true; elide: Text.ElideRight; visible: text !== ""; wrapMode: Text.Wrap; maximumLineCount: 3
                                text: hm.needSub(parent.parent.p); font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                         Text { Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.Wrap; visible: text !== ""
                                text: hm.needWarn(parent.parent.p); font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold
                                color: app.th.amberText }
+                        // v0.7: a policy's Ask me: two buttons only you can press (the AI can't, and a routine waits)
                         RowLayout {
                             Layout.fillWidth: true; Layout.topMargin: 8; spacing: 8
-                            visible: !app.frozen
+                            visible: !app.frozen && parent.parent.p.kind === "policy.ask"
+                            Btn { Layout.fillWidth: true; text: "Don't run"; onClicked: app.decide(parent.parent.parent.p.task, parent.parent.parent.p.id, "deny") }
+                            Btn { Layout.fillWidth: true; kind: "primary"; text: "Allow this once"
+                                  onClicked: app.decide(parent.parent.parent.p.task, parent.parent.parent.p.id, "once") }
+                        }
+                        RowLayout {
+                            Layout.fillWidth: true; Layout.topMargin: 8; spacing: 8
+                            visible: !app.frozen && parent.parent.p.kind !== "policy.ask"
                             Btn { Layout.fillWidth: true; text: "Review"; kind: hm.needWarn(parent.parent.parent.p) !== "" ? "primary" : "normal"
                                   onClicked: app.openApprovals() }
                             Btn {
@@ -594,6 +604,18 @@ Item {
                     }
                 }
             }
+            // v0.7: the window the circle shows, in plain words, with the way to change it (Settings, Home)
+            RowLayout {
+                visible: hm.cview === "rings" && !!(hm.graph || {}).window
+                Layout.fillWidth: true; Layout.topMargin: -6; spacing: 8
+                Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
+                       text: { var w = (hm.graph || {}).window; if (!w) return ""
+                               return w.words + (w.left_off > 0 ? " · " + w.left_off + " older left off" : "") } }
+                Text { text: "Change"; font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; font.underline: chma.containsMouse
+                       color: app.th.dark ? app.th.primary : app.th.accent
+                       MouseArea { id: chma; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                   onClicked: { app.settingsTab = "home"; app.page = "settings" } } }
+            }
             Flow {
                 Layout.fillWidth: true; spacing: 6
                 visible: hm.cview === "rings" && ring.tasks.length > 0
@@ -691,7 +713,7 @@ Item {
                         visible: x + width < tline.width
                         radius: app.th.radius; color: modelData.col
                         Text { x: 8; y: 4; width: parent.width - 16; elide: Text.ElideRight; text: modelData.title
-                               font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: "#ffffff" }
+                               font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.inkSeries }
                         MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.openDetails(modelData.id)
                                     ToolTip.visible: containsMouse; ToolTip.delay: 300; ToolTip.text: modelData.title }
                     }
@@ -779,7 +801,7 @@ Item {
                     text: {
                         if (tcard.n.kind === "dot") {
                             var r = tcard.n.ring
-                            return r === "apps" ? "Agent-OS can open it for you, or a task can use it with your OK."
+                            return r === "apps" ? "Svareon can open it for you, or a task can use it with your OK."
                                  : r === "skills" ? "A skill the agent can use. Ask for it by name in the request box."
                                  : r === "memory" ? "A note in Memory. Tasks read it when it is relevant."
                                  : r === "tools" ? "A tool the agent uses inside tasks. The Safety page says which ones ask you first."
@@ -795,6 +817,7 @@ Item {
                             Rectangle { height: parent.height; radius: 3; color: tcard.stColor; width: parent.width * tcard.pct / 100 } }
                 Text { visible: !!tcard.t.id; Layout.fillWidth: true; elide: Text.ElideRight; text: tcard.t.id ? app.timeLine(tcard.t) : ""
                        font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
+                BrowserStrip { Layout.fillWidth: true; t: tcard.t; visible: tcard.n.kind === "mark" && !!tcard.t.browser && ["queued", "thinking", "running", "needs_you"].indexOf(tcard.t.status) >= 0 }
                 Flow {
                     Layout.fillWidth: true; Layout.topMargin: 4; spacing: 8
                     // a task

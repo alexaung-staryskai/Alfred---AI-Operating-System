@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <openbox_menu>
   <menu id="root-menu" label="">
-    <item label="Agent-OS"><action name="Execute" command="/opt/aios/bin/taskdesk" /></item>
+    <item label="Svareon"><action name="Execute" command="/opt/aios/bin/taskdesk" /></item>
     <item label="Terminal"><action name="Execute" command="foot" /></item>
     <item label="File manager"><action name="Execute" command="pcmanfm-qt" /></item>
     <separator />

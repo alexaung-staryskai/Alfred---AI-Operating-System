@@ -40,7 +40,7 @@
      }
     ],
     "why": "You pressed Remove on the Apps page.",
-    "note": "Your own files for it (settings and documents in your home folder) stay. It needs administrator rights, which Agent-OS's removal helper has."
+    "note": "Your own files for it (settings and documents in your home folder) stay. It needs administrator rights, which Svareon's removal helper has."
    }
   }
  ]

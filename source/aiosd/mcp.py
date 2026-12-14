@@ -470,7 +470,7 @@ class Registry:
         url = a["base"] + path
         if query:
             url += ("&" if "?" in url else "?") + urllib.parse.urlencode(query)
-        h = {"Accept": "application/json", "User-Agent": "Agent-OS/0.4"}
+        h = {"Accept": "application/json", "User-Agent": "Svareon/0.4"}
         key = self.keys.get("api:" + a["id"])
         if key and a.get("header"):
             h[a["header"]] = key if a["header"].lower() != "authorization" or " " in key else "Bearer " + key

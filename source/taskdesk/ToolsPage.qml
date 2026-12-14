@@ -13,8 +13,33 @@ Item {
     property var openServers: ({})         // server id -> showing its tools
     property string askRemove: ""          // "mcp:<id>" or "api:<id>" waiting for a yes
     property var busy: ({})                // server id -> refreshing
+    property var conns: []                 // v0.7: /api/connectors rows (Google, Microsoft 365, Zoom)
+    property var mail: null                // /api/mail
+    property var git: []                   // /api/git hosts
     function load() {
         app.api("GET", "/api/connections", null, function(o, code) { if (code === 200 && o) { tp.d = o; tp.loaded = true } })
+        app.api("GET", "/api/connectors", null, function(o, code) { if (code === 200 && o) tp.conns = o.connectors || [] })
+        app.api("GET", "/api/mail", null, function(o, code) { if (code === 200 && o) tp.mail = o })
+        app.api("GET", "/api/git", null, function(o, code) { if (code === 200 && o) tp.git = o.hosts || o || [] })
+    }
+    function conn(id) { for (var i = 0; i < conns.length; i++) if (conns[i].id === id) return conns[i]; return null }
+    // v0.7: every connection in one place, each with its own page: [page, icon, name, state, state colour, what]
+    readonly property var cards: {
+        var g = conn("google"), ms = conn("microsoft"), z = conn("zoom"), m = mail
+        var gitOn = (Array.isArray(git) ? git : []).filter(function(h) { return h.on })
+        function st(r) { return !r ? ["…", app.th.muted] : r.connected ? ["Connected", app.th.good] : r.has_client ? ["Ready to connect", app.th.primary] : ["Needs a sign-in app", app.th.amberText] }
+        var gs = !g ? ["…", app.th.muted] : g.connected_count ? [g.status, app.th.good] : st(g)
+        return [
+            ["mail", "mailbox", "Mail through Thunderbird",
+             !m ? "…" : !m.thunderbird ? "Get Thunderbird" : m.installed ? (m.open ? "Connected" : "Add-on added") : "Add-on not added",
+             m && m.installed ? app.th.good : app.th.amberText,
+             "Gmail and any other account in Thunderbird. The AI reads and drafts; you always press Send."],
+            ["google", "mail", "Google Workspace", gs[0], gs[1],
+             "Sheets, Docs, Drive, Calendar, Slides and Contacts, each connected on its own. Gmail comes through Thunderbird."],
+            ["microsoft", "apps", "Microsoft 365", st(ms)[0], st(ms)[1], "Outlook calendar and OneDrive, read only. Answering invites starts off."],
+            ["zoom", "meeting", "Zoom", st(z)[0], st(z)[1], "Upcoming meetings, read only."],
+            ["git", "flow", "Code and git", gitOn.length ? "Connected" : "Not connected", gitOn.length ? app.th.good : app.th.muted,
+             "GitHub, GitLab or your own git server. Reads freely; its own ai/ branches and pull requests ask first."]]
     }
     function openAdd(kind) { addPop.start(kind) }
     onVisibleChanged: if (visible) load()
@@ -24,11 +49,12 @@ Item {
     readonly property var groups: [
         ["Files", "Reads, finds, saves, moves and renames files in folders you allow", ["read_file", "list_folder", "find_files", "write_file", "edit_file", "move_file", "rename_file", "trash_file", "make_folder"]],
         ["Linux commands", "Runs commands in a sandbox that sees only folders you allow", ["run_command"]],
-        ["Light browser and web search", "Reads pages as text and searches the web; only your search words leave", ["read_web_page", "web_search"]],
+        ["Firefox and web search", "Opens pages in a Firefox tab you can see, clicks and types there after your OK, and searches the web", ["read_web_page", "web_page_act", "web_search"]],
+        ["Mail", "Searches and reads mail in Thunderbird and opens drafts there; it never sends", ["mail_search", "mail_read", "mail_draft"]],
         ["Programming", "Commits and pushes your git repositories, each asks", ["git_commit", "git_push"]],
         ["Weather", "Open-Meteo; only the place name leaves", ["get_weather"]],
         ["Calendar", "Your local calendar; adding or moving asks", ["calendar_list", "calendar_add", "calendar_move"]],
-        ["Connected services", "Reads mail, calendar and files from services you signed in to", ["connector_read"]],
+        ["Connected services", "Reads calendar, files and documents from services you connected", ["connector_read", "google_edit"]],
         ["Your APIs", "Calls the APIs you add on the right", ["call_api"]],
         ["Memory and skills", "Saves notes about you and new skills, after your OK", ["remember", "create_skill"]],
         ["Your tasks and routines", "Lists your tasks; sets up, pauses and changes routines that run on their own, each saved after your OK", ["my_tasks", "routine_list", "routine_create", "routine_change"]],
@@ -155,32 +181,26 @@ Item {
             width: parent.width; spacing: 12
             PageTitle { title: "Tools and connections"
                         sub: "Everything the AI can use. Switch a tool off and the AI can't see it. Every tool, built in or added, still asks you before it acts, unless you allowed it for that task." }
-            // v0.6: the two connections with their own pages, then the rest under Settings
+            // v0.7: every connection in one place, each with its own page
             GridLayout {
-                Layout.fillWidth: true; columns: width > 760 ? 2 : 1; columnSpacing: 14; rowSpacing: 10
+                Layout.fillWidth: true; columns: width > 1060 ? 3 : width > 700 ? 2 : 1; columnSpacing: 14; rowSpacing: 10
                 Repeater {
-                    model: [["google", "mail", "Google Workspace", "Gmail, Calendar, Drive, Docs, Sheets, Slides and Contacts. Read only and email drafts to start; every send asks."],
-                            ["git", "flow", "Code and git", "GitHub, GitLab or your own git server. Reads freely; its own ai/ branches and pull requests ask first."]]
+                    model: tp.cards
                     delegate: Rectangle {
-                        Layout.fillWidth: true; implicitHeight: crow.implicitHeight + 20; radius: app.th.radius
+                        Layout.fillWidth: true; Layout.preferredWidth: 10; implicitHeight: crow.implicitHeight + 20; radius: app.th.radius
                         color: cma.containsMouse ? app.th.hover : app.th.card; border.width: 1; border.color: app.th.line
                         RowLayout { id: crow; anchors.fill: parent; anchors.margins: 10; spacing: 10
-                            LineIcon { width: 24; height: 24; name: modelData[1]; ink: app.th.primary }
-                            ColumnLayout { Layout.fillWidth: true; spacing: 1
-                                Text { text: modelData[2]; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
-                                Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: modelData[3]; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted } }
+                            LineIcon { Layout.alignment: Qt.AlignTop; width: 24; height: 24; name: modelData[1]; ink: app.th.primary }
+                            ColumnLayout { Layout.fillWidth: true; spacing: 2
+                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData[2]; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
+                                Tag { text: modelData[3]; ink: modelData[4] }
+                                Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: modelData[5]; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted } }
                             Text { text: "›"; font.pixelSize: app.fs(20); color: app.th.muted } }
                         MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.page = modelData[0] }
                     }
                 }
             }
-            RowLayout {
-                Layout.fillWidth: true; spacing: 10
-                Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
-                       text: "Microsoft 365 and Zoom: connect them under Settings > Privacy and connectors."
-                       font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
-                Btn { small: true; text: "Connect a service…"; onClicked: app.openSettings("privacy") }
-            }
+            Note { text: "Settings, Privacy no longer has connections. It keeps only what stays on this computer and for how long. Only you can connect or change these; the AI can't." }
             GridLayout {
                 Layout.fillWidth: true; columns: width > 1060 ? 3 : width > 700 ? 2 : 1; columnSpacing: 14; rowSpacing: 14
 
@@ -191,7 +211,7 @@ Item {
                     ColumnLayout {
                         width: parent.width; spacing: 6
                         ColHead { text: "Built-in tools"; block: app.th.helm ? app.th.c5 : app.th.good }
-                        Note { text: "Part of Agent-OS. Switch one off and the AI can't see it. They can't be removed." }
+                        Note { text: "Part of Svareon. Switch one off and the AI can't see it. They can't be removed." }
                         Note { visible: !tp.loaded; text: "Reading the tools…" }
                         Repeater {
                             model: tp.loaded ? tp.groups : []

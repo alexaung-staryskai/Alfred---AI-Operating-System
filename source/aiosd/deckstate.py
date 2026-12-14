@@ -10,14 +10,28 @@ Routes (all need the desk token, like every /api route):
   POST /api/deck                  change some keys; the others stay as they are
   GET  /api/deck/pictures         pictures in Pictures, Downloads and Desktop to pick from
   POST /api/deck/picture {path}   copy one in and use it as the wallpaper
+  POST /api/deck/shown            v0.7: the Deck is on screen; with "Change the picture every morning" on, the
+                                  first one after midnight moves to the next photo
 The desk shows the copied picture straight from the data folder (picture_url, a file:// address).
+
+v0.7: eight photos come with Svareon (taskdesk/wallpapers/, made with ChatGPT, see CREDITS.txt there). Wave glow
+is the Deck's default; Calm, the v0.6 gradient, stays a choice. Plain, Horizon, Soft dots and Grid still work for
+anyone who picked them before.
 """
 import json
 import os
 import re
 import shutil
+import time
 
-WALLS = ("calm", "plain", "horizon", "dots", "grid", "picture")
+# v0.7: [id, name, file in taskdesk/wallpapers/]
+PHOTOS = [("wave-glow", "Wave glow", "01-wave-glow.jpg"), ("swirl", "Swirl", "02-swirl.jpg"),
+          ("ribbon", "Ribbon", "03-ribbon.jpg"), ("constellation", "Constellation", "04-constellation.jpg"),
+          ("star-arc", "Star arc", "05-star-arc.jpg"), ("orbit", "Orbit", "06-orbit.jpg"),
+          ("northern-lights", "Northern lights", "07-northern-lights.jpg"), ("glass-panes", "Glass panes", "08-glass-panes.jpg")]
+PHOTO_IDS = tuple(p[0] for p in PHOTOS)
+WALLS = PHOTO_IDS + ("calm", "plain", "horizon", "dots", "grid", "picture")
+DAY_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 COLOURS = ("card", "yellow", "green", "blue", "pink")
 MODES = ("fan", "arrange")
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
@@ -26,8 +40,10 @@ PIC_EXT = {".png": "png", ".jpg": "jpeg", ".jpeg": "jpeg", ".webp": "webp"}
 PIC_MAX = 25 * 1024 * 1024
 BOARD_W, BOARD_H = 1232, 500
 CARD_W, CARD_H = 224, 130        # a sticky on the Arrange board; its top-left corner stays on the board
-DEFAULT = {"version": 1, "wall": "calm", "picture": "", "clean": False, "mode": "fan", "hidden": [], "restored": [],
-           "pos": {}, "col": {}, "notes": [], "snap": True, "labels": False}
+DEFAULT = {"version": 1, "wall": "wave-glow", "picture": "", "clean": False, "mode": "fan", "hidden": [], "restored": [],
+           "pos": {}, "col": {}, "notes": [], "snap": True, "labels": False,
+           # v0.7: "Change the picture every morning" (off by default) and the day it last changed
+           "daily": False, "daily_day": ""}
 
 
 def _path(data_dir):
@@ -48,10 +64,13 @@ def load(data_dir):
             pass
         if isinstance(raw.get("picture"), str):
             d["picture"] = raw["picture"].replace("/", "")[:120]
+        if isinstance(raw.get("daily_day"), str) and DAY_RE.match(raw["daily_day"]):
+            d["daily_day"] = raw["daily_day"]
     pf = picture_file(data_dir)
     if d["wall"] == "picture" and not pf:
-        d["wall"] = "calm"
+        d["wall"] = DEFAULT["wall"]          # the copy is gone: back to the default wallpaper
     d["picture_url"] = ("file://" + pf + "?v=" + str(int(os.path.getmtime(pf)))) if pf else ""
+    d["photos"] = [{"id": i, "name": n, "file": f} for i, n, f in PHOTOS]
     return d
 
 
@@ -77,7 +96,7 @@ def clean(b, old):
         if b["mode"] not in MODES:
             raise ValueError("mode must be fan or arrange")
         out["mode"] = b["mode"]
-    for k in ("clean", "snap", "labels"):
+    for k in ("clean", "snap", "labels", "daily"):
         if k in b:
             if not isinstance(b[k], bool):
                 raise ValueError(f"{k} must be true or false")
@@ -132,9 +151,39 @@ def save(data_dir, b):
         return 400, {"error": str(e)}
     if upd.get("wall") == "picture" and not picture_file(data_dir):
         return 400, {"error": "Pick a picture first."}
+    if upd.get("daily") and not cur.get("daily"):
+        upd["daily_day"] = today()          # switched on today: the first change is tomorrow morning
     cur.update(upd)
     _write(data_dir, cur)
     return 200, cur
+
+
+def today():
+    """The local date, as the clock shows it."""
+    return time.strftime("%Y-%m-%d", time.localtime())
+
+
+def next_photo(wall):
+    """The photo after this one (after the last, the first). From Calm or a pattern: the first photo."""
+    if wall in PHOTO_IDS:
+        return PHOTO_IDS[(PHOTO_IDS.index(wall) + 1) % len(PHOTO_IDS)]
+    return PHOTO_IDS[0]
+
+
+def shown(data_dir, day=None):
+    """The Deck is on screen. With "Change the picture every morning" on, the first show on a new day (after
+    midnight, local time) moves to the next photo, once. Your own picture is left alone. Returns (code, state)."""
+    cur = load(data_dir)
+    day = day or today()
+    if not cur.get("daily") or cur.get("daily_day") == day:
+        return 200, cur
+    if cur.get("wall") != "picture":
+        cur["wall"] = next_photo(cur.get("wall"))
+    cur["daily_day"] = day
+    _write(data_dir, cur)
+    out = load(data_dir)
+    out["changed"] = cur.get("wall") != "picture"
+    return 200, out
 
 
 def _write(data_dir, d):

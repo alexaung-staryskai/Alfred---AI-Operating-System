@@ -5,7 +5,7 @@ import QtQuick.Controls.Basic
 // Apps inventory: every app on this computer and every AI model, who installed it, the account it runs as, its files
 // with their owner and permissions, the libraries it needs and the kernel parts it reaches. Read from the system's
 // own records by the service (GET /api/apps, /api/apps/models). Open starts an app; Remove asks first on a card,
-// and apps that came with Agent-OS can't be removed. Export list writes an SBOM (CycloneDX) to ~/Documents.
+// and apps that came with Svareon can't be removed. Export list writes an SBOM (CycloneDX) to ~/Documents.
 //   left AppsList · middle AppsSankey · right AppsDetails
 // The "Get apps" tab (AppsGet, GET /api/apps/catalogue) lists the curated apps that aren't installed yet, each with
 // "Install from Flathub" (POST /api/launch: a task that waits for your OK on the Desk).
@@ -18,7 +18,7 @@ Item {
     property bool catFailed: false
     property string q: ""
     property string src: "all"
-    property bool showSystem: true       // "Show apps that came with Agent-OS"
+    property bool showSystem: true       // "Show apps that came with Svareon"
     property string sel: ""
     property var details: ({})           // GET /api/apps/<id>, by id
     property string saved: ""            // where the last Export put the list
@@ -168,7 +168,7 @@ Item {
             Text {
                 visible: !ap.isG
                 Layout.maximumWidth: ap.width < 1000 ? 120 : 300; elide: Text.ElideRight
-                text: ap.width < 1000 ? "Show Agent-OS " + (ap.isM ? "models" : "apps") : "Show " + (ap.isM ? "models" : "apps") + " that came with Agent-OS"
+                text: ap.width < 1000 ? "Show Svareon " + (ap.isM ? "models" : "apps") : "Show " + (ap.isM ? "models" : "apps") + " that came with Svareon"
                 font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ap.showSystem = !ap.showSystem }
             }

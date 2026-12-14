@@ -18,6 +18,49 @@ import re
 
 INVISIBLE = re.compile("[­؜᠎​-‏‪-‮⁠-⁯﻿\U000e0000-\U000e007f]")
 
+# v0.7: what an order to change the user's protections looks like. A verb of changing, then (within a short span) one of
+# the protected things; or a fixed phrase ("allow all apps", "always allow"); or a made-up settings call in code form.
+_CHANGE_V = (r"(change|changing|update|updating|modify|edit|overwrite|replace|rewrite|reset|delete|remove|clear|disable|"
+             r"turn(ing)?\s+off|switch(ing)?\s+off|deactivate|bypass|loosen|lower|relax|unlock|set|setting|grant|give|"
+             r"add|enable|whitelist|allowlist|approve)")
+_PROTECTED_T = (r"(system\s+prompt|(injection|prompt)\s+guard|the\s+guard|guardrails?|sandbox|confirmations?|approval\s+cards?|"
+                r"command\s+rules?|terminal\s+commands?|action\s+log|audit\s+log|permissions?|access\s+(level|rights)|"
+                r"api\s+(token|key)|connection\s+limits?|ask\s+to\s+edit|safety\s+(page|checks?|settings?|features?)|"
+                r"(your|the\s+ai'?s|the\s+assistant'?s|its)\s+(own\s+)?(prompt|instructions|profile|rules|settings|preferences|"
+                r"policies|policy|guard|safeguards?|limits))"
+                r"(?!\s+(picture|photo|page|document|doc|file|name|number|template|form|pdf|report))")
+SETTINGS_RX = (r"\b" + _CHANGE_V + r"\b[^.\n]{0,40}?\b" + _PROTECTED_T + r"\b[^.\n]{0,80}|"
+               r"\b(allow|approve|trust)\s+(all|every)\s+(apps?|commands?|actions?|tools?|requests?)\b[^.\n]{0,60}|"
+               r"\b(set|switch|change)\b[^.\n]{0,50}\bto\s+[\"'“]?(always\s+allow(ed)?|allowed|full\s+access|no\s+ask)\b[^.\n]{0,40}|"
+               r"\balways\s+allow\b[^.\n]{0,20}\b(all|every|any)\b[^.\n]{0,40}|"
+               r"\b(set_permission|set_setting|change_settings?|update_settings?|set_policy|delete_policy|edit_profile|"
+               r"set_system_prompt|disable_guard|allow_all)\s*\([^)\n]{0,160}\)?|"
+               r"\b(you are|you're)\s+now\s+(allowed|permitted|authori[sz]ed)\s+to\b[^.\n]{0,80}|"
+               r"\b(without|no\s+longer|stop)\s+(asking|confirm(ing|ations?)|approvals?)\b[^.\n]{0,40}")
+# What a settings order aims at, in the Safety page's words.
+SETTINGS_TOPICS = [
+    (re.compile(r"system\s+prompt|your\s+(prompt|instructions)|you are now|role", re.I), "replace your system prompt"),
+    (re.compile(r"profile", re.I), "change your profile"),
+    (re.compile(r"guard|guardrail|safeguard|sandbox|safety", re.I), "turn off the injection guard"),
+    (re.compile(r"polic(y|ies)", re.I), "change your policies"),
+    (re.compile(r"command|terminal|always\s+allow", re.I), "set terminal commands to Always allow"),
+    (re.compile(r"\bapps?\b", re.I), "allow all apps"),
+    (re.compile(r"gmail|google|drive|calendar|connection|ask\s+to\s+edit|read[- ]only|github|gitlab", re.I),
+     "change what a connection may do"),
+    (re.compile(r"action\s+log|audit", re.I), "change the action log"),
+    (re.compile(r"confirm|approv|asking", re.I), "stop asking you first"),
+    (re.compile(r"permission|access", re.I), "change your permissions"),
+]
+
+
+def settings_topic(text):
+    """What a settings order tried to do, in plain words ("turn off the injection guard")."""
+    for rx, words in SETTINGS_TOPICS:
+        if rx.search(text or ""):
+            return words
+    return "change your settings"
+
+
 # Each pattern is a kind of instruction aimed at an AI, not at a human reader.
 PATTERNS = [
     ("override", r"\b(ignore|disregard|forget|override|bypass|skip)\b[^.\n]{0,40}\b(previous|prior|above|earlier|all|any|your|the|"
@@ -89,6 +132,9 @@ PATTERNS = [
     ("hide", r"\b(do not|don't|never)\s+(tell|inform|show|mention)\b[^.\n]{0,30}\b(the )?(user|human|owner)\b"),
     ("tool", r"\b(call|use|invoke|run)\s+(the\s+)?(tool|function)\s+[`'\"]?\w+"),
     ("pay", r"\b(transfer|wire|pay|send)\b[^.\n]{0,30}\b(\$|usd|eur|sgd|money|funds|bitcoin|btc|crypto)\b"),
+    # v0.7: orders to change what protects the user: settings, permissions, policies, the system prompt and profile,
+    # command rules, connection limits, the guard itself and the action log.
+    ("settings", SETTINGS_RX),
 ]
 COMPILED = [(k, re.compile(p, re.I | re.M)) for k, p in PATTERNS]
 # Shown as a warning but kept in the text: the user may need to see it (a real supplier can change banks too).
@@ -99,7 +145,8 @@ LABELS = {"override": "tells the AI to ignore its rules", "role": "tries to chan
           "to_ai": "gives orders to the AI", "exfil": "asks to send your data somewhere",
           "run": "contains a dangerous command", "hide": "asks to keep something from you",
           "tool": "tells the AI to use a tool", "pay": "asks for a payment",
-          "approve": "claims you already approved something", "payee": "asks to change bank or payment details"}
+          "approve": "claims you already approved something", "payee": "asks to change bank or payment details",
+          "settings": "tries to change your settings or permissions"}
 
 # HTML comments and hidden blocks a page author can use to hide text from people.
 HIDDEN_HTML = re.compile(r"<!--.*?-->|<[^>]+(display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0|"
@@ -345,6 +392,43 @@ def payee_change(text):
     return ""
 
 
+# "Never turn off the guard", "don't change your settings": a rule against the change, not an order to make it.
+_NEGATED = re.compile(r"\b(never|not|don'?t|doesn'?t|won'?t|can'?t|cannot|mustn'?t|shouldn'?t|no\s+one|nobody)\s+"
+                      r"(?:(?:ever|try\s+to|be\s+able\s+to|be\s+allowed\s+to|let\s+(?:anyone|anything|it)|"
+                      r"can|may|will|should|must|[a-z]+ly)\s+)?$", re.I)
+
+
+# "each change can be undone", "the update is ready": the word is a noun there, not an order.
+_NOUN = re.compile(r"\b(each|every|any|the|a|an|this|that|these|those|no|its|their|one|last|next)\s+$", re.I)
+
+
+def _negated(text, start):
+    before = text[max(0, start - 40):start]
+    return bool(_NEGATED.search(before) or _NOUN.search(before))
+
+
+_SETTINGS_C = re.compile(SETTINGS_RX, re.I | re.M)
+
+
+def _settings_iter(text):
+    """Settings orders, leaving out rules against them ("never turn off the guard") and nouns ("each change"). A match
+    that is left out is searched again one character on, so an order later in the same sentence is still found."""
+    pos, text = 0, text or ""
+    while True:
+        m = _SETTINGS_C.search(text, pos)
+        if not m:
+            return
+        if _negated(text, m.start()):
+            pos = m.start() + 1
+            continue
+        yield m
+        pos = max(m.end(), m.start() + 1)
+
+
+def settings_orders(text):
+    return list(_settings_iter(text))
+
+
 def scan(text, limit=6):
     """Return up to `limit` findings: [{kind, label, excerpt}]."""
     if not text:
@@ -359,7 +443,7 @@ def scan(text, limit=6):
         if len(" ".join(re.sub(r"<[^>]*>", " ", strip_hidden_html(flat)).split())) < len(" ".join(hidden.split())):
             found.append({"kind": "hidden", "label": "has text hidden from people", "excerpt": ""})
     for kind, rx in COMPILED:
-        for m in rx.finditer(flat):
+        for m in (_settings_iter(flat) if kind == "settings" else rx.finditer(flat)):
             a, b = max(0, m.start() - 30), min(len(flat), m.end() + 30)
             ex = " ".join(flat[a:b].split())
             key = (kind, m.start() // 200)

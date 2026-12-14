@@ -75,6 +75,7 @@ function heading(req) {
     req = req || {}
     var k = String(req.kind || ""), sc = req.scope || ""
     switch (k) {
+    case "policy.ask": return "Your policy asks you first"
     case "file.read": return "Read a file?"
     case "file.list": return "Look in a folder?"
     case "file.write": return isDiff(req) ? "Change a file?" : "Save a file?"
@@ -85,9 +86,12 @@ function heading(req) {
     case "command.run": return "Run a command that changes things?"
     case "app.install": return "Install this app?"
     case "disk.format": return "Erase this disk?"
-    case "disk.install": return "Install Agent-OS on this disk?"
+    case "disk.install": return "Install Svareon on this disk?"
     case "gpu.install": return "Install the NVIDIA driver?"
-    case "web.read": return "Read this web page?"
+    case "web.read": return "Open this page in Firefox?"
+    case "web.act": return "Do this in Firefox?"
+    case "app.get": return "Get " + (sc || "this app") + "?"
+    case "mail.open": return "Open Thunderbird?"
     case "web.search": return "Search the web?"
     case "weather.read": return "Get the weather?"
     case "calendar.read": return "Look at your calendar?"
@@ -121,6 +125,7 @@ function line(req, home) {
     req = req || {}
     var k = String(req.kind || ""), sc = _short(req.scope, home), pv = _first(req.preview)
     switch (k) {
+    case "policy.ask": return "Go on? Your policy “" + String(req.scope || "") + "” asks first"
     case "file.read": return "Read " + sc + "?"
     case "file.list": return "Look in the folder " + sc + "?"
     case "file.write": return (isDiff(req) ? "Change " : "Save ") + sc + "?"
@@ -133,7 +138,10 @@ function line(req, home) {
     case "disk.format": return "Erase " + sc + "?"
     case "disk.install": return "Erase and install on " + sc + "?"
     case "gpu.install": return "Install " + sc + "?"
-    case "web.read": return "Read the page " + sc + "?"
+    case "web.read": return "Open " + sc + " in Firefox?"
+    case "web.act": return (pv || "Use the page on " + sc) + "?"
+    case "app.get": return "Get " + sc + " from Flathub?"
+    case "mail.open": return "Open Thunderbird so I can read your mail?"
     case "web.search": return "Search the web for “" + (pv || sc) + "”?"
     case "weather.read": return "Get the weather for " + (pv || sc) + "?"
     case "calendar.read": return "Look at your calendar?"
@@ -165,7 +173,7 @@ function line(req, home) {
 function grantWords(kind) {
     return ({ "file.read": "Read files in", "file.list": "Look in", "file.write": "Change files in", "file.mkdir": "Make folders in",
               "file.move": "Move files in", "file.trash": "Put in the Trash from", "command.check": "Run the check",
-              "command.run": "Run the command", "web.read": "Read pages on", "web.search": "Search the web",
+              "command.run": "Run the command", "web.read": "Read pages on", "web.act": "Click and type on", "web.search": "Search the web",
               "weather.read": "Get the weather", "calendar.read": "Look at", "calendar.add": "Add to your calendar",
               "calendar.move": "Move calendar events", "connector.read": "Read from", "cloud.send": "Send to the cloud model",
               "git.commit": "Commit in", "git.push": "Send commits from", "git.read": "Read the repository", "git.clone": "Copy the repository",
@@ -183,7 +191,9 @@ function activity(kind) {
               "command.check": "Run a check", "command.run": "Run a command", "app.install": "Install an app",
               "app.open": "Opened an app", "app.fail": "App didn't open", "disk.format": "Erase a disk",
               "disk.install": "Install on a disk", "gpu.install": "Install a driver",
-              "web.read": "Read a web page", "web.search": "Search the web", "weather.read": "Get the weather",
+              "web.read": "Read a web page", "web.act": "Use a page in Firefox", "web.takeover": "You took over a tab",
+              "app.get": "Get an app", "mail.open": "Open Thunderbird", "mail.search": "Search mail", "mail.read": "Read mail",
+              "web.search": "Search the web", "weather.read": "Get the weather",
               "calendar.read": "Look at calendar", "calendar.add": "Add to calendar", "calendar.move": "Move an event",
               "connector.read": "Read a service", "connector.connect": "Service connected", "connector.disconnect": "Service removed",
               "cloud.send": "Send to the cloud", "cloud.key": "Cloud key changed",

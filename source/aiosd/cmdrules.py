@@ -21,7 +21,7 @@ A per-command rule beats its group. "Allow once" (from the Safety page) is a pas
 for 30 minutes and used up by the next identical run_command.
 
 The rules are kept as JSON in <data>/command-rules.json, written atomically. Only differences from the defaults are
-stored, so a later Agent-OS with better defaults still applies them where you made no choice.
+stored, so a later Svareon with better defaults still applies them where you made no choice.
 
 Licensed under the Apache License, Version 2.0.
 """
@@ -110,7 +110,7 @@ GROUPS = [
                   "blkdiscard"],
      "notes": {"mkfs": "and mkfs.ext4, mkfs.vfat and the rest"}},
     {"id": "power", "name": "Power",
-     "about": "Shut down or restart the computer. Agent-OS has its own power menu, which asks before tasks stop.",
+     "about": "Shut down or restart the computer. Svareon has its own power menu, which asks before tasks stop.",
      "default": "block",
      "commands": ["shutdown", "reboot", "poweroff", "halt", "init", "telinit"],
      "notes": {}},

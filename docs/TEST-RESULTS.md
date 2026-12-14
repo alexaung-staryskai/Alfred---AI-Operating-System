@@ -1,3 +1,140 @@
+# v0.7 test results (14 Dec 2026)
+
+ISOs: `svareon-0.7.0-ubuntu-amd64.iso` and `svareon-0.7.0-ubuntu-arm64.iso`, split into parts of at most
+95 MB (see `JOIN-THE-ISO.txt`). SHA-256 sums are in the `.sha256` files. v0.7 is signed with a new key;
+packs for v0.7 are in `packs/v0.7.0/` and only the v0.7 key checks them. No key is in the ISO or the repo.
+
+## Test suites
+
+All run on the build machine against stand-ins for the model and the outside services.
+
+| Suite | v0.6 | v0.7 |
+|---|---|---|
+| Injection guard: attacks on the prompt, profile, settings, policies and permissions (`run-guard-test.sh`) | new | **73 of 73** |
+| Policies and the Policy check step (`run-policy-test.sh`) | new | **87 of 87** |
+| Look: themes, welcome screen, Deck photos, boot menu, start-up screen, first start (`run-look-test.sh`) | new | **82 of 82** |
+| Tools and connections, Thunderbird, one Firefox (`run-conn-test.sh`) | new | **88 of 88** |
+| Search order, blocks, news feeds (`run-search-test.sh`) | new | **70 of 70** |
+| Office files from the AI's writes (`run-office-test.sh`) | new | **36 of 36** |
+| v0.5 checks (`run-v05-test.sh`) | 192 | **166 of 166** (1) |
+| v0.5 together with the service (`run-v05-integration-test.sh`) | 122 | **122 of 122** |
+| All apps page and per-app AI permission | 68 | **68 of 68** |
+| Home ring, Deck search and History (now with the Home window setting) | 66 | **74 of 74** |
+| Routines | 88 | **88 of 88** |
+| Writer and Calc saving | 60 | **60 of 60** |
+| Code and git | 54 | **54 of 54** |
+| Command rules | 114 | **114 of 114** |
+| Phone, authenticator codes, Telegram | 209 | **209 of 209** |
+| Voice and screen reading | 166 | **166 of 166** |
+| Folder paths | 67 | **67 of 67** |
+| Apps inventory | 101 | **101 of 101** |
+| Time zone | 55 | **55 of 55** |
+| Model comparison (now drafts in Thunderbird instead of sending) | 30 | **30 of 30** |
+| v0.4 checks | 408 | **408 of 408** |
+| Agent checks | 50 | **49 of 49** (1) |
+| v0.3 checks | 87 | **87 of 87** |
+
+(1) Fewer by design: the checks for the AI sending Gmail, the old mail card, and the device "don't ask
+again" box were removed with those features. Mail now goes through Thunderbird, where you press Send.
+
+## Display cards
+
+Each ISO was booted in QEMU (the engine inside UTM) once per display card, with no change to any Svareon
+setting, and a screenshot was taken every minute until the desk was steady. Every final screenshot was
+checked by eye. These are the boots of the final ISOs, after the first-start fix below.
+The build machine has no KVM, so every VM is emulated and much slower than UTM on a Mac.
+
+| Display card | ISO | Result | Screen size |
+|---|---|---|---|
+| virtio-vga (UTM's default for x86 Linux) | x86 | Desk shows | 1920x1080 |
+| VGA (standard) | x86 | Desk shows | 1680x1050 (16 MB card) |
+| bochs-display | x86 | Desk shows | 1680x1050 |
+| qxl-vga | x86 | Desk shows | 1920x1080 |
+| cirrus-vga | x86 | Desk shows | 1360x768 |
+| vmware-svga | x86 | Desk shows | 1280x800 |
+| VGA with BIOS instead of UEFI | x86 | Desk shows | 1680x1050 |
+| ramfb | ARM64 | Desk shows; the welcome window scrolls inside the screen | 800x600 |
+| virtio-gpu-pci | ARM64 | Desk shows | 1920x1080 |
+| virtio-gpu-gl-pci | ARM64 | Not tested: QEMU can't start this card without a graphics chip, which the build machine lacks | |
+
+Every x86 card showed a steady desk within 4 to 5 minutes and every ARM64 card within 11 to 12 minutes
+(emulated). The boot menu and the start-up screen (wings logo) were checked by eye from pictures taken
+every 3 seconds: since the fix below, the screen stays midnight blue from the boot menu to the desk.
+
+Pictures are in `docs/screenshots/v0.7/vm/`; the boot menu and start-up screen are in
+`docs/screenshots/v0.7/boot/`.
+
+### Bugs found and fixed before release
+
+1. **First start flashed light, then dark** (found in the boot-screen pictures). Before the AI service
+   answered, the desk drew the light Default theme in a 1280x800 corner on a grey background, with the
+   Ubuntu log-in banner showing just before it. The desk now draws Aurora until the service answers, the
+   screen behind it is midnight blue like the start-up screen, and the log-in banner is hidden. Three
+   checks added to the look tests.
+2. **The llama.cpp build stopped**: the newest version downloads an extra shader tool (Shaderc) while it
+   builds, which the build machine can't reach. Pinned to the version just before it (6f57741).
+3. **The tests' wait for the service had a syntax error**, so every suite waited its full time limit. Fixed.
+4. **A v0.3 check raced the first load sample**. The state now waits for it.
+5. **The skills were still signed with the v0.6 key**. Re-signed with the v0.7 key; the build checks it.
+6. **The model comparison still asked the AI to send a mail**, which v0.7 no longer allows. It now asks
+   for a Thunderbird draft.
+7. **A skill whose steps say "without asking" could be saved** (from v0.6). The injection guard now stops it.
+8. **The qxl display card couldn't be tested** because the build machine lacked QEMU's SPICE module.
+   Installed; qxl passes.
+
+Still open: drafts in Thunderbird can't carry attachments yet; the live password is `aios` with sudo
+(see `SECURITY-v0.7.md`).
+
+## Speed and memory against v0.6
+
+Measured on the build machine on 14 Dec 2026, the same way for both versions. Read these as a comparison
+between v0.6 and v0.7, not as what a Mac will do: the build machine has no KVM, so the VMs are emulated,
+and real models can't be downloaded there.
+
+**The model.** Both versions' llama.cpp, run straight on the build machine (Intel Xeon, 4 threads), with
+the settings Svareon uses (8,192-token context, one slot). The model is a stand-in made for this test:
+the same size and shape as a 4B Qwen model in Q4_K_M (4.02 billion weights, 2.4 GB file), with random
+weights, so the speed is right but the words are nonsense. Two runs each, three answers of 64 word pieces
+(tokens) per run.
+
+| | v0.6 | v0.7 |
+|---|---|---|
+| Model load time | 2.9 to 3.3 s | 2.7 to 2.9 s |
+| Writing speed (tokens a second) | 9.0 to 9.1 | 8.2 to 9.0 |
+| Reading speed (prompt tokens a second) | 98 | 91 to 92 |
+| Memory the model needs (weights, 8,192-token memory, working space) | about 3.7 GB | about 3.7 GB |
+
+v0.7's llama.cpp is a newer version; it writes at the same speed and reads the prompt about 6% slower on
+this machine. The process showed 6.0 GB in use on both, because on this Intel chip (it has AMX) llama.cpp
+keeps a second, rearranged copy of the weights; the figure in the table leaves that copy out. On a
+computer with 8 GB that leaves room for the system and the desk, as the next table shows.
+
+**Boot and idle memory.** Each x86 ISO booted once in an 8 GB, 4-CPU VM (UEFI, virtio-vga), with a
+screenshot every 5 seconds. Idle memory is what the system uses 3 minutes after the desk appears, with no
+model loaded, from the VM's memory report (total minus available).
+
+| | v0.6 | v0.7 |
+|---|---|---|
+| Power on to the full-size desk (emulated) | about 144 s | about 128 s (the AI service is still starting) |
+| Memory in use at idle, no model | 684 MB | 714 MB |
+
+v0.7 shows the desk while the AI service is still starting, so treat the start-up times as about the same.
+v0.7 uses about 30 MB more at idle (the injection guard, policies and the new pages). One run each.
+
+**Task success and guard tests.** The injection guard passed all 73 attacks and the policy check all 87
+checks. Task success with a real model (`aios-model-compare`, 30 tasks) can only be scored with a real
+model; with the stand-in, the comparison tool itself passed 30 of 30.
+
+## Not done
+
+- virtio-gpu-gl-pci (UTM's "GPU supported" card on Apple Silicon) still can't be tested here: the build
+  machine has no graphics chip for the GL part.
+- Real Macs, VirtualBox and VMware were not tried; only QEMU, which UTM uses.
+- Real Google, Microsoft 365, Zoom, Tavily, Brave, Firefox, Thunderbird and real models weren't reachable
+  from the build machine; those parts were tested against stand-ins.
+- Task success with a real model (`aios-model-compare`) needs a real model; Alex can run it on a Mac.
+- The password box was tested with a stand-in; the real polkit and bubblewrap were not run end to end.
+
 # v0.6 test results (13 Dec 2026)
 
 ISOs: `agent-os-0.6.0-ubuntu-amd64.iso` and `agent-os-0.6.0-ubuntu-arm64.iso`,

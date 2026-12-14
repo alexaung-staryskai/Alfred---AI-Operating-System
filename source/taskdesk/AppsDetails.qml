@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls.Basic
 
 // Apps inventory, right: the details of what is picked (an app or model, an account, a path, a library or a
-// kernel part), with Open and Remove for apps. Remove asks first (a card); apps that came with Agent-OS can't be
+// kernel part), with Open and Remove for apps. Remove asks first (a card); apps that came with Svareon can't be
 // removed here.
 Rectangle {
     id: dp
@@ -40,7 +40,7 @@ Rectangle {
             d.kicker = a.kind === "tool" ? "Command" : "App"; d.title = a.name
             d.sub = "Version " + (a.ver || a.version || "?") + " · " + a.source
             var files = full ? full.files : ((a.path || {}).files || 0)
-            d.rows = [["Installed", (a.date || "?") + " · " + (a.by === "you" ? "by you" : a.by === "dependency" ? "with another app" : "with Agent-OS")],
+            d.rows = [["Installed", (a.date || "?") + " · " + (a.by === "you" ? "by you" : a.by === "dependency" ? "with another app" : "with Svareon")],
                       ["Runs as", uniq((a.chains || []).map(function(c) { return (users[c[0]] || {}).label })).join(" and ")],
                       ["Size", ((full && full.size_h) || a.size_h || "?") + (files ? " · " + Number(files).toLocaleString(Qt.locale("en_US"), "f", 0) + (files === 1 ? " file" : " files") : "")],
                       ["Uses", uniq((a.chains || []).map(function(c) { return (deps[c[1]] || {}).label })).join(", ")],
@@ -172,7 +172,7 @@ Rectangle {
             Rectangle {
                 visible: btns.removable
                 Layout.fillWidth: true; Layout.preferredWidth: 100; implicitHeight: 34; radius: app.th.radius
-                color: rmma.containsMouse ? (app.th.dark ? "#2a1410" : "#fde8ea") : app.th.card
+                color: rmma.containsMouse ? app.th.dangerSoft : app.th.card
                 border.width: 1; border.color: app.th.danger
                 Text { anchors.centerIn: parent; text: app.th.up("Remove…"); font.family: app.th.font; font.pixelSize: app.fs(13)
                        font.weight: Font.DemiBold; font.letterSpacing: app.th.caps ? 1 : 0; color: app.th.danger }
@@ -184,7 +184,7 @@ Rectangle {
             Layout.fillWidth: true; wrapMode: Text.Wrap
             text: btns.a.model ? (btns.a.why_not || "")
                 : btns.removable ? "Remove asks you first and shows which shared parts stay for other apps."
-                : (btns.a.why_not || "Part of Agent-OS, so it can't be removed here.")
+                : (btns.a.why_not || "Part of Svareon, so it can't be removed here.")
             font.family: app.th.font; font.pixelSize: app.fs(11.5); color: app.th.muted
         }
     }

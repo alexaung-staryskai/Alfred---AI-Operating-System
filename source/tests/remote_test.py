@@ -234,7 +234,7 @@ def test_totp(tmp):
     sec = totp.new_secret()
     check("secret is 160-bit base32", len(totp._key(sec)) == 20)
     u = totp.uri(sec, "TEST-PC")
-    check("otpauth URI", u.startswith("otpauth://totp/Agent-OS%3ATEST-PC?") and "secret=" + sec in u and "period=30" in u, u)
+    check("otpauth URI", u.startswith("otpauth://totp/Svareon%3ATEST-PC?") and "secret=" + sec in u and "period=30" in u, u)
     keys = Keys()
     path = os.path.join(tmp, "totp.json")
     a = totp.Authenticator(keys, path)
@@ -399,7 +399,7 @@ def test_phone(tmp, auth, clock, secret):
     check("phone.json kept private (0600)", oct(os.stat(ps.path).st_mode & 0o777) == "0o600")
 
     s, b, h = cl.req("GET", "/")
-    check("serves the app page", s == 200 and b"Agent-OS" in b.get("_raw", b""), s)
+    check("serves the app page", s == 200 and b"Svareon" in b.get("_raw", b""), s)
     check("page has a strict Content-Security-Policy", "script-src 'self'" in h.get("Content-Security-Policy", ""))
     check("no CORS headers", not any(k.lower().startswith("access-control") for k in h))
     for f in ("/app.js", "/style.css", "/manifest.webmanifest", "/sw.js", "/icon.svg", "/p", "/verify"):
@@ -1017,7 +1017,7 @@ async function settle() { for (let i = 0; i < 6; i++) await tick(); }
     r.$('pairYes').click(); await settle();
     check('"The numbers match" pairs and keeps the device key on the phone', r.ls.d['aios.key'] === 'K'.repeat(43) && !r.$('pairInstall').hidden);
     r.$('installNo').click(); await settle();
-    check('then the app opens on Home', !r.$('app').hidden && !r.$('home').hidden && r.$('pageTitle').textContent === 'Agent-OS');
+    check('then the app opens on Home', !r.$('app').hidden && !r.$('home').hidden && r.$('pageTitle').textContent === 'Svareon');
     check('requests carry the device key', r.comp.calls.filter(c => c.url.endsWith('/state')).every(c => c.key === 'K'.repeat(43)));
     check('top bar: same Wi-Fi line and Stop', r.$('connLine').textContent === 'TEST-PC · same Wi-Fi' && r.$('stopLabel').textContent === 'Stop');
     check('AI is acting line', !r.$('acting').hidden && r.$('actingText').textContent === 'AI is acting on TEST-PC · typing in Writer');

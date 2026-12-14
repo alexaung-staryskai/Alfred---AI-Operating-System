@@ -21,11 +21,11 @@ env -i PATH="$T/bin:/usr/bin:/bin" HOME="$T/home" FAKE_WLR_STATE="$T/wlr.json" A
   AIOS_PORT=$P AIOS_LLAMA_PORT=$((P+1)) AIOS_EMBED_PORT=$((P+2)) AIOS_TOKEN="$TOK" \
   AIOS_CLOUD_TEST_ANTHROPIC=http://127.0.0.1:$CP AIOS_CLOUD_TEST_OPENAI=http://127.0.0.1:$CP \
   AIOS_WEB_TEST=http://127.0.0.1:$WP \
-  python3 "$SRC/aiosd/aiosd.py" > "$T/aiosd.log" 2>&1 &
+  AIOS_TEST_MODE=1 AIOS_PROTECTED_DIR="$T/guard" AIOS_GUARD_HELPER="$SRC/tests/fake_guard_helper.py" python3 "$SRC/aiosd/aiosd.py" > "$T/aiosd.log" 2>&1 &
 pid=$!
 # Up to a minute for the service to start, longer on a slow machine (AIOS_TEST_TIMEOUT_SCALE).
 N=$(python3 -c "import os;print(int(60*max(1.0,float(os.environ.get('AIOS_TEST_TIMEOUT_SCALE') or 1))))")
-for _ in $(seq 1 "$N"); do python3 -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:'$P'/api/health',timeout=2)" 2>/dev/null && break; sleep 1; done
+for _ in $(seq 1 "$N"); do python3 -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:$P/api/health',timeout=2)" 2>/dev/null && break; sleep 1; done
 CLOUD_PID=$cpid python3 "$SRC/tests/v03_test.py" --base http://127.0.0.1:$P --home "$T/home" --cloud-log "$T/cloud" --web-log "$T/web.log"
 rc=$?
 [ $rc -ne 0 ] && tail -n 40 "$T/aiosd.log"

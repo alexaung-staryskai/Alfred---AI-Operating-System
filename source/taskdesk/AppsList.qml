@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 
 // Apps inventory, left: search, where it came from (Flatpak, apt, .deb), and the list. Each row says whether you
-// installed it or it came with Agent-OS.
+// installed it or it came with Svareon.
 //   items: the rows to show (already filtered by the page); sources: [[value, label], ...]
 Item {
     id: al

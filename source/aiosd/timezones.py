@@ -259,7 +259,7 @@ def run_helper(name, timeout=60):
         return False, last[5:].strip()
     err = (r.stderr or "").strip().splitlines()
     if "password" in (r.stderr or "").lower() or "sudo" in (r.stderr or "").lower():
-        return False, "The time zone couldn't be set: this computer doesn't let Agent-OS change it (no sudo rule)."
+        return False, "The time zone couldn't be set: this computer doesn't let Svareon change it (no sudo rule)."
     return False, "The time zone couldn't be set" + (": " + err[-1][:200] if err else ".")
 
 

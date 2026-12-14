@@ -1143,7 +1143,7 @@
   {
    "id": "power",
    "name": "Power",
-   "about": "Shut down or restart the computer. Agent-OS has its own power menu, which asks before tasks stop.",
+   "about": "Shut down or restart the computer. Svareon has its own power menu, which asks before tasks stop.",
    "state": "block",
    "default": "block",
    "changed": false,

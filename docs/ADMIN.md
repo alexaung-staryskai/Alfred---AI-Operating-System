@@ -1,16 +1,16 @@
-# Agent-OS v0.6 for IT: records, checks and rollout
+# Svareon v0.6 for IT: records, checks and rollout
 
-This page is for whoever looks after Agent-OS for a team. v0.6 is a test
+This page is for whoever looks after Svareon for a team. v0.6 is a test
 build: try it in a virtual machine or on a spare computer first.
 
 ## What the system keeps
 
 | Record | Where | How long |
 |---|---|---|
-| Action log: every file move, rename, trash, edit, command, commit, approval and Undo | Agent-OS menu > Action log | 7 years by default. Settings > Privacy and connectors > "Keep the action log for": 30 days, 90 days, 1 year, 7 years or for ever. A shorter time asks first, and older entries are removed as soon as you choose it |
+| Action log: every file move, rename, trash, edit, command, commit, approval and Undo | Svareon menu > Action log | 7 years by default. Settings > Privacy > "Keep the action log for": 30 days, 90 days, 1 year, 7 years or for ever. A shorter time asks first, and older entries are removed as soon as you choose it |
 | Copies of changed files, for Undo | `snapshots/` in the data folder (below) | 30 days |
 | Tasks and their conversations | The data folder (below) | Until you delete the task |
-| History: every task with its outcome (finished, declined, blocked, failed, stopped, undone, not sent because of Stop) | Desk > History | 90 days by default. Settings > Privacy and connectors > "Keep history for": 30 days, 90 days or 1 year |
+| History: every task with its outcome (finished, declined, blocked, failed, stopped, undone, not sent because of Stop) | Desk > History | 90 days by default. Settings > Privacy > "Keep history for": 30 days, 90 days or 1 year |
 | Paired phones, Telegram bot key, authenticator secret | The data folder, files readable only by the user (mode 0600, folders 0700) | Until you unpair, remove the bot key or set up the authenticator again |
 | Memory notes | `~/Documents/Memory/` (Markdown) | Until you forget them; Forget asks first |
 | Cloud API key (only if cloud mode is on) | `~/.local/share/aios/keys.json`, readable only by the user | Until removed in Settings |
@@ -42,11 +42,13 @@ is lost at shutdown).
 - Each action log row and Safety page row says **how it was allowed and from
   where**: at the desk, from a paired phone (by name) or from Telegram, and
   which check was used (the device key, an authenticator code).
-- **Sending mail and answering invites** are off for each connector until
-  someone switches them on in Settings > Privacy and connectors. Even then a
-  mail goes only after Send is pressed on its card, with 10 seconds to undo.
-  A new address, a changed bank account in an outgoing mail, or an invite that
-  overlaps another event shows as a warning on the card.
+- **Mail is never sent by the AI.** Since v0.7 it reads mail only through
+  Thunderbird with the Svareon add-on (Tools and connections > Mail through
+  Thunderbird), and its drafts open in Thunderbird, where a person presses Send.
+  **Answering invites** is off until someone switches it on in Tools and
+  connections > Microsoft 365, which asks for the computer password. A new
+  address, a changed bank account in a draft, or an invite that overlaps another
+  event shows as a warning on the card.
 - File edits default to **Allow once**; "for this task" is a separate choice.
 - Every file read outside the task's folder, every write, command, install,
   calendar change and connector action asks on a **Needs you** card. A short
@@ -55,7 +57,7 @@ is lost at shutdown).
   without `-c`, `top` without `-b -n`) are not on that list.
 - Text from files, mail and web pages is checked for hidden text and for orders
   aimed at an AI. A mail or file that asks to pay a new or changed bank account
-  gets a fraud warning; nothing is ever paid by Agent-OS.
+  gets a fraud warning; nothing is ever paid by Svareon.
 - Tools and connections: each MCP server has its own permissions; a local
   server's program is fingerprinted when added and shows as changed if it
   changes; servers signed with a key in `/opt/aios/keys/trusted` show their
@@ -81,7 +83,7 @@ is lost at shutdown).
 
 ## Problem reports
 
-Agent-OS menu > Help and problem report writes a plain-text report to
+Svareon menu > Help and problem report writes a plain-text report to
 Documents. API keys, tokens, passwords and sign-in links are taken out before
 it is saved. Nothing is sent anywhere; the user decides where the file goes.
 
@@ -91,19 +93,19 @@ The Apps page lists every app (apt, .deb files, Flatpak) and every AI model,
 read offline from the system's own records: `/var/lib/dpkg/status` and
 `info/*.list`, `/var/lib/apt/extended_states` and `/var/log/apt/history.log*`,
 Flatpak installs and their permissions, `.desktop` files, `/etc/group` and the
-owner and permissions of each file. "Came with Agent-OS" means the package is
+owner and permissions of each file. "Came with Svareon" means the package is
 in `/opt/aios/base-packages.txt`, written by `build-iso.sh` from `dpkg-query`
 when the image is built; without that file, Essential and required packages
-and what was installed with the system count as Agent-OS's, and installs
+and what was installed with the system count as Svareon's, and installs
 someone asked for (`Requested-By` in apt's log) count as the user's.
 
 - Export list (SBOM) writes a CycloneDX 1.5 JSON file to
-  `~/Documents/agent-os-apps-<date>.cdx.json`: every installed package with
+  `~/Documents/svareon-apps-<date>.cdx.json`: every installed package with
   its purl and who installed it, Flatpaks, and the AI models.
 - Remove asks first on a card, then runs `/opt/aios/bin/aios-app-remove`
   through sudo (listed in `/etc/sudoers.d/aios`). The helper refuses
   packages on the base list, Essential or required packages, and any removal
-  that would take one of them with it. Apps that came with Agent-OS can't be
+  that would take one of them with it. Apps that came with Svareon can't be
   removed from the page. Each removal is in the action log as `app.remove`.
 - The AI models tab shows each model's permissions (Allowed, Asks first,
   No) from the permission map. Model files are read-only to the agent; the
@@ -171,7 +173,7 @@ command sandbox; the rules only decide whether the user is asked first.
   group, and any single command, is Allowed, Asks first or Blocked; a rule
   for one command beats its group. By default everything asks first, except
   Admin, Disks and Power, which are blocked (they can't work in the sandbox,
-  and Agent-OS has its own power menu and Storage settings).
+  and Svareon has its own power menu and Storage settings).
 - **How a line is decided.** The line is split on `|`, `||`, `&&` and `;`;
   each part's first word counts (after `VAR=1`, a path or quotes), and so do
   wrappers such as `env`, `timeout` and `xargs` and the command they start,
@@ -220,7 +222,7 @@ after the other, and writes one report to `~/Documents/model-compare-YYYYMMDD-HH
 Put the current default first; the others are measured against it. Give
 catalogue ids (the model must be downloaded on the Models page) or paths to
 `.gguf` files. Each model gets its own llama-server on port 7711 with the same
-settings Agent-OS uses (threads, context, GPU, and the draft model where Agent-OS
+settings Svareon uses (threads, context, GPU, and the draft model where Svareon
 would use one; `--no-draft` turns that off). It runs the 20 cases of
 `aios-model-eval` and 11 multi-step tasks (find a file then read it, check the
 calendar then answer a mail on its approval card, search then cite the source,
@@ -235,7 +237,7 @@ and writes at least 80% as many tokens per second. The rule is printed with it.
 It takes about 10 to 20 minutes per model on a laptop CPU (the first answer is
 the slowest, while the tool list is read), so under an hour for three. In a
 virtual machine that emulates another processor rather than virtualising it,
-expect several times longer. Each test model runs next to the model Agent-OS has
+expect several times longer. Each test model runs next to the model Svareon has
 loaded: if free memory is too small, the command says so before it starts and
 tells you how to free it (give an 8 GB virtual machine more memory for the test,
 or add `--force` to try anyway). A model that doesn't load (for example a
@@ -243,13 +245,13 @@ llama.cpp too old for it) is marked as such in the report and the others still r
 
 **Gemma 4 E4B and E2B** are on the Models page for this comparison only. They are
 not recommended and not the default; they can also read pictures and hear audio,
-which Agent-OS doesn't use yet. If their download repository has no Q4_K_M file,
+which Svareon doesn't use yet. If their download repository has no Q4_K_M file,
 the download takes its Q4_0 file, or else its Q8_0 file (bigger).
 
-**LFM3 1.7B** (Liquid AI) can be added to the comparison as `lfm3-1.7b`, but Agent-OS
+**LFM3 1.7B** (Liquid AI) can be added to the comparison as `lfm3-1.7b`, but Svareon
 never downloads it and it isn't on the Models page: its licence, the LFM Open License
 v1.0, is free for commercial use only for organisations under US$10 million in yearly
-revenue, which doesn't fit Agent-OS's Apache-2.0 rule. To test it, read and accept that
+revenue, which doesn't fit Svareon's Apache-2.0 rule. To test it, read and accept that
 licence yourself, download the file ending in `Q4_K_M.gguf` from `LiquidAI/LFM3-1.7B-GGUF`
 on Hugging Face, copy it to the models folder (Settings > Folders shows where) or a USB
 drive named AIOS-MODELS, then run:
@@ -257,6 +259,104 @@ drive named AIOS-MODELS, then run:
     /opt/aios/bin/aios-model-compare qwen3.5-4b gemma-4-e4b gemma-4-e2b lfm3-1.7b
 
 The report marks it "(test only)".
+
+## New in v0.7: locked settings, the injection guard and policies
+
+Only the person at the computer can change the system prompt and profile, policies, settings, app permissions,
+command rules and the limits of connections. Each save asks for the computer password in the system's own password
+box (polkit, `auth_self`), every time. The injection guard is always on and has no setting. Policies (Settings >
+Policies) are checked by every task before the AI reads the prompt; three starter policies are on. The protected
+copies live in `/var/lib/aios-guard` (owned by the `aios-guard` system account). In the action log look for
+`settings.save`, `policy.*` and `guard.*`.
+
+Details, the order of checks, how to test it and the routes that are still open: [SECURITY-v0.7.md](SECURITY-v0.7.md).
+
+## New in v0.7: the Svareon look (themes, wallpapers, boot screens)
+
+**Name.** The system is now called Svareon everywhere you see it (menu, boot menu, phone page, messages). Inside,
+the names stay as they were: the `aios` account, the `aiosd` service, `/opt/aios`, `/var/lib/aios`, the ISO volume
+label `AIOS_LIVE`. The ISO is `svareon-<version>-<distro>-<arch>.iso`. The logos are in `/opt/aios/taskdesk/brand/`.
+
+**Themes.** Four: Default (light), HUD, Helm and **Aurora** (midnight blue, teal for actions, gold for Needs you
+and for the light that shows the AI is acting). Every text colour pair is at least 4.5:1. A **new** install starts
+on Aurora; a computer that ran an older version keeps the theme it had (Default if none was picked; the service
+writes that once at its first v0.7 start). People change it in the menu (Look > Themes) or Settings > Appearance.
+The theme, the Deck wallpaper and "Don't show this again" on the welcome screen are plain screen preferences: they
+never ask for the password, and the AI can't change them (they are settings, which the AI has no tool for).
+
+| Setting | Where it's kept | Default |
+|---|---|---|
+| Theme (`theme`: `default`, `hud`, `helm`, `aurora`) | settings in `aios.db` | Aurora on a new install |
+| Welcome screen hidden (`welcome_hidden`) | settings in `aios.db` | off; Help in the menu has **Show welcome screen** |
+| Deck wallpaper (`wall`) | `deck.json` in the data folder | Wave glow |
+| Change the Deck picture every morning (`daily`) | `deck.json` | off |
+
+**Deck wallpapers.** Eight photos come with Svareon in `/opt/aios/taskdesk/wallpapers/` (1920x1080 JPEG, about
+220 to 350 KB each, small copies in `thumbs/`): Wave glow, Swirl, Ribbon, Constellation, Star arc, Orbit, Northern
+lights and Glass panes. Calm, the v0.6 gradient, stays a choice, and so does your own picture. They show on the Deck
+only; Home and Dashboard keep the plain theme background, and the cards stay solid. With "Change the Deck picture
+every morning" on, the first time the Deck shows after local midnight it moves to the next photo (after the last, the
+first); your own picture is never changed. Picked from the Deck's wallpaper button or Settings > Appearance.
+
+**Credits.** The eight Deck photos were made with ChatGPT for Svareon (AI-generated). The list of files and this
+note are in `/opt/aios/taskdesk/wallpapers/CREDITS.txt`; Settings > About shows the same line.
+
+**Boot screens.**
+
+- *Boot menu (GRUB):* the Svareon logo above the choices on midnight blue, 5 seconds before it starts. The theme is
+  on the ISO in `/boot/grub/themes/svareon/`; `build-iso.sh` makes its fonts (`.pf2`) with `grub-mkfont` from DejaVu
+  Sans, which the image ships. It works for amd64 (BIOS and UEFI) and arm64 (UEFI). If the theme, a font or the
+  picture support can't load, GRUB shows its plain text menu with the same three choices: **Start Svareon**, **Safe
+  graphics** (no start-up screen, `nomodeset`) and **Self-test** (results on the serial port). Source:
+  `build/grub.cfg`, `build/grub-theme/svareon/`.
+- *Start-up and shut-down screen (Plymouth):* the logo with three teal dots, and "Shutting down" or "Restarting"
+  when it applies. It is a script theme in `/usr/share/plymouth/themes/svareon/`, set as the default before the
+  initramfs is built, so it shows from the first second. Only the normal boot entry has `quiet splash`; the other two
+  have `plymouth.enable=0`. Nothing waits on it: the tty1 log-in quits Plymouth before the desk starts (at most 5
+  seconds), and `plymouth-quit-wait` gives up after 8 seconds. To turn it off on an installed computer, remove
+  `splash` from `GRUB_CMDLINE_LINUX_DEFAULT` in `/etc/default/grub` and run `sudo update-grub`.
+- The pictures for both are made by `build/boot-art/make-boot-art.py` from the logo; `tests/check_plymouth_script.py`
+  checks the start-up script without a boot.
+
+## New in v0.7: search services, news feeds, the Home window and Office files
+
+**Search and news** (Settings > Search and news). The AI searches with the services that are on, in the order you set:
+Tavily (suggested), Brave Search, your own SearXNG server, then DuckDuckGo, which is always last. Tavily and Brave
+need a free API key; the person types it on that page. Keys are kept with the other connector keys in
+`~/.local/share/aios/keys.json` (mode 0600, inside the data folder that the sandbox hides). The desk only ever gets
+the last four characters back, and keys never go into the service log or the action log (the log says "Saved the
+Tavily key", nothing more). The AI's tools can't read or change any of this.
+
+- Each search still asks first, on one card that names the service and the ones after it.
+- If a service fails (blocked, over its monthly allowance, bad key, network), the next one is tried. A blocked
+  service rests for 15 minutes, one over its allowance for an hour.
+- When every service fails, the task **stops searching after that first block**, finishes with what it has, and
+  tells the person what to fix ("add a Tavily key in Settings, Search and news"). Older versions retried up to eight
+  times.
+- The same search within an hour uses the saved results (`search-cache.json`, mode 0600) and sends nothing. Changing
+  a key, the order or the server clears them; so does Clear saved results.
+- Switching a service on, putting one back on the list or changing the SearXNG server is a protected setting
+  (`search_order`, `search_engine`) and asks for the computer password. Turning one off or moving it down saves
+  without it. Adding or replacing a key doesn't ask, because a key alone doesn't send anything anywhere new.
+- Your policies still apply: "Keep it on this computer" and a Block or Ask policy on "Web search" stop the search and
+  the news feeds the same way.
+
+**News feeds** (same page). The briefing reads RSS or Atom feeds instead of searching for news. Suggested feeds:
+CNA (on), BBC World, BBC Asia, Al Jazeera, The Guardian World, NPR and Hacker News (off). The person can add up to 20
+feeds of their own. Feeds are read by the sandboxed reader, a feed with a DOCTYPE or entities is refused, only
+http(s) links are kept, and headlines go through the injection guard like any page. Reading the feeds doesn't ask on
+a card (the person picked them), but it is written to the action log as `news.read`.
+
+**Home** (Settings > Home). The circle shows finished tasks from the last 1, 2, 3 (default), 7 or 30 days, and at most
+8, 14 (default) or 20 tasks at once. Running tasks, tasks that need you and repeating tasks always show. The line
+under "Your agent" says the window in words, with a Change link.
+
+**Office files.** When the AI saves a `.odt`, `.docx`, `.ods`, `.xlsx`, `.csv` or `.pdf`, it writes a real file of
+that type: headings, paragraphs, lists and tables in documents; in spreadsheets numbers, amounts, percentages and dates
+are stored as numbers, so they add up in LibreOffice. LibreOffice makes the `.docx`, `.xlsx` and `.pdf` when it is
+installed (about 2 seconds); without it the `.docx` and `.xlsx` are written by Svareon itself and a `.pdf` is refused
+with a plain sentence. Old `.doc`/`.xls` and slides (`.pptx`, `.odp`) are refused with a sentence that says what to use
+instead. Each save asks first on its card and has Undo in the action log.
 
 ## New in v0.6: settings to check
 
@@ -272,19 +372,21 @@ The report marks it "(test only)".
 Every change to these settings is written to the action log as a settings change,
 with the old and new values.
 
-## Hosts Agent-OS contacts
+## Hosts Svareon contacts
 
 Nothing is contacted until the user switches the feature on.
 
 | Feature | Hosts |
 |---|---|
 | Model downloads | huggingface.co |
-| Voice and screen-reading packs | raw.githubusercontent.com (this project's repository), checked against the Agent-OS signature; voice models from huggingface.co |
+| Voice and screen-reading packs | raw.githubusercontent.com (this project's repository), checked against the Svareon signature; voice models from huggingface.co |
 | Google Workspace | accounts.google.com, oauth2.googleapis.com, openidconnect.googleapis.com, www.googleapis.com, gmail.googleapis.com, docs.googleapis.com, sheets.googleapis.com, slides.googleapis.com, people.googleapis.com |
 | Microsoft 365 | login.microsoftonline.com, graph.microsoft.com |
 | Zoom | zoom.us, api.zoom.us |
 | Code and git | github.com, api.github.com, gitlab.com (or your GitLab), your own git server |
 | Telegram bot | api.telegram.org |
+| Web search (asks each time) | api.tavily.com, api.search.brave.com, your SearXNG server, html.duckduckgo.com: only the services that are on |
+| News feeds | the feeds that are on (default: www.channelnewsasia.com) |
 | Cloud models (off by default) | the provider you add |
 
 ## Tokens: where they are and how to take them back
@@ -295,7 +397,7 @@ disk when there is one). The file is not encrypted, so turn on full-disk encrypt
 when you install to a laptop. To take access back:
 
 - **Google:** press Disconnect on the Google Workspace page, which deletes the key
-  and asks Google to take back its access, or remove Agent-OS at
+  and asks Google to take back its access, or remove Svareon at
   myaccount.google.com/permissions.
 - **GitHub or GitLab:** delete the token in the service's own settings, then press
   Disconnect on the Code and git page.
@@ -307,7 +409,7 @@ when you install to a laptop. To take access back:
   file an administrator can lock, and custom policies on prompts and data, are
   planned for v0.7 (the policy engine).
 - **One account per service:** one Google account and one git account at a time.
-- **Not tried for real:** Google sign-in with one press needs the Agent-OS Google app,
+- **Not tried for real:** Google sign-in with one press needs the Svareon Google app,
   which Google still has to verify. Until then, add your own client ID. The git and
   Google tools were tested against stand-in services, not the real ones.
 

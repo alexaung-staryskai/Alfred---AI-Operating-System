@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Media tests for Agent-OS v0.5: voice (push-to-talk, meeting notes, speech models, spoken answers) and reading the
+"""Media tests for Svareon v0.5: voice (push-to-talk, meeting notes, speech models, spoken answers) and reading the
 screen (screenshots, tesseract, the optional vision model). Runs on any Linux machine with Python 3: whisper-cli,
 the microphone, grim/slurp and llama-server are stand-ins (tests/fake_*.py). If /usr/bin/tesseract with English is
 installed, it also reads a picture drawn here with plain Python.

@@ -1,4 +1,4 @@
-/* Agent-OS phone app: pairing, Home, Needs you, History, Safety, offline, and the passkey page
+/* Svareon phone app: pairing, Home, Needs you, History, Safety, offline, and the passkey page
    that Telegram's Verify button opens. Plain JavaScript, no libraries, nothing from the internet.
    Everything shown is built with textContent, never as HTML, because cards carry text from outside.
    Licensed under the Apache License, Version 2.0. */
@@ -59,10 +59,10 @@ var AIOS = (function () {
     for (var i = 0; i < all.length; i++) all[i].textContent = st.pc || 'your computer';
   }
   function applyTheme(t) {
-    st.theme = t === 'helm' ? 'helm' : 'default';
+    st.theme = t === 'helm' || t === 'aurora' ? t : 'default';
     doc.body.className = 'th-' + st.theme;
     var m = doc.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', st.theme === 'helm' ? '#000000' : '#f7f5f1');
+    if (m) m.setAttribute('content', st.theme === 'helm' ? '#000000' : st.theme === 'aurora' ? '#051528' : '#f7f5f1');
   }
   var toastTimer = null;
   function toast(msg) {
@@ -247,7 +247,7 @@ var AIOS = (function () {
             st.install.prompt();
             st.install.userChoice.then(function () { st.install = null; appInit(); });
           } else {
-            pairMsg('Use the steps above in your browser\'s menu. Then open Agent-OS from your Home Screen.', false);
+            pairMsg('Use the steps above in your browser\'s menu. Then open Svareon from your Home Screen.', false);
           }
         };
         $('installNo').onclick = function () { appInit(); };
@@ -366,8 +366,8 @@ var AIOS = (function () {
   function render() {
     if (!st.key || $('app').hidden) return;
     var s = st.state || {}, off = st.offline || !st.state, frozen = !!s.frozen && !off;
-    var titles = { home: 'Agent-OS', approve: 'Needs you', history: 'History', safety: 'Safety' };
-    $('pageTitle').textContent = titles[st.tab] || 'Agent-OS';
+    var titles = { home: 'Svareon', approve: 'Needs you', history: 'History', safety: 'Safety' };
+    $('pageTitle').textContent = titles[st.tab] || 'Svareon';
     $('connDot').className = 'dot' + (off ? '' : (frozen ? ' danger' : ' good'));
     $('connLine').textContent = (st.pc || 'Your computer') + (off ? ' · not reachable' : (s.mode === 'tunnel' ? ' · secure tunnel' : ' · same Wi-Fi'));
     var sb = $('stopBtn');
@@ -392,7 +392,7 @@ var AIOS = (function () {
       if (st.tab === 'safety') renderSafety();
     }
     var inp = $('askInput');
-    inp.placeholder = off ? 'Write a request to send later…' : (frozen ? 'AI is stopped. Resume to send requests.' : 'Ask Agent-OS on ' + st.pc + '…');
+    inp.placeholder = off ? 'Write a request to send later…' : (frozen ? 'AI is stopped. Resume to send requests.' : 'Ask Svareon on ' + st.pc + '…');
     inp.disabled = frozen;
     $('sendBtn').disabled = frozen;
     $('replying').hidden = !st.replyTo;
@@ -406,7 +406,7 @@ var AIOS = (function () {
     $('homeBadge').hidden = !(n && !off && cur !== 'home');
     $('homeBadge').textContent = String(n);
     if (typeof navigator !== 'undefined' && navigator.setAppBadge) { try { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } catch (e) { /* not supported */ } }
-    doc.title = n ? '(' + n + ') Agent-OS' : 'Agent-OS';
+    doc.title = n ? '(' + n + ') Svareon' : 'Svareon';
   }
   function renderOffline() {
     var seen = st.lastSeen ? ' Last seen ' + hhmm(st.lastSeen) + '.' : '';

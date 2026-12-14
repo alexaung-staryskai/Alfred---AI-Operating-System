@@ -1,4 +1,4 @@
-/* Agent-OS phone app service worker: keeps the app's own files (the shell) so the app can open
+/* Svareon phone app service worker: keeps the app's own files (the shell) so the app can open
    and say "Can't reach the computer" when it is away. It never stores answers, cards or anything
    from /phone/api/. Licensed under the Apache License, Version 2.0. */
 'use strict';

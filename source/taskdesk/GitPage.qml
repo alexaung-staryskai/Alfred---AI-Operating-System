@@ -229,7 +229,7 @@ Item {
                 }
             }
             Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
-                   text: "Every connection runs on this computer. Nothing goes through an Agent-OS server. Keys are kept in a private file on this computer that only you can read (not encrypted), never in the AI's memory or the action log." }
+                   text: "Every connection runs on this computer. Nothing goes through a Svareon server. Keys are kept in a private file on this computer that only you can read (not encrypted), never in the AI's memory or the action log." }
         }
     }
 
@@ -276,7 +276,7 @@ Item {
                        color: connectBox.flow.state === "failed" ? app.th.amberText : app.th.muted
                        text: connectBox.flow.state === "failed" ? (connectBox.flow.error || "The sign-in didn't finish.")
                            : connectBox.flow.state === "saving" ? "Key received. Saving it…"
-                           : connectBox.flow.state === "done" ? "Key saved." : "Waiting for you to finish in the browser. Agent-OS never sees your password." }
+                           : connectBox.flow.state === "done" ? "Key saved." : "Waiting for you to finish in the browser. Svareon never sees your password." }
             }
             // token
             ColumnLayout {

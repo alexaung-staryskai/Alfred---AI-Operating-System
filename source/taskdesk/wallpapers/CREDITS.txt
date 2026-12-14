@@ -1,0 +1,21 @@
+Svareon Deck wallpapers
+=======================
+
+The eight pictures in this folder were made by the Svareon product owner with ChatGPT,
+OpenAI's image tool, in December 2026, for Svareon. They are AI-generated pictures, not
+photographs or human-made artwork, and come with Svareon by the owner's choice.
+
+  01-wave-glow.jpg         Wave glow (the Deck's default)
+  02-swirl.jpg             Swirl
+  03-ribbon.jpg            Ribbon
+  04-constellation.jpg     Constellation
+  05-star-arc.jpg          Star arc
+  06-orbit.jpg             Orbit
+  07-northern-lights.jpg   Northern lights
+  08-glass-panes.jpg       Glass panes
+
+The originals were 1611x976 pictures; these copies were scaled to 1920x1080 (Lanczos, a light
+sharpen and a small crop at the top and bottom) and saved as JPEG. thumbs/ holds 384x216 copies
+for the wallpaper picker.
+
+The Svareon name and the ascending wings logo (../brand/) belong to the Svareon product owner.

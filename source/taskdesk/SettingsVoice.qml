@@ -34,7 +34,7 @@ ColumnLayout {
         vc.confirmRemove = ""
         app.api("POST", "/api/addons/" + action, { name: name }, function(o, code) {
             if (code === 409 && o && o.error) app.say(o.error)
-            else if (code === 404) app.say("Add-ons need a newer Agent-OS service.")
+            else if (code === 404) app.say("Add-ons need a newer Svareon service.")
             vc.load(); app.refresh()
         })
     }
@@ -149,7 +149,7 @@ ColumnLayout {
                                       app.api("POST", "/api/voice/model", { name: modelData.id || modelData.name }, function(o, code) {
                                           vc.busy = ""
                                           if (code === 200) app.say(modelData.have ? "Now using " + modelData.name + "." : "Downloading " + modelData.name + "…")
-                                          else if (code === 404) app.say("This needs a newer Agent-OS service.")
+                                          else if (code === 404) app.say("This needs a newer Svareon service.")
                                           vc.load(); app.refresh() }) } }
                         }
                     }
@@ -186,7 +186,7 @@ ColumnLayout {
                     RowLayout { Layout.fillWidth: true; spacing: 8
                         Btn { visible: !parent.parent.parent.meet; kind: "primary"; text: "Start meeting notes"; enabled2: vc.cur !== "" && !app.frozen
                               onClicked: app.api("POST", "/api/voice/meeting", { action: "start", title: "Meeting" }, function(o, code) {
-                                  if (code === 404) app.say("This needs a newer Agent-OS service.")
+                                  if (code === 404) app.say("This needs a newer Svareon service.")
                                   else if (code === 409 && o && o.error) app.say(o.error)
                                   app.refresh() }) }
                         Btn { visible: !!parent.parent.parent.meet; text: "End and save"
@@ -230,7 +230,7 @@ ColumnLayout {
                     Btn { visible: !vc.vis.model && !visPanel.getting; kind: "primary"; enabled2: vc.vis.ram_ok !== false
                           text: "Get " + (vc.vis.name_offer || (vc.visOffer ? vc.visOffer.name : "the vision model")) + (vc.vis.size_h ? " (" + vc.vis.size_h + ")" : "")
                           onClicked: app.api("POST", "/api/ocr/vision", { action: "get" }, function(o, code) {
-                              if (code === 404) app.say("This needs a newer Agent-OS service."); vc.load(); app.refresh() }) }
+                              if (code === 404) app.say("This needs a newer Svareon service."); vc.load(); app.refresh() }) }
                     Btn { visible: visPanel.getting; text: "Cancel"
                           onClicked: app.api("POST", "/api/ocr/vision", { action: "cancel" }, function() { vc.load(); app.refresh() }) }
                     Btn { visible: !!vc.vis.model; text: "Remove"

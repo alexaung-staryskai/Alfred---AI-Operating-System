@@ -26,7 +26,7 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true
                     Text { Layout.fillWidth: true
-                           text: !desk.ip ? "" : desk.ip.failed ? "The install stopped" : desk.ip.pct >= 100 ? "Agent-OS is installed" : "Installing Agent-OS on this disk"
+                           text: !desk.ip ? "" : desk.ip.failed ? "The install stopped" : desk.ip.pct >= 100 ? "Svareon is installed" : "Installing Svareon on this disk"
                            font.family: app.th.font; font.pixelSize: app.fs(16); font.weight: Font.DemiBold; color: app.th.text }
                     Text { visible: !!desk.ip && !desk.ip.failed && desk.ip.pct < 100; text: desk.ip ? Math.floor(desk.ip.pct) + "%" : ""
                            font.family: app.th.mono; font.pixelSize: app.fs(20); font.weight: Font.Bold; color: app.th.primary }

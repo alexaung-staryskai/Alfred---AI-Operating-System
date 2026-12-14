@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Agent-OS Writer helper (v0.6): drives LibreOffice Writer from the inside, through LibreOffice's own scripting
+"""Svareon Writer helper (v0.6): drives LibreOffice Writer from the inside, through LibreOffice's own scripting
 interface (UNO), never the mouse or the keyboard. aiosd starts it (aiosd/writer.py) and talks to it in JSON lines on
 stdin and stdout, one request and one answer per line. It runs with the Python that has the uno module (python3 on
-Agent-OS; AIOS_UNO_PYTHON elsewhere), so aiosd itself never loads LibreOffice code.
+Svareon; AIOS_UNO_PYTHON elsewhere), so aiosd itself never loads LibreOffice code.
 
 Requests ({"op": ...}) and what they do:
   start                    connect to Writer, starting it with a private pipe if it isn't listening yet
   new                      a new, blank Writer document in its own window; your key presses in it are noticed
   para  {style}            start a new paragraph: h1, h2, meta or p (Heading 1, Heading 2, Subtitle, Text Body)
   type  {text}             add text at the end of the document, as the AI writes it
-  save  {path}             save the new document as an .odt file (never over a file that is already there)
+  save  {path}             save the new document as .odt, or .docx when the name ends so (never over a file that is already there)
   read                     the document in the window in front: title, file, text, words, and other Writer windows
   insert_top {title, lines}  put a short summary at the top of the front document, as one step Ctrl+Z takes out
   close                    close the document this helper made, without saving
@@ -159,7 +159,9 @@ def op_save(r):
     path = os.path.abspath(r["path"])
     if os.path.exists(path):
         return {"ok": False, "error": "a file with that name is already there"}
-    doc.storeAsURL(uno.systemPathToFileUrl(path), (prop("FilterName", "writer8"), prop("Overwrite", False)))
+    # v0.7: the file is the type its name says: a Word file (.docx) is saved by Writer's own Word filter
+    filt = {".docx": "MS Word 2007 XML", ".doc": "MS Word 97"}.get(os.path.splitext(path)[1].lower(), "writer8")
+    doc.storeAsURL(uno.systemPathToFileUrl(path), (prop("FilterName", filt), prop("Overwrite", False)))
     return {"ok": True, "path": path}
 
 

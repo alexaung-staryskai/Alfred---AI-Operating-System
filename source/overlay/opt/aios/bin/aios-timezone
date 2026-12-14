@@ -1,5 +1,5 @@
 #!/bin/bash
-# Agent-OS: set the computer's time zone, after you pick one on the Welcome screen or in Settings > Display.
+# Svareon: set the computer's time zone, after you pick one on the Welcome screen or in Settings > Display.
 #   aios-timezone set <Area/City>      for example: aios-timezone set Europe/Berlin
 # The name must be a zone file under /usr/share/zoneinfo (not posix/ or right/). Uses timedatectl when systemd's
 # timedated answers, else points /etc/localtime at the zone file; /etc/timezone is written either way.

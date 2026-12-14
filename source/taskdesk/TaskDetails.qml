@@ -150,7 +150,7 @@ Rectangle {
     property string eDate: ""              // once: YYYY-MM-DD
     property string eFolder: "~/Downloads"
     property string eMatch: "*"
-    property string eService: "google"
+    property string eService: "thunderbird"   // v0.7: all mail comes through Thunderbird
     property string eWords: ""
     property string ePrompt: ""
     property string eProject: ""
@@ -166,7 +166,7 @@ Rectangle {
         eMonth = s.month || (s.every === "year" ? new Date().getMonth() + 1 : 1)
         eFolder = tr.type === "file" ? String(tr.folder || "~/Downloads").replace(app.home, "~") : "~/Downloads"
         eMatch = tr.type === "file" ? (tr.match || "*") : "*"
-        eService = tr.type === "mail" ? (tr.service || "google") : "google"
+        eService = "thunderbird"
         eWords = tr.type === "mail" ? (tr.match || "") : ""
         ePrompt = (t.trigger ? tr.prompt : s.prompt) || ""
         eProject = t.project || ""
@@ -553,12 +553,12 @@ Rectangle {
                                 Answer { src: turn.m.text || ""; visible: (turn.m.text || "").length > 0 }
                                 Repeater { model: turn.you ? [] : (turn.m.charts || []); delegate: ChartView { c: modelData } }
                                 Text { Layout.fillWidth: true; visible: !turn.you && d.isDraft(turn.m.text); wrapMode: Text.WordWrap
-                                       text: "Draft only. Agent-OS can't send email: Copy puts just the email on the clipboard for your mail app."
+                                       text: "Draft only. Svareon can't send email: Copy puts just the email on the clipboard for your mail app."
                                        font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.amberText }
                                 RowLayout {
                                     Layout.fillWidth: true; spacing: 8
                                     Text { Layout.fillWidth: true
-                                           text: "Agent-OS · " + app.hm(turn.m.t)
+                                           text: "Svareon · " + app.hm(turn.m.t)
                                                  + (turn.m.status === "failed" ? " · didn't finish" : turn.m.status === "stopped" ? " · stopped" : "")
                                            font.family: app.th.font; font.pixelSize: app.fs(11)
                                            color: turn.m.status === "failed" ? app.th.danger : app.th.muted }
@@ -610,6 +610,14 @@ Rectangle {
                         }
                     }
                 }
+                // v0.7: the Policy check step, before the AI read the request (its Ask me buttons are on the AccessCard)
+                Rectangle {
+                    visible: !!d.t.policy && !(d.t.request && d.t.request.kind === "policy.ask")
+                    Layout.fillWidth: true; implicitHeight: pcx.implicitHeight + 22
+                    radius: app.th.cardRadius; color: "transparent"; border.width: 1; border.color: app.th.line
+                    PolicyCheck { id: pcx; x: 14; y: 11; width: parent.width - 28; p: d.t.policy || ({}); taskId: d.tid }
+                }
+                BrowserStrip { Layout.fillWidth: true; t: d.t }      // v0.7: the AI's tab in Firefox
                 AccessCard {
                     Layout.fillWidth: true
                     visible: !!d.t.request
@@ -652,7 +660,7 @@ Rectangle {
                             : d.active ? "Working. You can reply when this turn is finished, or Stop it."
                             : d.t.next_run ? "Next run " + d.when(d.t.next_run) + ". Reply to change what it does; it stays open until you stop it and mark it done."
                             : d.t.trigger ? "It runs " + d.schedText(null, d.t.trigger) + ". Reply to change what it does; it stays open until you stop it and mark it done."
-                            : "Agent-OS finished this turn. Reply to keep going, or press Mark done. Tasks never close by themselves."
+                            : "Svareon finished this turn. Reply to keep going, or press Mark done. Tasks never close by themselves."
                     }
                 }
             }
@@ -831,14 +839,10 @@ Rectangle {
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 4; visible: d.eStart === "mail"
                             Cap { text: "MAIL IN" }
-                            Row {
-                                spacing: 6
-                                Seg { text: "Google mail"; on: d.eService === "google"; onClicked: d.eService = "google" }
-                                Seg { text: "Microsoft mail"; on: d.eService === "microsoft"; onClicked: d.eService = "microsoft" }
-                            }
+                            Note { text: "Thunderbird: the accounts you ticked on the Mail page." }
                             Cap { Layout.topMargin: 6; text: "THAT MENTIONS" }
                             Field { id: fWords; Layout.fillWidth: true; text: d.eWords; placeholder: "invoice, receipt, bill (empty: any new mail)"; onEdited: function(v) { d.eWords = v } }
-                            Note { text: "Checks for new mail every 5 minutes. Connect your mail in Settings first." }
+                            Note { text: "Checks for new mail every 5 minutes while Thunderbird is open. Add the Svareon add-on on the Mail page in Tools and connections first." }
                         }
                         Cap { text: "EACH RUN ASKS" }
                         Field { id: fPrompt; Layout.fillWidth: true; Layout.topMargin: -4; text: d.ePrompt
@@ -1022,10 +1026,10 @@ Rectangle {
                                 Text { Layout.fillWidth: true; visible: !!modelData.detail; elide: Text.ElideMiddle
                                        text: String(modelData.detail || "").split("\n")[0].split(app.home).join("~")
                                        font.family: app.th.mono; font.pixelSize: app.fs(11); color: app.th.muted }
-                                Text { text: (modelData.kind === "guard.block" || modelData.kind === "tool.stopped" ? "Stopped by Agent-OS: nothing was done"
+                                Text { text: (modelData.kind === "guard.block" || modelData.kind === "tool.stopped" ? "Stopped by Svareon: nothing was done"
                                               : modelData.kind === "guard.ask" ? "Warning only: nothing was done"
                                               : modelData.kind === "guard.note" ? "Kept as quoted text: not followed"
-                                              : arow.fixed ? "Fixed by Agent-OS" : modelData.asked ? "You allowed it" : "Allowed without asking") + (modelData.undone ? " · undone " + app.hm(modelData.undone) : "")
+                                              : arow.fixed ? "Fixed by Svareon" : modelData.asked ? "You allowed it" : "Allowed without asking") + (modelData.undone ? " · undone " + app.hm(modelData.undone) : "")
                                        font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                             }
                             Btn { small: true; visible: !!modelData.can_undo; text: "Undo"; onClicked: d.undo(modelData.id) }

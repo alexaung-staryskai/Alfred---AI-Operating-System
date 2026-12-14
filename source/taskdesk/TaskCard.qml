@@ -13,7 +13,7 @@ Panel {
     glow: active
 
     // The answer is Markdown. Pictures and raw HTML are not shown, so an answer can't
-    // make Agent-OS fetch anything from the network.
+    // make Svareon fetch anything from the network.
     function md(s) {
         s = (s || "").trim()
         s = s.replace(/!\[[^\]]*\]\([^)]*\)/g, "")
@@ -57,6 +57,12 @@ Panel {
                 }
             }
         }
+        // v0.7: the Policy check step (and, when a policy says Ask me, the AccessCard below shows its buttons)
+        PolicyCheck {
+            Layout.fillWidth: true
+            visible: !!tc.t.policy && !(tc.t.request && tc.t.request.kind === "policy.ask")
+            p: tc.t.policy || ({}); taskId: tc.t.id || ""; compact: true
+        }
         // Steps (newest four). One Text, so the layout always knows its height.
         Text {
             Layout.fillWidth: true
@@ -65,6 +71,7 @@ Panel {
             font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
             lineHeight: 1.15; wrapMode: Text.NoWrap; elide: Text.ElideRight; maximumLineCount: 4
         }
+        BrowserStrip { Layout.fillWidth: true; t: tc.t }      // v0.7: the AI's tab in Firefox
         AccessCard {
             Layout.fillWidth: true
             visible: !!tc.t.request
@@ -110,7 +117,7 @@ Panel {
                     var parts = []
                     if (tc.t.model) parts.push("Model: " + tc.t.model)
                     if ((tc.t.folders || []).length) parts.push("Folders: " + tc.t.folders.map(function(f) { return f.replace(app.home, "~") }).join(", "))
-                    if (tc.t.tps) parts.push(tc.t.tps + " tokens/s")
+                    if (tc.t.tps) parts.push("about " + app.wordsPerSec(tc.t.tps) + " words/s")
                     if (tc.t.draft) parts.push(tc.t.draft)
                     return parts.join("   ·   ")
                 }

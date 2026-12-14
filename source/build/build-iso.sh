@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the Agent-OS live ISO: amd64 (BIOS + UEFI hybrid) or arm64 (UEFI, for Apple Silicon Macs in UTM).
+# Build the Svareon live ISO: amd64 (BIOS + UEFI hybrid) or arm64 (UEFI, for Apple Silicon Macs in UTM).
 #
 # Usage (as root, on a Debian or Ubuntu build machine):
 #   sudo ./build/build-iso.sh                 # Debian 13 "trixie" base (the target base)
@@ -12,7 +12,7 @@
 # (faster than "base", which starts again from debootstrap).
 # Set LLAMA_VULKAN=0 to leave out the Vulkan graphics backend
 # (an amd64 build needs libvulkan-dev, glslc and spirv-headers on the build machine).
-# Output: dist/local-ai-os-<version>-<distro>-amd64.iso
+# Output: dist/svareon-<version>-<distro>-<arch>.iso
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
@@ -24,7 +24,8 @@ ROOTFS="$WORK/rootfs"
 ISODIR="$WORK/iso"
 DIST="${DIST:-$HERE/dist}"
 LLAMA_SRC="${LLAMA_SRC:-$WORK/llama.cpp}"
-LLAMA_REF="${LLAMA_REF:-master}"
+# Pinned: the commit after it (d6d4bb9, 14 Dec 2026) downloads Shaderc from codeload.github.com at build time.
+LLAMA_REF="${LLAMA_REF:-6f57741}"
 STAGE="${1:-all}"
 
 case "$DISTRO" in
@@ -66,6 +67,7 @@ PKGS="systemd-sysv udev dbus dbus-user-session sudo locales tzdata ca-certificat
   $KERNEL_PKG $LIVE_PKGS initramfs-tools
   network-manager iproute2 iputils-ping wpasupplicant
   python3 sqlite3 parted e2fsprogs dosfstools rsync
+  plymouth polkitd pkexec lxqt-policykit
   bubblewrap libvulkan1 grub2-common $GRUB_PKGS iw wireless-regdb swaylock
   labwc swaybg foot xwayland wlr-randr grim xdg-utils
   pcmanfm-qt qtwayland5 qt5ct qt6-wayland qml-qt6 qml6-module-qtquick qml6-module-qtquick-controls
@@ -79,7 +81,7 @@ PKGS="systemd-sysv udev dbus dbus-user-session sudo locales tzdata ca-certificat
   libgl1-mesa-dri libegl-mesa0 libegl1 libgles2 $EXTRA_PKGS"
 # Voice (whisper.cpp, espeak-ng, ffmpeg) and screen reading (tesseract) are not in the ISO:
 # Settings > AI vision and voice installs them with /opt/aios/bin/aios-addon. The whisper.cpp program is a
-# signed Agent-OS pack built by the "whisper" stage (packs/ next to the ISO).
+# signed Svareon pack built by the "whisper" stage (packs/ next to the ISO).
 
 log() { printf '\n==> %s\n' "$*"; }
 in_chroot() { chroot "$ROOTFS" /usr/bin/env -i HOME=/root PATH=/usr/sbin:/usr/bin:/sbin:/bin DEBIAN_FRONTEND=noninteractive LC_ALL=C "$@"; }
@@ -150,8 +152,9 @@ stage_llama() {
     xflags="-DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=aarch64 -DCMAKE_C_COMPILER=${CROSS}gcc${CROSS_GCC_SUFFIX} -DCMAKE_CXX_COMPILER=${CROSS}g++${CROSS_GCC_SUFFIX}"
   fi
   if [ ! -d "$LLAMA_SRC" ]; then
-    git clone --depth 1 --branch "$LLAMA_REF" https://github.com/ggml-org/llama.cpp "$LLAMA_SRC"
+    git clone --filter=blob:none https://github.com/ggml-org/llama.cpp "$LLAMA_SRC"
   fi
+  git -C "$LLAMA_SRC" checkout -q "$LLAMA_REF" 2>/dev/null || { git -C "$LLAMA_SRC" fetch -q --depth 400 origin master && git -C "$LLAMA_SRC" checkout -q "$LLAMA_REF"; }
   # shellcheck disable=SC2086
   cmake -S "$LLAMA_SRC" -B "$LLAMA_SRC/build" -DCMAKE_BUILD_TYPE=Release $xflags \
     -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DBUILD_SHARED_LIBS=ON \
@@ -212,7 +215,7 @@ stage_vec() {
 }
 
 stage_pack() {
-  # The voice add-on's speech-to-text program, signed with the Agent-OS key (INDEX + INDEX.sig).
+  # The voice add-on's speech-to-text program, signed with the Svareon key (INDEX + INDEX.sig).
   [ -d "$WORK/whisper-install" ] || { echo "run the whisper stage first" >&2; exit 1; }
   local pd="$DIST/packs/v$VERSION" key="${AIOS_SIGN_KEY:-/home/user/aios/keys/agent-os.key}"
   mkdir -p "$pd"
@@ -224,7 +227,7 @@ stage_pack() {
 }
 
 stage_install() {
-  log "install Agent-OS files into the image"
+  log "install Svareon files into the image"
   [ -d "$WORK/llama-install" ] || { echo "run the llama stage first" >&2; exit 1; }
   mount_chroot
   # Overlay: config files, labwc session, systemd units, scripts.
@@ -236,8 +239,8 @@ stage_install() {
   mkdir -p "$ROOTFS/opt/aios"
   # sign the OS skills (the private key stays on the build machine, never in the ISO)
   bash "$HERE/build/sign-skills.sh"
-  rm -rf "$ROOTFS/opt/aios/aiosd" "$ROOTFS/opt/aios/taskdesk" "$ROOTFS/opt/aios/skills" "$ROOTFS/opt/aios/tests" "$ROOTFS/opt/aios/llama" "$ROOTFS/opt/aios/keys"
-  cp -a --no-preserve=ownership "$HERE/aiosd" "$HERE/taskdesk" "$HERE/skills" "$HERE/tests" "$ROOTFS/opt/aios/"
+  rm -rf "$ROOTFS/opt/aios/aiosd" "$ROOTFS/opt/aios/taskdesk" "$ROOTFS/opt/aios/skills" "$ROOTFS/opt/aios/tests" "$ROOTFS/opt/aios/llama" "$ROOTFS/opt/aios/keys" "$ROOTFS/opt/aios/thunderbird-addon"
+  cp -a --no-preserve=ownership "$HERE/aiosd" "$HERE/taskdesk" "$HERE/skills" "$HERE/tests" "$HERE/thunderbird-addon" "$ROOTFS/opt/aios/"
   mkdir -p "$ROOTFS/opt/aios/keys" && cp -a --no-preserve=ownership "$HERE/keys/trusted" "$ROOTFS/opt/aios/keys/"
   if find "$ROOTFS/opt/aios" -name '*.key' | grep -q .; then echo "a private key got into the image" >&2; exit 1; fi
   find "$ROOTFS/opt/aios" -name __pycache__ -prune -exec rm -rf {} +
@@ -255,8 +258,8 @@ stage_install() {
   echo "$VERSION" > "$ROOTFS/opt/aios/VERSION"
   chmod 0755 "$ROOTFS"/opt/aios/bin/* "$ROOTFS"/usr/local/bin/* "$ROOTFS"/opt/aios/tests/*.sh "$ROOTFS"/opt/aios/tests/*.py 2>/dev/null || true
   chmod 0440 "$ROOTFS/etc/sudoers.d/aios"
-  # The Apps page tells what came with Agent-OS from what was added later by this list of what the image holds.
-  { echo "# Packages that came with Agent-OS $VERSION (written by build-iso.sh, read by the Apps page)"
+  # The Apps page tells what came with Svareon from what was added later by this list of what the image holds.
+  { echo "# Packages that came with Svareon $VERSION (written by build-iso.sh, read by the Apps page)"
     in_chroot dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' | awk '$1 ~ /^ii/ {print $2}'
     in_chroot flatpak list --system --app --columns=application 2>/dev/null | sed 's/^/flatpak:/' || true
   } > "$ROOTFS/opt/aios/base-packages.txt"
@@ -269,6 +272,16 @@ stage_install() {
     echo "aios:aios" | chpasswd
     cp -a /etc/skel-aios/. /home/aios/ && mkdir -p /home/aios/.local/state /home/aios/.local/share && chown -R aios:aios /home/aios
     mkdir -p /var/lib/aios/models /var/lib/aios-data /mnt/aios-models
+    # v0.7 protected settings: a system account owns them; the aios account (the AI service, its sandbox, every app) can
+    # read them but never write them. Only /opt/aios/bin/aios-guard-save, run through pkexec with your password, writes.
+    id aios-guard >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /var/lib/aios-guard --shell /usr/sbin/nologin aios-guard
+    mkdir -p /var/lib/aios-guard/history
+    chown -R aios-guard:aios-guard /var/lib/aios-guard
+    chmod 0755 /var/lib/aios-guard /var/lib/aios-guard/history
+    echo "{\"on\": true, \"off_switch\": false, \"note\": \"The injection guard is always on. It has no setting.\"}" > /var/lib/aios-guard/guard.json
+    chown aios-guard:aios-guard /var/lib/aios-guard/guard.json; chmod 0644 /var/lib/aios-guard/guard.json
+    chown root:root /opt/aios/bin/aios-guard-save; chmod 0755 /opt/aios/bin/aios-guard-save
+    chmod 0644 /usr/share/polkit-1/actions/org.svareon.guard.policy
     chown aios:aios /var/lib/aios /var/lib/aios/models
     systemctl enable NetworkManager >/dev/null 2>&1 || true
     # Start-up never waits for a network: wired joins in the background or not at all.
@@ -277,9 +290,36 @@ stage_install() {
     chmod 600 /etc/NetworkManager/system-connections/*.nmconnection 2>/dev/null || true
     systemctl set-default graphical.target
     systemctl enable aios-mounts.service >/dev/null 2>&1
+    # v0.7: the Svareon start-up and shut-down screen (Plymouth). Set before update-initramfs, so the
+    # initramfs carries the theme (its hook copies the default theme and the script plugin).
+    if [ -f /usr/share/plymouth/themes/svareon/svareon.plymouth ]; then
+      update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth \
+        /usr/share/plymouth/themes/svareon/svareon.plymouth 300 >/dev/null
+      update-alternatives --set default.plymouth /usr/share/plymouth/themes/svareon/svareon.plymouth >/dev/null
+      command -v plymouth-set-default-theme >/dev/null 2>&1 && plymouth-set-default-theme svareon || true
+    fi
     update-initramfs -u -k all
   '
   umount_chroot
+}
+
+# v0.7: the Svareon boot menu (logo above the choices) for amd64 BIOS + UEFI and arm64 UEFI.
+# The fonts are made here with grub-mkfont from DejaVu Sans, which the image ships (fonts-dejavu-core),
+# so they match the GRUB that boots the ISO. A font that can't be made only costs the look: grub.cfg
+# falls back to GRUB's own font, and to the plain text menu when the theme can't load at all.
+stage_grub_theme() {
+  local td="$ISODIR/boot/grub/themes/svareon" fd="$ROOTFS/usr/share/fonts/truetype/dejavu"
+  mkdir -p "$ISODIR/boot/grub/themes"
+  rm -rf "$td"; cp -a --no-preserve=ownership "$HERE/build/grub-theme/svareon" "$td"
+  [ -f "$fd/DejaVuSans.ttf" ] || fd=/usr/share/fonts/truetype/dejavu
+  local r="0x20-0x7E,0xA0-0x17F,0x2010-0x2027"
+  local f size
+  for f in "DejaVuSans.ttf:dejavu-sans:16" "DejaVuSans.ttf:dejavu-sans:20" "DejaVuSans-Bold.ttf:dejavu-sans-bold:20"; do
+    size="${f##*:}"
+    if ! grub-mkfont -r "$r" -s "$size" -o "$td/$(echo "$f" | cut -d: -f2)-$size.pf2" "$fd/${f%%:*}"; then
+      echo "warning: could not make the boot menu font ${f%%:*} $size; the boot menu uses GRUB's own font" >&2
+    fi
+  done
 }
 
 stage_iso() {
@@ -295,7 +335,8 @@ stage_iso() {
     -e boot/vmlinuz-"$kver" -e boot/initrd.img-"$kver" -wildcards -e 'proc/*' -e 'sys/*' -e 'dev/*' -e 'run/*' -e 'tmp/*'
   cp "$HERE/build/grub.cfg" "$ISODIR/boot/grub/grub.cfg"
   sed -i "s/@VERSION@/$VERSION/g" "$ISODIR/boot/grub/grub.cfg"
-  local out="$DIST/agent-os-$VERSION-$DISTRO-$ARCH.iso"
+  stage_grub_theme
+  local out="$DIST/svareon-$VERSION-$DISTRO-$ARCH.iso"
   if [ "$ARCH" = arm64 ]; then
     # Apple Silicon and other arm64 machines start from UEFI only; the serial port is ttyAMA0.
     sed -i 's/console=ttyS0,115200/console=ttyAMA0,115200/' "$ISODIR/boot/grub/grub.cfg"

@@ -24,7 +24,7 @@ ColumnLayout {
     function load() { app.api("GET", "/api/telegram", null, function(o, code) { if (code === 200 && o) tg.d = o }) }
     function post(path, body, done) {
         app.api("POST", path, body, function(o, code) {
-            if (code === 200) { if (done) done(o) } else if (code === 404) app.say("This needs a newer Agent-OS service.")
+            if (code === 200) { if (done) done(o) } else if (code === 404) app.say("This needs a newer Svareon service.")
             tg.load(); app.refresh()
         })
     }

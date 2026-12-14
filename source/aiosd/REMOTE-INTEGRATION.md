@@ -47,7 +47,7 @@ hidden (phone) or answered with "not available" (Telegram).
 | --- | --- | --- |
 | `keys` (attribute) | an object with `get(name) -> str` and `set(name, value)` (`""` removes) | Use `svc.keys` (`cloud.Keys`). Stored there: `totp`, `totp_pending`, `telegram_bot`. |
 | `guard_ok()` | `(bool, str)`: ok, and a plain reason when not ok | Must be cheap: return a cached self-test result. The phone calls it at start, on pairing and every 10 minutes, and turns phone reach off when it fails. |
-| `theme()` | `"default"`, `"helm"` or `"hud"` | `"hud"` is shown as `"helm"` on the phone. |
+| `theme()` | `"default"`, `"helm"`, `"hud"` or `"aurora"` | `"hud"` is shown as `"helm"` on the phone; Aurora has its own phone colours. |
 | `computer_name()` | `str` | Shown on the phone and in Telegram, also used as the authenticator account name. |
 | `secure_url()` | `"https://name..."` or `""` | The https address that reaches the phone server, only while the secure tunnel is on. It must be https with a real name (not an IP), or it is ignored. `""` means plain Wi-Fi mode. |
 | `snapshot()` | dict, see below | Called often (Telegram every 2 seconds, phone on each refresh). Keep it light. |
@@ -151,7 +151,7 @@ import totp
 
 # Service.__init__, at the lead's place (replaces self.phone = None / self.telegram = None):
         self.remote_auth = totp.Authenticator(self.keys, os.path.join(data_dir(), "totp.json"),
-                                              account=socket.gethostname() or "Agent-OS")
+                                              account=socket.gethostname() or "Svareon")
         self.remote = RemoteAdapter(self)
         self.phone = phonemod.PhoneServer(self.remote, os.path.join(data_dir(), "remote"), auth=self.remote_auth)
         self.telegram = telegrammod.TelegramBot(self.remote, os.path.join(data_dir(), "remote"),
@@ -208,7 +208,7 @@ class RemoteAdapter:
         return res
 
     def theme(self):
-        return self.svc.store.setting("theme", "default")
+        return look.theme(self.svc.store)
 
     def computer_name(self):
         return socket.gethostname() or "this computer"

@@ -11,7 +11,7 @@ what="${1:-driver}"
 say() { printf '%s\n' "$*"; }
 die() { say "Stopped: $*"; exit 2; }
 [ "$(id -u)" = 0 ] || die "needs root"
-[ -e /etc/aios-installed ] || die "install Agent-OS to a disk first; on the live USB the driver is gone after a restart"
+[ -e /etc/aios-installed ] || die "install Svareon to a disk first; on the live USB the driver is gone after a restart"
 grep -qx 0x10de /sys/bus/pci/devices/*/vendor 2>/dev/null || die "no NVIDIA graphics card was found"
 
 # NVIDIA's driver is in Ubuntu's "restricted" section and CUDA in "multiverse".

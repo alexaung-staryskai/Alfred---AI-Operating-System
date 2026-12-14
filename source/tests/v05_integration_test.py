@@ -171,7 +171,7 @@ def addon_done(name, timeout=30):
 # =====================================================================================================
 print("== version and start", flush=True)
 s0 = st()
-check("version is 0.6.0", s0.get("version") == "0.6.0", s0.get("version"))
+check("version is 0.7.0", s0.get("version") == "0.7.0", s0.get("version"))
 check("state has phone, telegram, voice, ocr, addons, hostname",
       all(k in s0 for k in ("phone", "telegram", "voice", "ocr", "addons", "hostname")), sorted(s0)[:60])
 check("phone reach is off until switched on", s0["phone"].get("enabled") is False and not s0["phone"].get("running"),

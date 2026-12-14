@@ -395,8 +395,53 @@ def _odf(path):
         data = z.read("content.xml")
     if path.lower().endswith(".ods"):
         return _ods(data)
-    return "\n".join(_xml_text(data, {"text": ("p", "h", "span", "s"), "para": ("p", "h", "table-row"),
-                                     "tab": ("tab", "table-cell")})).strip()
+    return _odt_text(data)
+
+
+def _odt_text(data):
+    """Writer text: one line per paragraph or heading, a table row as cells separated by tabs. The words after a bold
+    part, a link or a run of spaces sit in the XML tail, so they are read too (they used to be dropped)."""
+    root = ET.fromstring(data)
+
+    def local(el):
+        return el.tag.rsplit("}", 1)[-1] if isinstance(el.tag, str) else ""
+
+    def ptext(el):
+        out = [el.text or ""]
+        for ch in el:
+            t = local(ch)
+            if t == "s":
+                try:
+                    out.append(" " * min(max(1, int(next((v for k, v in ch.attrib.items() if k.endswith("}c")), 1))), 200))
+                except ValueError:
+                    out.append(" ")
+            elif t == "tab":
+                out.append("\t")
+            elif t == "line-break":
+                out.append("\n")
+            elif t not in ("note", "annotation"):
+                out.append(ptext(ch))
+            out.append(ch.tail or "")
+        return "".join(out)
+
+    lines = []
+
+    def walk(el):
+        for ch in el:
+            t = local(ch)
+            if t in ("p", "h"):
+                lines.append(ptext(ch))
+            elif t == "table":
+                for tr in ch.iter():
+                    if local(tr) == "table-row":
+                        lines.append("\t".join(" ".join(ptext(p) for p in tc.iter() if local(p) in ("p", "h")).strip()
+                                               for tc in tr if local(tc) == "table-cell"))
+                lines.append("")
+            elif t in ("body", "text", "section", "list", "list-item", "list-header", "frame", "text-box"):
+                walk(ch)
+
+    walk(root)
+    return "\n".join(lines).strip()
 
 
 def _ods(data, max_rows=20000):
@@ -909,4 +954,4 @@ def column_totals(text, cut=False):
             out.append((f"Sheet {name}:\n" if name else "") + "\n".join(cols[:20]) + (("\n" + note.strip()) if note else ""))
     if not out:
         return ""
-    return "[Exact column totals worked out by Agent-OS, not by the AI. Use these numbers for totals.]\n" + "\n".join(out)
+    return "[Exact column totals worked out by Svareon, not by the AI. Use these numbers for totals.]\n" + "\n".join(out)

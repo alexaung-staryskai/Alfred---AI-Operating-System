@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """ai: ask the on-device AI from the terminal.  Example: ai summarize ~/Documents/welcome.txt
-Approvals show in Agent-OS, and you can also answer them here."""
+Approvals show in Svareon, and you can also answer them here."""
 import json, os, sys, time, urllib.request, urllib.error
 B = "http://127.0.0.1:7700"
 def token():
@@ -42,7 +42,7 @@ while True:
     if req and req["id"] != asked:
         asked = req["id"]
         print(f"\n\033[33mNeeds your OK: {req['kind']} {req['scope']}\033[0m")
-        a = input("[a] allow for this task, [o] just once, [d] deny (or answer in Agent-OS): ").strip().lower()
+        a = input("[a] allow for this task, [o] just once, [d] deny (or answer in Svareon): ").strip().lower()
         d = {"a": "task", "o": "once", "d": "deny"}.get(a[:1])
         if d:
             call("POST", f"/api/tasks/{t['id']}/decide", {"request": req["id"], "decision": d})

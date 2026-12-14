@@ -1,5 +1,5 @@
 #!/bin/bash
-# Install Agent-OS from the live USB/ISO to a disk. Run through sudo by aiosd only
+# Install Svareon from the live USB/ISO to a disk. Run through sudo by aiosd only
 # after you press OK on the card that names the disk. EVERYTHING on that disk is erased.
 #
 #   aios-install /dev/sdX
@@ -29,14 +29,14 @@ dev="${1:-}"
 
 LIVE=/run/live/medium
 SQUASH=/run/live/rootfs/filesystem.squashfs
-[ -d "$LIVE/live" ] || die "this is not running from the Agent-OS live USB or ISO"
+[ -d "$LIVE/live" ] || die "this is not running from the Svareon live USB or ISO"
 [ -d "$SQUASH/usr" ] || die "can't find the system image at $SQUASH"
-[ -e /etc/aios-installed ] && die "Agent-OS is already installed on this computer"
+[ -e /etc/aios-installed ] && die "Svareon is already installed on this computer"
 
 # Never touch the stick we started from, or a disk that is in use.
 live_src="$(findmnt -no SOURCE "$LIVE" 2>/dev/null || true)"
 if [ -n "$live_src" ] && { [ "$live_src" = "$dev" ] || [ "$(lsblk -no PKNAME "$live_src" 2>/dev/null | head -1)" = "$(basename "$dev")" ]; }; then
-  die "$dev is the USB stick Agent-OS started from"
+  die "$dev is the USB stick Svareon started from"
 fi
 for p in $(lsblk -lnpo NAME "$dev"); do
   if findmnt -rn -S "$p" >/dev/null 2>&1 || grep -q "^$p " /proc/swaps; then die "$p is in use"; fi
@@ -45,7 +45,7 @@ size=$(blockdev --getsize64 "$dev")
 [ "$size" -ge $((16 * 1024 * 1024 * 1024)) ] || die "$dev is smaller than 16 GB"
 
 if [ -d /sys/firmware/efi ]; then boot_mode="UEFI"; else boot_mode="BIOS"; fi
-say "Installing Agent-OS on $dev ($(lsblk -dno SIZE "$dev" | tr -d ' ')). This computer started in $boot_mode mode."
+say "Installing Svareon on $dev ($(lsblk -dno SIZE "$dev" | tr -d ' ')). This computer started in $boot_mode mode."
 
 # ---- 1. partitions
 say "Step 1 of 6: making partitions"; prog 0 1 ""
@@ -109,6 +109,11 @@ fi
 for d in /home/aios/.local/share/aios /home/aios/.config/aios /home/aios/Documents; do
   [ -d "$d" ] && mkdir -p "$T$d" && rsync -a "$d/" "$T$d/"
 done
+# and the protected settings you saved with your password (system prompt, profile, policies, permissions), with their
+# owner kept (aios-guard), so the installed system can read them and still only the password helper can change them
+if [ -d /var/lib/aios-guard ] && [ ! -L /var/lib/aios-guard ] && [ "$(stat -c %U /var/lib/aios-guard)" = aios-guard ]; then
+  mkdir -p "$T/var/lib/aios-guard" && rsync -a --no-links /var/lib/aios-guard/ "$T/var/lib/aios-guard/"
+fi
 # and the time zone picked on the Welcome screen or in Settings (the image itself is on UTC)
 if [ -L /etc/localtime ] && [ -f /etc/timezone ]; then
   cp -P /etc/localtime "$T/etc/localtime" && cp /etc/timezone "$T/etc/timezone" || true
@@ -119,7 +124,7 @@ say "Step 4 of 6: writing settings"; prog 82 4 ""
 uuid_root="$(blkid -s UUID -o value "$root")"
 uuid_efi="$(blkid -s UUID -o value "$efi")"
 cat > "$T/etc/fstab" <<EOF
-# Agent-OS. noatime: reading a file does not write to the disk.
+# Svareon. noatime: reading a file does not write to the disk.
 UUID=$uuid_root  /          ext4  noatime,errors=remount-ro  0 1
 UUID=$uuid_efi   /boot/efi  vfat  umask=0077                 0 1
 LABEL=AIOS-DATA  /var/lib/aios-data  ext4  noatime,nofail,x-systemd.device-timeout=5s  0 2
@@ -127,7 +132,7 @@ EOF
 cat > "$T/etc/default/grub" <<'EOF'
 GRUB_DEFAULT=0
 GRUB_TIMEOUT=3
-GRUB_DISTRIBUTOR="Agent-OS"
+GRUB_DISTRIBUTOR="Svareon"
 GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"
 GRUB_CMDLINE_LINUX=""
 GRUB_DISABLE_OS_PROBER=true
@@ -152,7 +157,7 @@ chroot "$T" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C /bin/sh 
 [ -f "$T/boot/grub/grub.cfg" ] || die "the boot menu was not written"
 if [ "$arch" = arm64 ]; then efibin=BOOTAA64.EFI; else efibin=BOOTX64.EFI; fi
 [ -f "$T/boot/efi/EFI/BOOT/$efibin" ] || die "the UEFI boot loader was not written"
-grep -q "vmlinuz-$kver" "$T/boot/grub/grub.cfg" || die "the boot menu has no Agent-OS entry"
+grep -q "vmlinuz-$kver" "$T/boot/grub/grub.cfg" || die "the boot menu has no Svareon entry"
 
 # ---- 6. finish
 say "Step 6 of 6: finishing"; prog 95 6 ""
@@ -160,4 +165,4 @@ sync
 cleanup
 trap - EXIT
 prog 100 6 "done"
-say "Done. Agent-OS is installed on $dev. Shut down, remove the USB stick (or the ISO from the VM), and start the computer again."
+say "Done. Svareon is installed on $dev. Shut down, remove the USB stick (or the ISO from the VM), and start the computer again."

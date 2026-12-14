@@ -25,7 +25,7 @@ ColumnLayout {
     function load() { app.api("GET", "/api/phone", null, function(o, code) { if (code === 200 && o) ph.d = o }) }
     function post(path, body, done) {
         app.api("POST", path, body, function(o, code) {
-            if (code === 200) { if (done) done(o) } else if (code === 404) app.say("This needs a newer Agent-OS service.")
+            if (code === 200) { if (done) done(o) } else if (code === 404) app.say("This needs a newer Svareon service.")
             ph.load(); app.refresh()
         })
     }
@@ -33,7 +33,7 @@ ColumnLayout {
         app.api("POST", "/api/phone/pair", {}, function(o, code) {
             if (code === 200 && o) { ph.pair = o; ph.pairErr = "" }
             else { ph.pair = null; ph.pairErr = o && o.error ? o.error : "No pairing code right now." }
-            if (code === 404) app.say("This needs a newer Agent-OS service.")
+            if (code === 404) app.say("This needs a newer Svareon service.")
         })
     }
     function fmtCode(c) { c = String(c || ""); return c.length === 6 ? c.slice(0, 3) + " " + c.slice(3) : c }
@@ -65,7 +65,7 @@ ColumnLayout {
                 textFormat: Text.StyledText
                 text: !ph.known ? "Checking whether phone reach is available…"
                     : ph.p.available ? "<b>Phone reach is ready.</b>"
-                    : "<b>Phone reach is off for now.</b> " + (ph.p.why_not || "Agent-OS's safety check on outside text has to pass on this computer first.")
+                    : "<b>Phone reach is off for now.</b> " + (ph.p.why_not || "Svareon's safety check on outside text has to pass on this computer first.")
             }
         }
     }
@@ -127,7 +127,7 @@ ColumnLayout {
                     Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: "Scan with your phone"
                            font.family: app.th.font; font.pixelSize: app.fs(16); font.weight: Font.Bold; color: app.th.text }
                     Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                           text: "Use the phone's camera. Agent-OS opens in its browser, no app store needed."
+                           text: "Use the phone's camera. Svareon opens in its browser, no app store needed."
                            font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                     QrView {
                         id: qr; Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 8; Layout.preferredWidth: 164; Layout.preferredHeight: 164

@@ -4,13 +4,13 @@
    "id": "aios:agent-os",
    "pkg": "",
    "kind": "app",
-   "name": "Agent-OS desk and AI service",
+   "name": "Svareon desk and AI service",
    "summary": "The desk you are using and the AI service behind it.",
    "version": "0.5.0",
    "ver": "0.5.0",
-   "source": "Agent-OS",
+   "source": "Svareon",
    "by": "system",
-   "by_words": "Came with Agent-OS",
+   "by_words": "Came with Svareon",
    "system": true,
    "essential": true,
    "size": 63963136,
@@ -63,11 +63,11 @@
     "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files"
    },
    "installed": true,
-   "detail": "Agent-OS \u00b7 61 MB",
+   "detail": "Svareon \u00b7 61 MB",
    "removable": false,
-   "why_not": "Part of Agent-OS, so it can't be removed here.",
+   "why_not": "Part of Svareon, so it can't be removed here.",
    "can_open": false,
-   "meta": "Agent-OS \u00b7 61 MB"
+   "meta": "Svareon \u00b7 61 MB"
   },
   {
    "id": "flatpak:org.mozilla.firefox",
@@ -201,7 +201,7 @@
    "source": "Flatpak",
    "scope": "system",
    "by": "system",
-   "by_words": "Came with Agent-OS",
+   "by_words": "Came with Svareon",
    "system": true,
    "essential": false,
    "size": 258998272,
@@ -293,7 +293,7 @@
    "installed": true,
    "detail": "Flatpak \u00b7 247 MB",
    "removable": false,
-   "why_not": "Came with Agent-OS, so it can't be removed here.",
+   "why_not": "Came with Svareon, so it can't be removed here.",
    "can_open": true,
    "meta": "Flatpak \u00b7 247 MB"
   },
@@ -307,7 +307,7 @@
    "ver": "1.16.2",
    "source": "apt",
    "by": "system",
-   "by_words": "Came with Agent-OS",
+   "by_words": "Came with Svareon",
    "system": true,
    "essential": false,
    "size": 1126400,
@@ -340,7 +340,7 @@
    "installed": true,
    "detail": "apt \u00b7 1.1 MB",
    "removable": false,
-   "why_not": "Came with Agent-OS, so it can't be removed here.",
+   "why_not": "Came with Svareon, so it can't be removed here.",
    "can_open": true,
    "meta": "apt \u00b7 1.1 MB"
   },
@@ -460,7 +460,7 @@
    "ver": "24.2.7",
    "source": "apt",
    "by": "system",
-   "by_words": "Came with Agent-OS",
+   "by_words": "Came with Svareon",
    "system": true,
    "essential": false,
    "size": 34816000,
@@ -505,7 +505,7 @@
    "installed": true,
    "detail": "apt \u00b7 33.2 MB",
    "removable": false,
-   "why_not": "Came with Agent-OS, so it can't be removed here.",
+   "why_not": "Came with Svareon, so it can't be removed here.",
    "can_open": true,
    "meta": "apt \u00b7 33.2 MB"
   },
@@ -825,7 +825,7 @@
     ],
     [
      "Admin (sudo)",
-     "No. Installs and removals use Agent-OS helpers, each after your OK on a card"
+     "No. Installs and removals use Svareon helpers, each after your OK on a card"
     ],
     [
      "Its data",
@@ -897,7 +897,7 @@
    "pkg": "libqt6gui6t64",
    "version": "6.4.2+dfsg-21.1build5",
    "path": "/usr/lib/x86_64-linux-gnu/libQt6Gui.so.6",
-   "note": "Draws windows for Qt apps, the Agent-OS desk among them.",
+   "note": "Draws windows for Qt apps, the Svareon desk among them.",
    "kernel": [
     "gfx"
    ]
@@ -1049,8 +1049,8 @@
    "label": "CPU and memory",
    "sub": "capped for the AI",
    "groups": [],
-   "access": "Capped for the AI by Agent-OS",
-   "note": "Where local models run. Agent-OS caps what the AI may use so the desktop stays smooth.",
+   "access": "Capped for the AI by Svareon",
+   "note": "Where local models run. Svareon caps what the AI may use so the desktop stays smooth.",
    "id": "mem",
    "in_groups": []
   }

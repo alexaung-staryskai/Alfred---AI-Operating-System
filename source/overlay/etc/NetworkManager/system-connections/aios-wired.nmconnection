@@ -1,4 +1,4 @@
-# Agent-OS: join any wired network at start-up if one answers DHCP; if none does
+# Svareon: join any wired network at start-up if one answers DHCP; if none does
 # within 15 seconds, give up quietly and run offline. Settings > Network can turn
 # the auto-join off, or connect and disconnect by hand.
 [connection]

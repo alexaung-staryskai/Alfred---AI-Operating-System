@@ -23,6 +23,6 @@ Flow {
           onClicked: app.decide(na.taskId, na.req.id, na.forTask ? "task" : "once") }
     Btn { visible: !na.quick; small: na.small; kind: "amber"; text: na.isForm ? "Answer" : "Review"
           onClicked: app.openDetails(na.taskId) }
-    Btn { visible: !na.isForm; small: na.small; text: "Don't allow"
+    Btn { visible: !na.isForm; small: na.small; text: na.req.kind === "policy.ask" ? "Don't run" : "Don't allow"
           onClicked: app.decide(na.taskId, na.req.id, "deny") }
 }

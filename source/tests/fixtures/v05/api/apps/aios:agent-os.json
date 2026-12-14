@@ -2,13 +2,13 @@
  "id": "aios:agent-os",
  "pkg": "",
  "kind": "app",
- "name": "Agent-OS desk and AI service",
+ "name": "Svareon desk and AI service",
  "summary": "The desk you are using and the AI service behind it.",
  "version": "0.5.0",
  "ver": "0.5.0",
- "source": "Agent-OS",
+ "source": "Svareon",
  "by": "system",
- "by_words": "Came with Agent-OS",
+ "by_words": "Came with Svareon",
  "system": true,
  "essential": true,
  "size": 63963136,
@@ -61,11 +61,11 @@
   "words": "755 \u00b7 owner root: see, add and open files \u00b7 group root: see and open files \u00b7 everyone else: see and open files"
  },
  "installed": true,
- "detail": "Agent-OS \u00b7 61 MB",
+ "detail": "Svareon \u00b7 61 MB",
  "removable": false,
- "why_not": "Part of Agent-OS, so it can't be removed here.",
+ "why_not": "Part of Svareon, so it can't be removed here.",
  "can_open": false,
- "meta": "Agent-OS \u00b7 61 MB",
+ "meta": "Svareon \u00b7 61 MB",
  "more": [
   "/var/lib/aios \u00b7 root:root 755 \u00b7 agent data, only the agent's account"
  ],
@@ -98,7 +98,7 @@
  "note": "The desk runs as you; the AI service's commands run in a sandbox.",
  "remove": {
   "ok": false,
-  "why": "Part of Agent-OS, so it can't be removed here.",
+  "why": "Part of Svareon, so it can't be removed here.",
   "also": [],
   "stays": []
  }

@@ -1,0 +1,57 @@
+# Svareon boot menu (GRUB graphical menu). Licensed under the Apache License, Version 2.0.
+# The logo sits above the choices on midnight blue; the chosen line is a teal bar with midnight words.
+# build-iso.sh copies this folder to /boot/grub/themes/svareon on the ISO and makes the .pf2 fonts
+# there with grub-mkfont (DejaVu Sans). If anything here can't load, GRUB shows its plain text menu.
+title-text: ""
+desktop-color: "#071B33"
+terminal-font: "DejaVu Sans Regular 16"
+
++ image {
+    left = 50%-200
+    top = 12%
+    width = 400
+    height = 77
+    file = "logo.png"
+}
+
++ boot_menu {
+    left = 12%
+    top = 38%
+    width = 76%
+    height = 38%
+    item_font = "DejaVu Sans Regular 20"
+    selected_item_font = "DejaVu Sans Bold 20"
+    item_color = "#E8EDF3"
+    selected_item_color = "#071B33"
+    item_height = 40
+    item_padding = 14
+    item_spacing = 8
+    icon_width = 0
+    icon_height = 0
+    item_icon_space = 0
+    selected_item_pixmap_style = "select_*.png"
+    scrollbar = false
+}
+
++ label {
+    left = 12%
+    top = 80%
+    width = 76%
+    height = 24
+    align = "center"
+    id = "__timeout__"
+    text = "Starts in %d seconds"
+    font = "DejaVu Sans Regular 16"
+    color = "#A9B8CB"
+}
+
++ label {
+    left = 12%
+    top = 80%+30
+    width = 76%
+    height = 24
+    align = "center"
+    text = "Up and Down arrows to choose, Enter to start"
+    font = "DejaVu Sans Regular 16"
+    color = "#A9B8CB"
+}

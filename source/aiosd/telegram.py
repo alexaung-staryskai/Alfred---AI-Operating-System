@@ -408,7 +408,7 @@ class TelegramBot:
         try:
             try:
                 c.request("POST", f"{prefix}/bot{tok}/{method}", body=body,
-                          headers={"Content-Type": "application/json", "User-Agent": "Agent-OS"})
+                          headers={"Content-Type": "application/json", "User-Agent": "Svareon"})
                 r = c.getresponse()
                 raw = r.read(8 * 1024 * 1024)
                 code = r.status

@@ -10,7 +10,7 @@ What the AI may do is set per service on the Code and git page, and these are th
   delete repositories, branches or tags . Never, and no tool exists for it
 
 Sign-in: a token you paste, or the browser (GitHub's device sign-in, GitLab's own sign-in page) when this
-copy of Agent-OS has an OAuth app for it (etc/oauth-apps.json). For your own server: a new SSH key made just
+copy of Svareon has an OAuth app for it (etc/oauth-apps.json). For your own server: a new SSH key made just
 for the AI, a user name and token, or nothing (public, read only). Keys and tokens are kept in a file only you
 can read, never in the AI's memory, the action log or a prompt.
 
@@ -39,7 +39,7 @@ CHOICES = {"read": ("allow", "ask", "never"), "clone": ("allow", "ask", "never")
            "pr": ("allow", "ask", "never"), "ci": ("allow", "ask", "never"), "main": ("ask", "never"), "delete": ("never",)}
 HUB_ONLY = ("pr", "ci")
 BRANCH_PREFIX = "ai/"
-SIGNATURE = "\n\n---\nWritten by the AI in Agent-OS for {who}, who said yes before it was opened."
+SIGNATURE = "\n\n---\nWritten by the AI in Svareon for {who}, who said yes before it was opened."
 
 # Tests only: service addresses go to a stand-in server ("https://api.github.com/x" -> "<base>/api.github.com/x"),
 # and pushes and clones of https remotes go to bare repositories in a folder. Never set on a real system.
@@ -227,7 +227,7 @@ class GitConn:
                  "recent": [{"at": a, "text": t} for a, t in (row.get("recent") or [])] if on else [],
                  "browser_ok": bool(app.get("client_id")) and h != "custom",
                  "browser_note": "" if (app.get("client_id") or h == "custom") else
-                 ("This copy of Agent-OS has no " + NAMES[h] + " sign-in app yet, so paste an access token instead."),
+                 ("This copy of Svareon has no " + NAMES[h] + " sign-in app yet, so paste an access token instead."),
                  "perms": [{"id": p, "value": self.rule(h, p), "choices": list(CHOICES[p]),
                             "locked": p == "delete" or (h == "custom" and row.get("auth") == "none" and p in ("branch", "main"))}
                            for p in PERMS if not (h == "custom" and p in HUB_ONLY)],
@@ -239,7 +239,7 @@ class GitConn:
 
     # ---- signing in
     def _http(self, method, url, token="", body=None, kind="github", form=False, timeout=30):
-        headers = {"Accept": "application/json", "User-Agent": "Agent-OS"}
+        headers = {"Accept": "application/json", "User-Agent": "Svareon"}
         if token:
             headers["Authorization"] = ("Bearer " + token) if kind in ("github", "gitlab") else token
         data = None
@@ -307,7 +307,7 @@ class GitConn:
         """GitHub: device sign-in (a code to type on github.com). GitLab: its own sign-in page, back to this computer."""
         app = self.oauth_app(h)
         if h not in ("github", "gitlab") or not app.get("client_id"):
-            raise ValueError(f"This copy of Agent-OS has no {NAMES.get(h, h)} sign-in app yet. Paste an access token instead.")
+            raise ValueError(f"This copy of Svareon has no {NAMES.get(h, h)} sign-in app yet. Paste an access token instead.")
         if h == "github":
             d = self._http("POST", "https://github.com/login/device/code",
                            body={"client_id": app["client_id"], "scope": "repo workflow read:user"}, form=True)

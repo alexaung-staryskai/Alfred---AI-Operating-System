@@ -1,2 +1,4 @@
-swaybg -c '#ebe8e2' >/dev/null 2>&1 &
+swaybg -c '#071B33' >/dev/null 2>&1 &
+# The system's password box (polkit): saving a protected setting asks for your password here, outside the AI's reach.
+lxqt-policykit-agent >/dev/null 2>&1 &
 /opt/aios/bin/aios-session >/dev/null 2>&1 &

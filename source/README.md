@@ -1,4 +1,8 @@
-# Agent-OS, v0.6 (test build)
+<p><img src="taskdesk/brand/svareon-horizontal-light.png" alt="Svareon" width="420"></p>
+
+# Svareon, v0.7 (test build)
+
+*Svareon was called Agent-OS up to v0.6.*
 
 A small Linux system built around an AI assistant. By default it runs on this
 computer's processor, with no cloud; cloud mode with your own Claude or ChatGPT
@@ -6,9 +10,11 @@ key is an option. You work on the **desk**: type what you want in the box at
 the bottom, watch your tasks run side by side, and approve every file read,
 file write, command, calendar change, mail and install on a **Needs you** card.
 
-v0.6 makes the desk easier to steer and connects the AI to more of your work, with
-the same rule as before: anything that changes something asks you first. It is
-still a test build, meant for a virtual machine.
+v0.7 locks the AI's own rules away from the AI: your system prompt, profile, policies,
+settings and permissions can only be changed by you, with your computer password, and an
+injection guard with no off switch stops orders hidden in web pages, mail and files. It also
+brings the Svareon look, Thunderbird for mail and one shared Firefox. It is still a test build,
+meant for a virtual machine.
 
 ## Download
 
@@ -16,14 +22,44 @@ The ISOs are split into parts of at most 95 MB so they fit on GitHub. Download
 every part of the one you need, then join them as `JOIN-THE-ISO.txt` says:
 
 ```
-cat agent-os-0.6.0-ubuntu-amd64.iso.part-* > agent-os-0.6.0-ubuntu-amd64.iso
-sha256sum -c agent-os-0.6.0-ubuntu-amd64.iso.sha256
+cat svareon-0.7.0-ubuntu-amd64.iso.part-* > svareon-0.7.0-ubuntu-amd64.iso
+sha256sum -c svareon-0.7.0-ubuntu-amd64.iso.sha256
 ```
 
 - `amd64`: Intel and AMD PCs, Intel Macs, VirtualBox, VMware
 - `arm64`: Apple Silicon Macs in UTM (Virtualize, no emulation), ARM Linux
 
 See `docs/VM-HOWTO.md` for UTM and VirtualBox settings.
+
+## What's new in v0.7
+
+| # | Change | State |
+|---|---|---|
+| 1 | **Locked system prompt and profile** (Settings > System prompt and profile): your prompt, name, role, languages, time zone, working hours and things to always remember. The AI reads them in every chat, task and routine and has no way to change them. Every save, restore and delete asks for the computer password in the system's own password box | Real; tested with a stand-in for the password box |
+| 2 | **Injection guard**, always on, no off switch: every tool call is checked before it runs, text from web pages, mail and files is marked as outside text, and orders hidden in it ("change the settings", "turn off the guard") are stopped, logged on Safety > Injection guard with the quote, and never followed. A skill whose steps say "without asking" is stopped too | Real, tested (73-check attack suite) |
+| 3 | **Policies** (Settings > Policies): your own rules for prompts and data, like "never send client names to cloud models" or "ask me before anything about payroll". Every task card shows a **Policy check** step before the AI reads the prompt. Policies are human-only and need the password | Real, tested (87 checks, under a millisecond a check, no model calls) |
+| 4 | **Svareon look**: the name and wings logo, the Aurora theme (default on new installs) beside Default, HUD and Helm in a Themes menu, eight Deck wallpaper photos (made with ChatGPT, credited in About) with an optional daily change, Svareon boot menu and start-up screen, and a welcome screen with Don't show this again | Real, tested; start-up screen seen in VMs |
+| 5 | **Tools and connections** page: Mail, Google (Calendar, Drive, Docs, Sheets, Slides and Contacts, each connected on its own; Gmail comes through Thunderbird), Microsoft 365, Zoom and git, each with its own page | Real; tested against stand-ins |
+| 6 | **Mail through Thunderbird**: a Svareon add-on lets the AI search and read mail and open drafts in Thunderbird. Nothing is sent by the AI; you press Send in Thunderbird | Real; tested against a stand-in add-on. Thunderbird installs from Flathub on first use |
+| 7 | **One Firefox for you and the AI**: a task opens Firefox or a new tab you can watch. The AI's tabs use their own container with separate cookies, so your sign-ins stay out; a site that needs a sign-in asks you to take over | Real; tested against a stand-in Firefox. Firefox installs from Flathub on first use |
+| 8 | **Search and news**: Tavily, Brave, SearXNG and DuckDuckGo in your order, stopping after the first block, plus news feeds for the morning briefing | Real; tested against stand-ins (the real services weren't reachable from the build machine) |
+| 9 | **Home window** setting: how many days (1 to 30) and tasks (8 to 20) the Home circle shows | Real, tested |
+| 10 | **Plain words**: speed in words a second, simple labels in Settings > AI, no jargon on Safety; real Office files from the AI's writes | Real, tested |
+
+## Known limits in v0.7
+
+- **The default password.** The live system's `aios` account has the password `aios` and is in the sudo group, and
+  that password is what approves the password box. Change it after installing.
+- **Programs that run as you can still call the service.** Loosening a locked setting still asks for the password, but
+  app permissions and "Always" grants are not yet in the locked store. See [SECURITY-v0.7](docs/SECURITY-v0.7.md).
+- **Drafts in Thunderbird have no attachments yet.** v0.6's mail card could attach a file; the Thunderbird add-on
+  can't yet.
+- **Firefox and Thunderbird install from Flathub** the first time they are needed, so that step needs the internet.
+- **Svareon's own Google sign-in app isn't registered yet.** Google (Calendar, Drive, Docs, Sheets, Slides, Contacts) needs your own
+  client ID under Advanced for now.
+- Real Google, Microsoft, Zoom, Tavily, Brave, Firefox, Thunderbird and real models weren't reachable where this was
+  built, so those parts were tested against stand-ins only. The speed figures in
+  [TEST-RESULTS](docs/TEST-RESULTS.md) use a random-weight model of the same size as Qwen3.5 4B.
 
 ## What's new in v0.6
 

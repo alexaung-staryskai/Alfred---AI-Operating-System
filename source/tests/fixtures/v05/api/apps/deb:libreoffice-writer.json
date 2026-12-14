@@ -8,7 +8,7 @@
  "ver": "24.2.7",
  "source": "apt",
  "by": "system",
- "by_words": "Came with Agent-OS",
+ "by_words": "Came with Svareon",
  "system": true,
  "essential": false,
  "size": 34816000,
@@ -53,7 +53,7 @@
  "installed": true,
  "detail": "apt \u00b7 33.2 MB",
  "removable": false,
- "why_not": "Came with Agent-OS, so it can't be removed here.",
+ "why_not": "Came with Svareon, so it can't be removed here.",
  "can_open": true,
  "meta": "apt \u00b7 33.2 MB",
  "more": [],
@@ -81,7 +81,7 @@
  "note": "Uses the shared system libraries, which update with Ubuntu security fixes.",
  "remove": {
   "ok": false,
-  "why": "Came with Agent-OS, so it can't be removed here.",
+  "why": "Came with Svareon, so it can't be removed here.",
   "also": [],
   "stays": []
  }

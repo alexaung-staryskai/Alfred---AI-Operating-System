@@ -1,4 +1,4 @@
-Welcome to Agent-OS (v0.3)
+Welcome to Svareon
 
 By default everything runs on this computer: a small language model on the processor,
 no cloud and no GPU needed. Cloud mode, with your own Claude or ChatGPT key, is an
@@ -9,5 +9,5 @@ Things to try in the box at the bottom of the screen:
 - remember that I prefer short answers
 - $ df -h /                           (runs a command after you allow it)
 
-Every file read, file write, command and install waits for your OK on an amber card.
+Every file read, file write, command and install waits for your OK on a card marked Needs you.
 You can take access back at any time on the Access page.

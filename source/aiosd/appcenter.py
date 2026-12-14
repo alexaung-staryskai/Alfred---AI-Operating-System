@@ -1,7 +1,7 @@
 """v0.6 All apps page: every app in one place, with what the AI may do in each.
 
 Three groups, as on the approved mockup:
-  os     Agent-OS's own pages (Home, Calendar, Models, Safety ...). Opening one switches the desk page.
+  os     Svareon's own pages (Home, Calendar, Models, Safety ...). Opening one switches the desk page.
   mine   apps on this computer (the service's APPS list, plus Flathub apps added later).
   ready  curated Flathub apps that can be added. Adding needs the press on the page's Add box, which shows
          the download size, where it comes from and what it asks to reach; the app then runs sandboxed.
@@ -21,7 +21,7 @@ AI_CHOICES = ("allow", "ask", "never")
 TERMINAL_APPS = {"terminal", "editor", "monitor"}
 DEFAULT_PINS = ["writer", "firefox"]
 
-# Agent-OS's own pages: [id, name, detail, icon, desk page]
+# Svareon's own pages: [id, name, detail, icon, desk page]
 OS_PAGES = [
     ["home", "Home", "Your agent's start page", "home", "desk"],
     ["calendar", "Calendar", "Events and reminders", "cal", "calendar"],
@@ -32,7 +32,6 @@ OS_PAGES = [
     ["routines", "Routines", "Jobs that run by themselves", "routine", "routines"],
     ["tools", "Tools and connections", "", "tools", "tools"],
     ["safety", "Safety", "", "shield", "safety"],
-    ["lightbrowser", "Light browser", "The AI's own walled-off browser", "globe", "browser"],
     ["settings", "Settings", "Network, display, safety", "gear", "settings"],
 ]
 
@@ -132,8 +131,8 @@ def listing(svc, curated):
     for i, name, detail, icon, page in OS_PAGES:
         apps.append({"id": i, "name": name, "detail": detail or os_detail(i), "icon": icon, "kind": "os",
                      "page": page, "running": False, "ai": "", "ai_fixed": True, "pinned": i in pins,
-                     "source": "Part of Agent-OS", "can_remove": False,
-                     "no_remove": "Part of Agent-OS, so it can't be removed."})
+                     "source": "Part of Svareon", "can_remove": False,
+                     "no_remove": "Part of Svareon, so it can't be removed."})
     for a in curated:
         aid = a["id"]
         c = cat.get(aid, {})
@@ -146,9 +145,9 @@ def listing(svc, curated):
         if installed:
             is_new = aid in added or (bool(ready) and c.get("inv_id", "").startswith("flatpak:"))
             item.update({"kind": "mine", "running": _running(aid, lines),
-                         "source": "Added from Flathub" if is_new else "Came with Agent-OS",
+                         "source": "Added from Flathub" if is_new else "Came with Svareon",
                          "can_remove": bool(is_new and c.get("inv_id")),
-                         "no_remove": "" if is_new else "Came with Agent-OS, so it can't be removed here. Your files stay yours either way."})
+                         "no_remove": "" if is_new else "Came with Svareon, so it can't be removed here. Your files stay yours either way."})
         elif ready or c.get("can_install"):
             r = ready or {"size": 0, "reach": "", "wide": False}
             item.update({"kind": "ready", "running": False, "size_mb": r["size"], "reach": r["reach"], "wide": r["wide"],
@@ -191,7 +190,7 @@ def handle(svc, method, path, body, curated):
     if act == "ai":
         v = str(b.get("ai", ""))
         if aid in osp:
-            return 400, {"error": "Agent-OS's own pages have no AI setting."}
+            return 400, {"error": "Svareon's own pages have no AI setting."}
         if aid in TERMINAL_APPS:
             return 400, {"error": f"{name} runs in Terminal, so the AI follows your rules in Terminal commands."}
         if v not in AI_CHOICES:
@@ -231,7 +230,7 @@ def handle(svc, method, path, body, curated):
         if not b.get("confirmed"):
             return 400, {"error": "Adding an app needs your press on Add, which shows its size and what it reaches."}
         if getattr(svc, "safety", None) is not None and svc.safety.frozen:
-            return 409, {"error": "Agent-OS is stopped. Press Resume all first."}
+            return 409, {"error": "Svareon is stopped. Press Resume all first."}
         r = svc.launch(aid, confirmed=True)
         if r.get("installing"):
             a = set(store.setting("apps_added", []) or [])

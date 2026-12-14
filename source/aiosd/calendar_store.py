@@ -93,7 +93,7 @@ class Calendar:
 
     # ---- iCalendar (RFC 5545), enough for events from common calendar apps
     def export_ics(self):
-        lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Agent-OS//Calendar//EN"]
+        lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Svareon//Calendar//EN"]
         for e in self.s.q("SELECT * FROM events ORDER BY start"):
             lines.append("BEGIN:VEVENT")
             lines.append("UID:" + (e["uid"] or e["id"]))

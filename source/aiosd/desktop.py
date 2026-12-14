@@ -87,7 +87,7 @@ def windows():
         if not line:
             continue
         app, _, title = line.partition(": ")
-        if app in ("taskdesk", "org.aios.taskdesk", "agent-os") or title == "Agent-OS":
+        if app in ("taskdesk", "org.aios.taskdesk", "agent-os") or title == "Svareon":
             continue
         out.append({"app": app, "title": title or app, "minimized": line in mins})
     return out
