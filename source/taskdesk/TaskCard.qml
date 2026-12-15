@@ -57,6 +57,9 @@ Panel {
                 }
             }
         }
+        // v0.8: when it closes by itself (Settings > Home > Close finished tasks after)
+        Text { visible: !!tc.t.closes_words && !tc.t.closed; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: tc.t.closes_words || ""
+               font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
         // v0.7: the Policy check step (and, when a policy says Ask me, the AccessCard below shows its buttons)
         PolicyCheck {
             Layout.fillWidth: true

@@ -26,7 +26,10 @@ import uuid
 GROUPS = {"changes": ("file.write", "file.move", "file.trash", "file.mkdir", "git.commit", "git.failed", "memory.forget",
                       "skill.save", "undo", "memory.remember", "calendar.add", "calendar.move", "calendar.delete",
                       "routine.create", "routine.change", "routine.pause", "routine.resume", "routine.delete"),
-          "commands": ("command.run", "command.check", "command.blocked", "git.push"),
+          "commands": ("command.run", "command.check", "command.blocked", "git.push",
+                       # v0.8: the AI terminal (termai.py): what it proposed, what you ran, edited, skipped or stopped
+                       "term.propose", "term.run", "term.done", "term.put", "term.edit", "term.skip", "term.stop",
+                       "term.context"),
           # v0.5: things that act outside a file: mail sent, invites answered, system settings, the clipboard, the screen
           "system": ("mail.send", "mail.undo", "calendar.respond", "system.volume", "system.brightness", "system.wifi",
                      "system.display", "system.app", "system.clipboard", "system.screenshot", "safety.stop",
@@ -36,10 +39,10 @@ GROUPS = {"changes": ("file.write", "file.move", "file.trash", "file.mkdir", "gi
           # Who allowed what, and changes to settings, tools and connections (for an audit)
           "access": ("access.grant", "access.revoke", "access.restore", "settings.change", "mcp.add", "mcp.remove",
                      "mcp.change", "api.add", "api.remove", "api.change", "log.prune", "task.dismiss", "task.stop",
-                     "task.done", "task.reopen", "settings.save", "policy.allow", "policy.deny"),
+                     "task.done", "task.reopen", "settings.save", "policy.allow", "policy.deny", "term.always"),
           "blocked": ("guard.block", "guard.note", "tool.fixed", "tool.stopped", "guard.ask", "access.denied",
                       "command.denied", "command.blocked", "safety.refused", "guard.protect", "policy.block",
-                      "policy.local", "policy.hide", "policy.ask")}
+                      "policy.local", "policy.hide", "policy.ask", "term.refused")}
 # Rows that record what you did yourself (not the AI): left out of "Actions today".
 USER_KINDS = ("safety.stop", "safety.resume", "settings.change", "task.stop", "task.done", "task.reopen", "task.dismiss",
               "access.grant", "access.revoke", "access.restore", "history.clear", "log.prune", "contact.add", "contact.delete",
@@ -333,7 +336,7 @@ class ActionLog:
                   "cloud": "Cloud", "app": "App", "disk": "Disk", "gpu": "GPU driver", "network": "Network",
                   "display": "Display", "weather": "Weather", "log": "Action log", "undo": "Undo", "settings": "Settings",
                   "mail": "Mail", "system": "System", "safety": "Safety", "contact": "Contacts", "history": "History",
-                  "routine": "Routine", "policy": "Policy"}
+                  "routine": "Routine", "policy": "Policy", "term": "Terminal"}
 
     @classmethod
     def kind_words(cls, kind):

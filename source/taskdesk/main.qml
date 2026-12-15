@@ -5,6 +5,7 @@ import QtQuick.Controls.Basic
 import QtQuick.Templates as T
 import "taskwords.js" as Words
 import "askwords.js" as AskWords
+import "settingsnav.js" as SettingsNavList
 
 // Svareon desk: the shell. Talks to aiosd on 127.0.0.1:7700.
 ApplicationWindow {
@@ -33,7 +34,14 @@ ApplicationWindow {
     property string detailId: ""
     property var wins: []
     property bool fanOpen: false
-    onFanOpenChanged: if (fanOpen) fan.at = stackBtn.mapToItem(shell, 0, 0)
+    property bool winsDemo: false       // test pictures only: made-up windows in Open apps
+    // v0.8: tasks and the Markdown editor open in their own labwc windows (WindowHost.qml)
+    readonly property var taskWinWH: String(st.taskwin_size || "").split("x")
+    readonly property int taskWinW: parseInt(taskWinWH[0]) || 720
+    readonly property int taskWinH: parseInt(taskWinWH[1]) || 640
+    function keepTaskWinSize(w, h) { if (Math.abs(w - taskWinW) > 4 || Math.abs(h - taskWinH) > 4) api("POST", "/api/settings", { taskwin_size: w + "x" + h }) }
+    function showDesk() { app.raise(); app.requestActivate() }
+    function openEditor(body) { winHost.requestEditor(body) }      // {path} or {note: id}
     property var minimized: wins.filter(function(w) { return w.minimized })
     readonly property string taskIds: (st.tasks || []).map(function(t) { return t.id }).join(",")
     readonly property int liveCount: (st.tasks || []).filter(function(t) { return ["queued", "thinking", "running", "needs_you"].indexOf(t.status) >= 0 }).length
@@ -56,11 +64,11 @@ ApplicationWindow {
                                   ["settings", "Settings", "preferences phone telegram voice vision ocr screen reading display time zone folders"],
                                   ["settings/commands", "Terminal commands", "command rules allow block sandbox settings permissions"],
                                   ["allapps", "All apps", "apps programs open launch writer calc firefox terminal flathub add"]]
-    // v0.6 grouped menu: [page, name, icon]. Safety opens its own rows under it.
+    // v0.6 grouped menu: [page, name, icon]. v0.8: the menu keeps the apps and one Settings row; Models, Skills,
+    // Routines, Tools and connections, the Safety pages and Themes moved into Settings' grouped list (settingsnav.js).
     readonly property var menuGroups: [["Apps", [["desk", "Home", "home"], ["calendar", "Calendar", "cal"], ["files", "Files", "files"],
-                                                 ["memory", "Memory", "memory"], ["allapps", "All apps", "apps"]]],
-                                       ["AI", [["models", "Models", "model"], ["skills", "Skills", "skill"], ["routines", "Routines", "routine"],
-                                               ["tools", "Tools and connections", "tools"]]]]
+                                                 ["memory", "Memory", "memory"], ["allapps", "All apps", "apps"]]]]
+    readonly property var settingsFamily: SettingsNavList.pages()      // pages shown beside the Settings list
     readonly property var safetyRows: [["safety", "Safety overview", "Today's actions, blocked attempts", "shieldPlain"],
                                        ["actions", "Action log", "Every AI action, with Undo", "log"],
                                        ["access", "Access and permissions", "What each app and model may do", "key"],
@@ -71,30 +79,19 @@ ApplicationWindow {
         ["desk", "Home", "Apps", "home", "desk start tasks"], ["calendar", "Calendar", "Apps", "cal", "events meetings invites"],
         ["files", "Files", "Apps", "files", "documents folders find"], ["memory", "Memory", "Apps", "memory", "notes mind map remember"],
         ["allapps", "All apps", "Apps", "apps", "programs open launch writer calc firefox terminal flathub add"],
-        ["models", "Models", "AI", "model", "ai model download qwen"], ["skills", "Skills", "AI", "skill", "skill"],
-        ["!newskill", "New skill", "AI · the + on the Skills row", "plus", "make create skill"],
-        ["routines", "Routines", "AI", "routine", "schedule repeat every daily weekly reminders jobs"],
-        ["tools", "Tools and connections", "AI", "tools", "connectors mcp gmail google microsoft zoom thunderbird git github gitlab"],
-        ["mail", "Mail through Thunderbird", "AI · Tools and connections", "mailbox", "mail email gmail outlook thunderbird add-on drafts"],
-        ["google", "Google Workspace", "AI · Tools and connections", "mail", "google calendar drive docs sheets slides contacts connect"],
-        ["microsoft", "Microsoft 365", "AI · Tools and connections", "apps", "microsoft outlook calendar onedrive connect"],
-        ["zoom", "Zoom", "AI · Tools and connections", "meeting", "zoom meetings recordings connect"],
-        ["git", "Code and git", "AI · Tools and connections", "flow", "github gitlab git repository code pull request branch ssh"],
-        ["safety", "Safety overview", "Safety", "shieldPlain", "stop blocked today"],
-        ["actions", "Action log", "Safety", "log", "undo audit what happened seal"],
-        ["access", "Access and permissions", "Safety", "key", "permissions grants allowed"],
-        ["apps", "Apps inventory", "Safety · also a button on All apps", "flow", "inventory sbom installed remove kernel libraries model permissions"],
-        ["settings/commands", "Terminal commands", "Safety", "term", "command rules allow block sandbox ping"],
-        ["!themes", "Themes: Default, HUD, Helm, Aurora", "Look · Themes side menu", "palette", "theme colours colors dark light look aurora"],
-        ["settings/appearance", "Wallpaper and appearance", "Settings · Appearance", "wallpaper", "deck wallpaper picture photo background text size motion"],
-        ["settings", "Settings", "Footer bar", "gear", "preferences"],
+        ["!newskill", "New skill", "Settings › AI › Skills", "plus", "make create skill"],
+        ["mail", "Mail through Thunderbird", "Settings › AI › Tools and connections", "mailbox", "mail email gmail outlook thunderbird add-on drafts"],
+        ["google", "Google Workspace", "Settings › AI › Tools and connections", "mail", "google calendar drive docs sheets slides contacts connect"],
+        ["microsoft", "Microsoft 365", "Settings › AI › Tools and connections", "apps", "microsoft outlook calendar onedrive connect"],
+        ["zoom", "Zoom", "Settings › AI › Tools and connections", "meeting", "zoom meetings recordings connect"],
+        ["git", "Code and git", "Settings › AI › Tools and connections", "flow", "github gitlab git repository code pull request branch ssh"],
+        ["settings/appearance", "Themes: Default, HUD, Helm, Aurora", "Settings › Look › Appearance and themes", "palette", "theme colours colors dark light look aurora"],
+        ["settings", "Settings", "Menu", "gear", "preferences"],
         ["!help", "Help and problem report", "Footer bar · Help", "help", "problem report bug"],
-        ["!power", "Power and log out", "Footer bar · Power, also on the top bar", "powerIcon", "shut down restart lock log out"],
-        ["settings/network", "Wi-Fi", "Settings · Network", "wifi", "network internet wireless"],
-        ["settings/display", "Display and resolution", "Settings · Display", "gear", "screen scale resolution time zone"],
-        ["settings/voice", "AI vision and voice", "Settings", "mic", "voice speech ocr screen reading pictures vision"],
-        ["settings/phone", "Phone", "Settings", "phone", "phone app remote"],
-        ["settings/telegram", "Telegram", "Settings", "mail", "telegram bot"]]
+        ["!power", "Power and log out", "Footer bar · Power, also on the top bar", "powerIcon", "shut down restart lock log out"]].concat(SettingsNavList.searchRows({ "models": "model", "skills": "skill", "routines": "routine", "tools": "tools", "safety": "shieldPlain",
+                                             "actions": "log", "access": "key", "apps": "flow", "settings/commands": "term", "settings/appearance": "wallpaper",
+                                             "settings/network": "wifi", "settings/voice": "mic", "settings/phone": "phone", "settings/telegram": "mail" })
+                .filter(function(r) { return r[0].indexOf("settings/") === 0 || app.pages.map(function(p) { return p[0] }).indexOf(r[0]) >= 0 }))
     readonly property var menuHits: {
         var q = menuQ.trim().toLowerCase(); if (!q) return []
         return menuIndex.filter(function(r) { return (r[1] + " " + r[2] + " " + r[4]).toLowerCase().indexOf(q) >= 0 }).slice(0, 7)
@@ -107,7 +104,7 @@ ApplicationWindow {
         if (id === "!newskill") { page = "skills"; skillsPage.openWizard() }
         else if (id === "!help") helpPop.open()
         else if (id === "!power") powerMenu.open()
-        else if (id === "!themes") { agentMenu.open(); menuThemesOpen = true }
+        else if (id === "!themes") openSettings("appearance")       // v0.8: Themes live in Settings › Look
         else if (id === "desk") setView("home")
         else goPage(id)
     }
@@ -123,12 +120,13 @@ ApplicationWindow {
     }
 
     // ------------------------------------------------------------------ the desk's views
-    // Home is the first screen after start. Dashboard, Deck and Map (v0.4) and History are one click away.
+    // Home is the first screen after start. Dashboard, Deck and History are one click away. v0.8: the Map tab is gone
+    // (links between tasks are made by asking in plain English, and the Home ring draws them); a saved Map view opens Home.
     property string viewPick: ""
-    readonly property string deskView: ["home", "dashboard", "deck", "map", "history"].indexOf(viewPick) >= 0 ? viewPick : "home"
+    readonly property string deskView: ["home", "dashboard", "deck", "history"].indexOf(viewPick) >= 0 ? viewPick : "home"
     function setView(v) {
         viewPick = v; page = "desk"; agentMenu.close()
-        if (["dashboard", "deck", "map"].indexOf(v) >= 0) api("POST", "/api/settings", { desk_view: v })
+        if (["dashboard", "deck"].indexOf(v) >= 0) api("POST", "/api/settings", { desk_view: v })
     }
     // ------------------------------------------------------------------ v0.5: safety, loading, voice
     readonly property var safety: st.safety || ({})
@@ -141,6 +139,7 @@ ApplicationWindow {
     property string histQ: ""           // History: search words set from elsewhere (Show in History)
     property string histSel: ""         // History: the task to show on the right
     property string histWhen: ""        // History: the When filter set from elsewhere (session, today...)
+    property string histRes: ""         // v0.8: History: the result filter set from elsewhere (failed)
     function showInHistory(id, q, w) { histSel = id || ""; histQ = q || ""; histWhen = w || ""; setView("history") }
     function stopAll() {
         api("POST", "/api/safety/stop", {}, function(o, code) {
@@ -182,7 +181,7 @@ ApplicationWindow {
     }
     function openApprovals() { if (richPending.length) apprPop.open(); else needMenu.open() }
     readonly property var richPending: (st.pending || []).filter(function(p) {
-        return !!p.card && ["mail", "invite", "system", "routine"].indexOf(p.card.type) >= 0 })
+        return !!p.card && ["mail", "invite", "system", "routine", "link"].indexOf(p.card.type) >= 0 })
     property string mapPick: ""         // the task picked on the map
     property bool dashEdit: false       // the dashboard's Arrange mode
     property string dashDemo: ""        // snapshot hook for the dashboard's move states
@@ -193,7 +192,7 @@ ApplicationWindow {
     property string writerDemo: ""      // snapshot hook: show the newest Writer task of this kind (writer_draft, writer_summary)
     property string useFrom: ""         // the request box starts a task that uses this task's result
     readonly property int needCount: Math.max(st.needs_you || 0, (st.pending || []).length)
-    function showOnMap(id) { mapPick = id || ""; setView("map") }
+    function showOnMap(id) { mapPick = id || ""; setView("home") }    // v0.8: no Map tab; kept so older callers still work
     function useResult(id) { useFrom = id; quick.forceActiveFocus() }
     function fillBox(text) { quick.text = text; quick.forceActiveFocus() }
     function pin(id, on) { api("POST", "/api/tasks/" + id + "/settings", { pinned: on }, function() { refresh() }) }
@@ -334,6 +333,18 @@ ApplicationWindow {
         var r = new XMLHttpRequest()
         try { r.open("GET", "file://" + tokenFile, false); r.send(null); token = String(r.responseText || "").trim() } catch (e) { token = "" }
     }
+    // v0.8: the desk's own key (sec08.py): only the desk may change settings and permissions. Read the same way.
+    property string deskKeyFile: ""
+    property string deskKey: ""
+    function loadDeskKey() {
+        if (!deskKeyFile) return
+        var r = new XMLHttpRequest()
+        try { r.open("GET", "file://" + deskKeyFile, false); r.send(null); deskKey = String(r.responseText || "").trim() } catch (e) { deskKey = "" }
+    }
+    // v0.8: the computer password (GET /api/account): the first start of an installed computer asks you to choose one
+    property var acct: ({})
+    function loadAcct() { api("GET", "/api/account", null, function(o, code) { if (code === 200 && o) app.acct = o }) }
+    Timer { interval: 3000; running: app.online && app.acct.live === undefined; repeat: true; triggeredOnStart: true; onTriggered: app.loadAcct() }
     // Tests only: --fixture=<dir>[,<dir>] answers calls from <dir><path>.json (GET) or <dir>/POST<path>.json,
     // so the desk can be pictured before the service has a field. Live answers are used for everything else.
     property var fixtureDirs: []
@@ -362,6 +373,7 @@ ApplicationWindow {
         x.onreadystatechange = function() {
             if (x.readyState !== XMLHttpRequest.DONE) return
             if (x.status === 401 && !again && tokenFile) { loadToken(); api(method, path, body, cb, true); return }
+            if (x.status === 403 && !again && deskKeyFile && String(x.responseText).indexOf("desk_only") >= 0) { loadDeskKey(); api(method, path, body, cb, true); return }
             var obj = null
             try { obj = JSON.parse(x.responseText) } catch (e) {}
             if (x.status >= 400 && obj && obj.error && x.status !== 409 && !(x.status === 404 && (method === "GET" || obj.error === "not found"))) app.say(obj.error)
@@ -370,6 +382,7 @@ ApplicationWindow {
         x.open(method, base + path)
         x.setRequestHeader("Content-Type", "application/json")
         if (token) x.setRequestHeader("X-AIOS-Token", token)
+        if (deskKey) x.setRequestHeader("X-AIOS-Desk", deskKey)
         x.send(body === undefined || body === null ? null : JSON.stringify(body))
     }
     function refresh() {
@@ -401,6 +414,7 @@ ApplicationWindow {
     Timer { interval: 1000; running: app.noteToasts.length > 0; repeat: true
             onTriggered: app.noteToasts = app.noteToasts.filter(function(x) { return x.until > Date.now() }) }
     function refreshWindows() {
+        if (winsDemo) return
         api("GET", "/api/windows", null, function(o, code) { if (code === 200 && o) app.wins = o.windows || [] })
     }
     function ask(text, files, meta) {
@@ -445,7 +459,11 @@ ApplicationWindow {
         api("POST", "/api/settings", { theme: name }, function() { refresh() })
         themeName = name
     }
-    function openDetails(id) { detailId = id; detailPop.open() }
+    // v0.8: a task opens in its own window; test pictures of the old panel (det- hooks) still use it
+    function openDetails(id, tab) {
+        if (snap.path && !snap.windows) { detailId = id; detailPop.open(); if (tab) detailTab.tab = tab; return }
+        winHost.openTask(id, tab)
+    }
     function openSettings(tab) { settingsTab = tab; page = "settings" }
     function power(action) {
         if (action === "lock") { api("POST", "/api/power", { action: "lock" }); return }
@@ -556,6 +574,7 @@ ApplicationWindow {
             if (a[i] === "--maximize") maximizer.start()
             if (a[i].indexOf("--api=") === 0) app.base = a[i].substring(6)   // tests: another service port
             if (a[i].indexOf("--token-file=") === 0) { app.tokenFile = a[i].substring(13); app.loadToken() }
+            if (a[i].indexOf("--desk-key-file=") === 0) { app.deskKeyFile = a[i].substring(16); app.loadDeskKey() }
         }
     }
     // Tests only: merge <fixture dir>/states/<name>.json over the state (several names: a+b)
@@ -609,12 +628,15 @@ ApplicationWindow {
             else if (o === "empty") { snapState("empty"); homeHook.what = "empty"; homeHook.start() }
             else if (o === "card" || o === "tip" || o === "rings-timeline" || o.indexOf("map-") === 0) { homeHook.what = o; homeHook.start() }
             else if (o.indexOf("state-") === 0) snapState(o.substring(6))
+            else if (o === "first-password" || o === "first-password-typed") { app.acct = { needs_password: true, live: false, installed: true }
+                                                                               if (o === "first-password-typed") firstPw.fill("Blue-harbour7", "Blue-harbour7") }
             else if (o === "welcome" || o === "welcome-tz" || o === "welcome-hide") { snapState("first-start"); if (o === "welcome-tz") welcomeHook.start(); if (o === "welcome-hide") welcomeBox.hideNext = true }
             else if (o.indexOf("tz-") === 0) settingsPage.hook(o)      // tz-pick: Settings > Display, the time zone list open
             else if (o === "sec-guard-tries") { app.page = "safety"; safetyPage.guardCompact = true }
             else if (o.indexOf("sec-you") === 0 || o.indexOf("sec-pol") === 0) settingsPage.hook(o)   // v0.7: Settings > System prompt and profile / Policies
             else if (o.indexOf("net-") === 0) settingsPage.hook(o)     // v0.7 net: net-search[-test|-feedtest|-pw], net-home
             else if (o.indexOf("cmd-") === 0) settingsPage.hook(o)     // cmd-open-<group> | cmd-find-<word> | cmd-reset: Settings > Command rules
+            else if (o.indexOf("mem-") === 0) settingsPage.hook(o)     // v0.8: mem-try-<words>: Settings > Storage > Finding notes, Try an ask
             else app.oldHook(o)
     }
     Timer { id: loadTimer; interval: 300; onTriggered: if (app.loading) loadPop.open() }
@@ -632,10 +654,17 @@ ApplicationWindow {
             else if (o === "model") modelMenu.open()
             else if (o === "wifi") wifiMenu.open()
             else if (o === "fan") app.fanOpen = true
-            else if (o === "fan-demo") {   // test pictures only: three made-up windows
-                app.minimized = [{ app: "firefox", title: "Flight prices - Firefox" }, { app: "libreoffice", title: "Q3 report.odt - LibreOffice Writer" }, { app: "foot", title: "Terminal" }]
+            else if (o === "wins-none") { app.winsDemo = true; app.wins = []; app.fanOpen = true }
+            else if (o === "fan-demo" || o === "wins-demo" || o === "wins-many") {   // test pictures only: made-up windows
+                app.winsDemo = true
+                var wd = [{ app: "firefox", name: "Firefox", title: "Flight prices", focused: true }, { app: "net.thunderbird.Thunderbird", name: "Thunderbird", title: "Inbox - alex" },
+                          { app: "net.thunderbird.Thunderbird", name: "Thunderbird", title: "Sign in - Google Accounts" }, { app: "foot", name: "Svareon Terminal", title: "~/projects/weather" },
+                          { app: "libreoffice-writer", name: "LibreOffice Writer", title: "Q3 report.odt", minimized: true }]
+                if (o === "wins-many") for (var wm = 1; wm <= 6; wm++) wd.splice(4, 0, { app: "org.qt-project.qml", name: "Svareon", title: "Task " + wm + " · Svareon", own: true })
+                app.wins = wd
                 app.fanOpen = true
             }
+            else if (o.indexOf("taskwin-") === 0 || o.indexOf("editor-") === 0) winShot.take(o)   // v0.8: a task or editor window
             else if (o === "power-ask") app.power("shutdown")
             else if (o === "help") helpPop.open()
             else if (o === "wizard") skillsPage.openWizard()
@@ -652,6 +681,8 @@ ApplicationWindow {
                 else if (q[1]) detailTab.tab = q[1]
                 if (q[2]) { detScroll.y = parseInt(q[2]) || 100000; detScroll.start() }   // ~<tab>~<y>: scrolled down
             }
+            else if (o.indexOf("details-") === 0) {     // v0.8: one task's window, by id; details-<id>-task opens "This task"
+                var dp = o.substring(8).split("-"); app.openDetails(dp[0]); if (dp[1]) detailTab.tab = dp[1] }
             else if (o === "details") { var ts = app.st.tasks || []; if (ts.length) app.openDetails(ts[0].id) }
             else if (o === "needs") needMenu.open()
             else if (o === "bell") noteMenu.open()
@@ -703,11 +734,43 @@ ApplicationWindow {
     Timer { id: remax2; interval: 400; onTriggered: { app.visibility = Window.Maximized; console.log("desk is now " + app.width + "x" + app.height) } }
     Timer { id: sizer; property int w: 0; property int h: 0; interval: 400; onTriggered: { app.width = w; app.height = h } }
     Timer { id: detScroll; property int y: 0; interval: 400; onTriggered: detailTab.scrollTo(y) }
+    // v0.8 test pictures of the new windows: taskwin-<words in title, _ for space>[~tab][~acting] | editor-<absolute path or new>[~edit|split|preview][~by-ai][~close]
+    WindowHost { id: winHost }
+    Timer {
+        id: winShot
+        property string o: ""
+        interval: 500
+        function take(h) {
+            o = h; snap.windows = true
+            if (h.indexOf("taskwin-") === 0) {
+                var q = h.substring(8).split("~"), tl = app.st.tasks || []
+                for (var k = 0; k < tl.length; k++) if (tl[k].title.indexOf(q[0].replace(/_/g, " ")) >= 0) { winHost.openTask(tl[k].id, q[1] === "acting" ? "" : (q[1] || "")); break }
+            } else {
+                var e = h.substring(7).split("~")
+                winHost.openEditor({ path: e[0] === "new" ? "" : e[0], by: e.indexOf("by-ai") > 0 ? "ai" : "you" })
+            }
+            start()
+        }
+        onTriggered: {
+            var w = o.indexOf("taskwin-") === 0 ? winHost.lastTask() : winHost.lastEditor()
+            if (!w) return
+            var v = o.split("~")
+            if (o.indexOf("editor-") === 0 && ["edit", "split", "preview"].indexOf(v[1]) >= 0) w.editor.view = v[1]
+            if (o.indexOf("editor-") === 0 && v.indexOf("close") > 0) { w.editor.savedText += " "; w.editor.askClose() }
+            if (o.indexOf("taskwin-") === 0 && v.indexOf("acting") > 0) w.demoActing = true
+            // a window that was never on a screen (test pictures run offscreen) lays out once more before its picture
+            w.width = w.width + 1; winShot2.w = w; winShot2.start()
+        }
+    }
+    Timer { id: winShot2; property var w: null; interval: 300; onTriggered: { w.width = w.width - 1; snap.target = w.contentItem }
+    }
     Timer {
         id: snap
         property string path: ""
         property string open: ""
-        onTriggered: { var ok = (app.contentItem.parent || app.contentItem).grabToImage(function(r) { console.log("snapshot saved", r.saveToFile(snap.path)); Qt.quit() }); console.log("grab requested", ok) }
+        property var target: null       // v0.8: a task or editor window's drawing instead of the desk's
+        property bool windows: false    // v0.8: openDetails opens task windows even in a test picture
+        onTriggered: { var ok = (snap.target || app.contentItem.parent || app.contentItem).grabToImage(function(r) { console.log("snapshot saved", r.saveToFile(snap.path)); Qt.quit() }); console.log("grab requested", ok) }
     }
 
     // ------------------------------------------------------------------ small parts
@@ -968,7 +1031,7 @@ ApplicationWindow {
                     }
                     MouseArea { id: mbma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: agentMenu.open() }
                 }
-                // Home | Dashboard | Deck | Map | History, next to the menu
+                // Home | Dashboard | Deck | History, next to the menu (v0.8: no Map)
                 Rectangle {
                     id: viewSwitch
                     Layout.leftMargin: 4
@@ -978,7 +1041,7 @@ ApplicationWindow {
                     Row {
                         id: vrow; anchors.centerIn: parent; spacing: 2
                         Repeater {
-                            model: [["home", "Home"], ["dashboard", "Dashboard"], ["deck", "Deck"], ["map", "Map"], ["history", "History"]]
+                            model: [["home", "Home"], ["dashboard", "Dashboard"], ["deck", "Deck"], ["history", "History"]]
                             delegate: Rectangle {
                                 readonly property bool on: app.page === "desk" && app.deskView === modelData[0]
                                 readonly property bool badge: modelData[0] === "deck" && app.needCount > 0 && !on && app.deskView !== "home"
@@ -1164,9 +1227,18 @@ ApplicationWindow {
         }
 
         // ---------------------------------------------------------------- pages
+        // v0.8: pages that moved into Settings show the Settings list beside them (the Settings page draws its own)
+        SettingsNav {
+            id: familyNav
+            visible: app.page !== "settings" && app.settingsFamily.indexOf(app.page) >= 0
+            anchors.top: topbar.bottom; anchors.topMargin: (app.th.helm ? 5 : 0) + frozenBar.height
+            anchors.left: parent.left; anchors.bottom: parent.bottom
+            anchors.bottomMargin: shell.barStrip ? 84 : app.page === "safety" ? 0 : 92
+            width: visible ? (parent.width >= 1600 ? 240 : parent.width < 760 ? 190 : 220) : 0
+        }
         Item {
             anchors.top: topbar.bottom; anchors.topMargin: (app.th.helm ? 5 : 0) + frozenBar.height
-            anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+            anchors.left: familyNav.visible ? familyNav.right : parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
             anchors.bottomMargin: shell.barStrip ? 84 : app.page === "desk" || app.page === "safety" ? 0 : 92
             DeskPage { id: deskPage; anchors.fill: parent; visible: app.page === "desk" }
             SafetyPage { id: safetyPage; anchors.fill: parent; visible: app.page === "safety" }
@@ -1191,7 +1263,7 @@ ApplicationWindow {
         // The request box sits in the middle of the free space: right of the dashboard's task list,
         // left of the map's side panel.
         readonly property int boxPadL: app.page === "desk" && app.deskView === "dashboard" && width >= 900 ? 300 : 0
-        readonly property int boxPadR: app.page === "desk" && app.deskView === "map" && width >= 900 ? 400 : 0
+        readonly property int boxPadR: 0        // v0.8: the Map's side panel is gone
         // Home and History: the request box sits in its own strip along the bottom (no box on the Safety page)
         readonly property bool barStrip: app.page === "desk" && (app.deskView === "home" || app.deskView === "history")
         // The Deck has its own wallpaper, so no fade under the box; the Clean layout has its own box.
@@ -1355,7 +1427,6 @@ ApplicationWindow {
                             placeholderText: app.frozen ? "AI is stopped. Press Resume all to send requests."
                                            : app.useFrom ? "What should a new task do with this result?"
                                            : app.page !== "desk" ? "Ask or tell your computer what to do"
-                                           : app.deskView === "map" ? "Ask, or say which result to build on"
                                            : app.deskView === "dashboard" ? "Ask, or set up a task that repeats" : "Ask or tell your computer what to do"
                             placeholderTextColor: app.th.muted
                             color: app.th.text
@@ -1388,83 +1459,8 @@ ApplicationWindow {
                         }
                     }
                 }
-                // Minimized apps: a stack that fans out
-                Rectangle {
-                    id: stackBtn
-                    Layout.preferredWidth: shell.barStrip ? 52 : 56; Layout.preferredHeight: shell.barStrip ? 52 : 56
-                    radius: app.th.hud ? 2 : app.th.helm ? 4 : 28
-                    color: app.fanOpen ? app.th.hover : app.th.card
-                    border.width: 2; border.color: app.fanOpen ? app.th.accent : app.th.line
-                    Repeater {
-                        model: Math.min(3, app.minimized.length)
-                        delegate: Rectangle {
-                            readonly property var w: app.minimized[app.minimized.length - 1 - index] || null
-                            x: 11 + index * 5; y: 17 - index * 5; width: 26; height: 26; radius: 7
-                            rotation: -6 + index * 6
-                            color: w ? app.appColor(w.app) : app.th.soft
-                            border.width: 2; border.color: app.th.card
-                            Text { anchors.centerIn: parent; text: parent.w ? app.appLetter(parent.w) : ""; font.pixelSize: app.fs(11); font.weight: Font.Bold; color: "#ffffff" }
-                        }
-                    }
-                    Rectangle {
-                        visible: app.minimized.length > 0
-                        x: parent.width - 13; y: -5; width: Math.max(18, bc.implicitWidth + 8); height: 18; radius: 9; color: app.th.accent
-                        Text { id: bc; anchors.centerIn: parent; text: app.minimized.length; font.pixelSize: app.fs(11); font.weight: Font.Bold; color: app.th.inkAccent }
-                    }
-                    // None minimized: a quiet outline of a window stack, so the button isn't a blank box
-                    Item {
-                        visible: app.minimized.length === 0
-                        anchors.centerIn: parent; width: 26; height: 24; opacity: 0.45
-                        Rectangle { x: 6; y: 0; width: 20; height: 16; radius: 4; color: "transparent"; border.width: 2; border.color: app.th.muted }
-                        Rectangle { x: 0; y: 6; width: 20; height: 16; radius: 4; color: app.th.card; border.width: 2; border.color: app.th.muted }
-                    }
-                    MouseArea { id: sbma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { app.refreshWindows(); app.fanOpen = !app.fanOpen } }
-                    ToolTip.visible: sbma.containsMouse && !app.fanOpen; ToolTip.delay: 500
-                    ToolTip.text: app.minimized.length === 0 ? "No minimized apps" : app.minimized.length === 1 ? "1 minimized app" : app.minimized.length + " minimized apps"
-                }
-            }
-        }
-
-        // The fan of minimized apps
-        MouseArea { anchors.fill: parent; visible: app.fanOpen; z: 8; onClicked: app.fanOpen = false }
-        Item {
-            id: fan
-            visible: app.fanOpen; z: 9
-            property point at: Qt.point(0, 0)
-            x: at.x; y: at.y
-            Repeater {
-                model: app.minimized
-                delegate: Item {
-                    x: 4 + index * index * 1.6
-                    y: -62 - index * 58
-                    width: frow.width; height: frow.height
-                    transformOrigin: Item.BottomLeft
-                    rotation: -index * 2.5
-                    Row {
-                        id: frow; spacing: 10
-                        Rectangle {
-                            width: 48; height: 48; radius: 11; color: app.appColor(modelData.app)
-                            Text { anchors.centerIn: parent; text: app.appLetter(modelData); font.pixelSize: app.fs(16); font.weight: Font.Bold; color: "#ffffff" }
-                        }
-                        Rectangle {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: Math.min(280, ftx.implicitWidth + 28); height: 30; radius: 15
-                            color: app.th.card; border.width: 1; border.color: app.th.line
-                            Text { id: ftx; anchors.centerIn: parent; width: Math.min(implicitWidth, 252); elide: Text.ElideRight
-                                   text: modelData.title; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
-                        }
-                    }
-                    MouseArea {
-                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                        onClicked: { app.api("POST", "/api/windows", { app: modelData.app, title: modelData.title, action: "focus" }, app.refreshWindows); app.fanOpen = false }
-                    }
-                }
-            }
-            Rectangle {
-                visible: app.minimized.length === 0
-                x: -60; y: -46; width: nmt.implicitWidth + 28; height: 30; radius: 15
-                color: app.th.card; border.width: 1; border.color: app.th.line
-                Text { id: nmt; anchors.centerIn: parent; text: "No minimized apps"; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
+                // v0.8 Open apps: every open window, open ones first (OpenApps.qml)
+                OpenApps { id: stackBtn; barStrip: shell.barStrip; Layout.preferredWidth: width; Layout.preferredHeight: height }
             }
         }
 
@@ -1553,10 +1549,21 @@ ApplicationWindow {
         // ---------------------------------------------------------------- first run
         Rectangle {
             anchors.fill: parent; z: 10
-            visible: app.online && ((!!app.st.needs_model && !app.welcomeDismissed && !app.st.welcome_hidden && !(app.st.cloud || {}).active) || app.welcomeForced)
+            // v0.8: waits until the computer password is chosen, so the two first-start screens never show together
+            visible: app.online && !app.acct.needs_password
+                     && ((!!app.st.needs_model && !app.welcomeDismissed && !app.st.welcome_hidden && !(app.st.cloud || {}).active) || app.welcomeForced)
             color: Qt.rgba(0, 0, 0, 0.45)
             MouseArea { anchors.fill: parent }
             Welcome { id: welcomeBox; anchors.centerIn: parent; width: Math.min(640, parent.width - 40) }
+        }
+        // v0.8: choose your computer password (installed computer, first start); over everything until it is saved
+        Rectangle {
+            anchors.fill: parent; z: 12
+            visible: app.online && !!app.acct.needs_password
+            color: Qt.rgba(0, 0, 0, 0.55)
+            MouseArea { anchors.fill: parent }
+            FirstPassword { id: firstPw; anchors.centerIn: parent; width: Math.min(560, parent.width - 40)
+                            onSaved: app.loadAcct() }
         }
 
         // New notices: small cards at the top right
@@ -1722,27 +1729,16 @@ ApplicationWindow {
                     }
                 }
             }
-            MenuHead { visible: app.menuQ.trim() === ""; text: "SAFETY" }
-            MenuIconRow {
-                visible: app.menuQ.trim() === ""
-                icon: "shieldPlain"; text: "Safety"; open: app.menuSafetyOpen; hasSub: true
-                badge: (app.safety.blocked_today || 0) ? app.safety.blocked_today + " blocked" : ""
-                checked: ["safety", "actions", "access", "apps"].indexOf(app.page) >= 0
-                onClicked: app.menuSafetyOpen = !app.menuSafetyOpen
-            }
-            Repeater {
-                model: app.menuQ.trim() === "" && app.menuSafetyOpen ? app.safetyRows : []
-                delegate: MenuIconRow { indent: true; icon: modelData[3]; text: modelData[1]; sub: modelData[2]
-                                        checked: app.pageOn(modelData[0]); onClicked: app.menuGo(modelData[0]) }
-            }
-            // ---- v0.7: Look > Themes (a side menu with the four themes)
-            MenuHead { visible: app.menuQ.trim() === ""; text: "LOOK" }
+            // v0.8: one Settings row; Models, Skills, Routines, Tools, the Safety pages and Themes are in Settings' list
+            MenuSep { visible: app.menuQ.trim() === "" }
             MenuIconRow {
                 id: themesRow
+                objectName: "menuSettings"
                 visible: app.menuQ.trim() === ""
-                icon: "palette"; text: "Themes"; hasSub: true; side: true; open: app.menuThemesOpen
-                meta: app.th.nameOf(app.themeName)
-                onClicked: app.menuThemesOpen = !app.menuThemesOpen
+                icon: "gear"; text: "Settings"
+                badge: (app.safety.blocked_today || 0) ? app.safety.blocked_today + " blocked" : ""
+                checked: app.settingsFamily.indexOf(app.page) >= 0
+                onClicked: app.menuGo("settings")
             }
         }
         }
@@ -1753,7 +1749,7 @@ ApplicationWindow {
             RowLayout {
                 Layout.fillWidth: true; Layout.leftMargin: 4; Layout.rightMargin: 4; spacing: 4
                 Repeater {
-                    model: [["settings", "Settings", "gear"], ["!help", "Help", "help"], ["!power", "Power", "powerIcon"]]
+                    model: [["!help", "Help", "help"], ["!power", "Power", "powerIcon"]]
                     delegate: Rectangle {
                         Layout.fillWidth: true; implicitHeight: 34; radius: app.th.radius
                         color: ftma.containsMouse ? app.th.hover : "transparent"

@@ -1,6 +1,8 @@
 #!/bin/sh
 # Started by labwc: the AI service, then Svareon (restarted if it closes).
 mkdir -p "$HOME/.local/state"
+# v0.8: snap apps (Thunderbird on ARM64) live in /snap/bin; the service and the desk find them even before a new log-in.
+case ":$PATH:" in *:/snap/bin:*) ;; *) export PATH="$PATH:/snap/bin" ;; esac
 LOG="$HOME/.local/state"
 # Where the AI service keeps its key for this boot; Svareon reads it from the same place.
 if [ -n "${XDG_RUNTIME_DIR:-}" ] && [ -d "$XDG_RUNTIME_DIR" ] && [ -w "$XDG_RUNTIME_DIR" ]; then

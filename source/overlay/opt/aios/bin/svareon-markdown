@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""svareon-markdown: open Markdown files in Svareon's built-in editor (v0.8). It is the default app for .md files
+(svareon-markdown.desktop), so Files, xdg-open and a double-click all come here. The editor is a window of the desk:
+this only asks the AI service, with the desk's key, to open each file; the service checks the place first (Svareon's
+own settings and keys are never opened) and the desk opens one window per file. With no file, a new page opens.
+
+Licensed under the Apache License, Version 2.0.
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+
+B = os.environ.get("AIOS_URL", "http://127.0.0.1:7700")
+
+
+def token():
+    """The service's key for this boot, in a file only you can read (the same places as aios-stop)."""
+    if os.environ.get("AIOS_TOKEN"):
+        return os.environ["AIOS_TOKEN"]
+    for p in (os.environ.get("AIOS_TOKEN_FILE", ""),
+              os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}", "aios-token"),
+              os.path.expanduser("~/.local/state/aios-token"), os.path.expanduser("~/.local/share/aios/api-token"),
+              "/var/lib/aios-data/api-token"):
+        try:
+            if p:
+                return open(p).read().strip()
+        except OSError:
+            pass
+    return ""
+
+
+def tell(text):
+    print(text, file=sys.stderr)
+    if shutil.which("notify-send") and not os.environ.get("AIOS_TEST_MODE"):
+        subprocess.run(["notify-send", "-a", "Svareon", "Markdown editor", text], check=False)
+
+
+def path_of(arg):
+    if arg.startswith("file://"):
+        arg = urllib.parse.unquote(urllib.parse.urlsplit(arg).path)
+    return os.path.abspath(os.path.expanduser(arg))
+
+
+def open_one(path):
+    body = json.dumps({"path": path}).encode()
+    req = urllib.request.Request(B + "/api/editor/open", data=body, method="POST",
+                                 headers={"Content-Type": "application/json", "X-AIOS-Token": token()})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return json.loads(r.read().decode() or "{}").get("ok", False), ""
+    except urllib.error.HTTPError as e:
+        try:
+            return False, json.loads(e.read().decode()).get("error", "")
+        except ValueError:
+            return False, f"the service answered {e.code}"
+    except OSError:
+        return False, "Svareon's AI service isn't running, so the editor can't open. Try again in a moment."
+
+
+def main(argv):
+    files = [path_of(a) for a in argv if a and not a.startswith("-")] or [""]
+    bad = 0
+    for p in files:
+        ok, why = open_one(p)
+        if not ok:
+            bad += 1
+            tell(f"Couldn't open {os.path.basename(p) or 'a new page'}: {why or 'no reason given.'}")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

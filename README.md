@@ -36,7 +36,7 @@ Svareon puts the controls where they belong: in the operating system itself. The
 | ASI09 Human-agent trust exploitation | Fraud warning on payee changes; full warnings on cards; the AI only drafts mail in Thunderbird and you press Send |
 | ASI10 Rogue agents | Stop and Super+Esc freeze all AI actions; sealed action log with Undo; your own Policies are checked on every task card before the AI reads the prompt |
 
-ASI07 (inter-agent communication) and ASI08 (cascading failures) are covered only in part today: tasks can feed each other on the Map, but each step still goes through the same broker.
+ASI07 (inter-agent communication) and ASI08 (cascading failures) are covered only in part today: a task can use another task's result (shown as a **Uses:** line), but each step still goes through the same broker.
 
 ## Why Agentic OS compared to the usual options
 
@@ -57,54 +57,88 @@ ASI07 (inter-agent communication) and ASI08 (cascading failures) are covered onl
 AI runs on the computer's own processor, with no GPU and no cloud, on machines with
 8 GB of memory. Cloud mode with your own Claude or ChatGPT key is an option.
 
-> **v0.7.0 is the current test build** (ISO parts in `iso/v0.7.0`, on the `beta` branch until it is
-> merged). v0.6.0 and v0.5.0 stay in `iso/v0.6.0` and `iso/v0.5.0`.
+> **v0.8.0 is the current test build** (ISO parts in `iso/v0.8.0`, on the `beta` branch until it is
+> merged). v0.7.0, v0.6.0 and v0.5.0 stay in their own `iso/` folders.
 
 You work on the **desk**: type what you want in the box at the bottom, keep each
 task going as a conversation, and approve every file read, file write, command,
 mail draft, calendar answer and install on a **Needs you** card. A red **Stop**
 button (or Super+Esc) freezes every AI action at once.
 
-![Svareon v0.7 desk on first start](docs/screenshots/v0.7/vm/x86-virtio-vga.png)
+![Svareon v0.8 desk on first start](docs/screenshots/v0.8/vm/x86-virtio-vga.png)
 
 ## Download
 
-The ISOs are in [iso/v0.7.0](iso/v0.7.0), split into parts of at most 95 MB so they
+The ISOs are in [iso/v0.8.0](iso/v0.8.0), split into parts of at most 95 MB so they
 fit GitHub's 100 MB file limit.
 
 | Your computer | ISO | Parts |
 |---|---|---|
-| Mac with Apple Silicon (M1 to M5), in UTM **Virtualize** | `svareon-0.7.0-ubuntu-arm64.iso` | 13 parts, 1.23 GB |
-| Windows or Linux PC, Intel Mac | `svareon-0.7.0-ubuntu-amd64.iso` | 13 parts, 1.26 GB |
+| Mac with Apple Silicon (M1 to M5), in UTM **Virtualize** | `svareon-0.8.0-ubuntu-arm64.iso` | 13 parts, 1.23 GB |
+| Windows or Linux PC, Intel Mac | `svareon-0.8.0-ubuntu-amd64.iso` | 13 parts, 1.26 GB |
 
 Download every part of your ISO and its `.sha256` file into one folder, then join
 them. On a Mac or Linux:
 
 ```
-cat svareon-0.7.0-ubuntu-arm64.iso.part-* > svareon-0.7.0-ubuntu-arm64.iso
-shasum -a 256 -c svareon-0.7.0-ubuntu-arm64.iso.sha256
+cat svareon-0.8.0-ubuntu-arm64.iso.part-* > svareon-0.8.0-ubuntu-arm64.iso
+shasum -a 256 -c svareon-0.8.0-ubuntu-arm64.iso.sha256
 ```
 
-Windows steps and the expected sizes are in [JOIN-THE-ISO.txt](iso/v0.7.0/JOIN-THE-ISO.txt).
-To get only this branch's files, download the parts from the [iso/v0.7.0](iso/v0.7.0)
+Windows steps and the expected sizes are in [JOIN-THE-ISO.txt](iso/v0.8.0/JOIN-THE-ISO.txt).
+To get only this branch's files, download the parts from the [iso/v0.8.0](iso/v0.8.0)
 folder rather than cloning.
 
 On a Mac with Apple Silicon, create the VM with **Virtualize > Linux** in UTM and leave
 the display card as UTM sets it. The [VM guide](docs/VM-HOWTO.md) has a table of every
 display card that was tested.
 
-v0.7 is signed with a new Svareon key. Voice (speech to text) and screen reading
+v0.8 is signed with a new Svareon key. Voice (speech to text) and screen reading
 aren't in the ISO, to keep it small. Get them in **Settings > AI vision and voice**;
-they download from [packs/v0.7.0](packs/v0.7.0) and are checked against the new
+they download from [packs/v0.8.0](packs/v0.8.0) and are checked against the new
 signature before they install.
+
+The live system has a random password for each start, and an installed system asks you to choose
+a computer password on its first start.
 
 ## Manuals
 
 - [Try it in a virtual machine](docs/VM-HOWTO.md): UTM, VirtualBox, VMware and QEMU settings, display cards, first start, install to disk, troubleshooting
 - [Admin guide](docs/ADMIN.md): settings, the locked system prompt and profile, Policies, the hosts Svareon contacts, tokens, Stop, the action log, phone and Telegram, Apps inventory, comparing models
-- [Security in v0.7](docs/SECURITY-v0.7.md): what is locked, how the injection guard works, and the routes that are still open
+- [Security in v0.8](docs/SECURITY-v0.8.md): what is locked, how the injection guard works, and the routes that are still open
+- [v0.8 checks for a Mac](docs/MAC-CHECKS-v0.8.md): what to try in UTM that the build machine couldn't
 - [Connect Google, Microsoft 365, Zoom, Thunderbird and git](docs/CONNECTORS.md)
 - [Test results](docs/TEST-RESULTS.md) and review findings ([v0.6](docs/FINDINGS-v0.6.md))
+
+## What's new in v0.8
+
+- **Understood as** on every task card (News, Mail, Site, Files, System or General), with **Change** if the AI guessed wrong
+- **Plan B**: news reads your news feeds before any web search, a site you name opens in Firefox instead of being searched, and the AI checks it really answered before it says Done
+- **Plan before acting**: asks with several steps show a short plan first; plans that worked are saved and reused (turn it off in Settings > AI)
+- **What the AI learned**: after a task fails and then works another way, the AI proposes a lesson, kept only when you press OK
+- **Right now** note: the AI knows which app is in front, what else is open, free memory and the network; window titles can be left out (Settings > Privacy)
+- **AI in the terminal**: type `? what you want` or press Ctrl+Shift+A; each command is a card you run, edit or skip, and passwords never reach the AI
+- **Thunderbird on both chips** (Flathub on PCs, the Snap Store on Apple Silicon), Firefox as the default browser so Gmail sign-in works, drafts that carry files, and a mail folder guard so the AI only reads mail through the add-on
+- **Task windows** you can move and resize, and a window button that lists every open app
+- **Markdown editor** with preview, and copy on every prompt and answer
+- **Memory finds notes again**, with Settings > Storage > Memory > Finding notes
+- **Settings in one place**, grouped with search; the Map tab is gone and tasks link by asking ("use the sales task's result")
+- **Close finished tasks after** 1, 3 or 7 days, or never; failed tasks leave the Home ring
+- **No shared password**: random on the live system, chosen by you on an installed one; Always OKs moved into the locked store
+- **Boot screen fixed**: the logo boot menu and start-up screen now show on an installed disk (BS-1), and the boot menu no longer freezes on older PCs started without UEFI (BS-2), and the start-up screen shows its logo on the standard VGA card, not only its dots (BS-3)
+- **`aios-bench`**: one command measures start-up, memory, model speed, task success and the guard, and compares two runs
+
+The display-card pictures are in [docs/screenshots/v0.8](docs/screenshots/v0.8).
+
+## Known limits in v0.8
+
+- Real models, Google, Flathub, the Snap Store and Gmail couldn't be reached from the build machine, so the smarter-AI scores, Thunderbird installs and sign-ins were tested against stand-ins. [MAC-CHECKS-v0.8](docs/MAC-CHECKS-v0.8.md) lists what to check on a Mac.
+- The mail add-on isn't turned on for you; the Mail page shows the steps.
+- Programs that already run as you can still read the desk's key. See [SECURITY-v0.8](docs/SECURITY-v0.8.md).
+- The AI terminal works with bash.
+- On Apple Silicon (ARM64) the logo start-up screen didn't show in the build machine's emulated VMs; the logo boot menu and the desk did. Please check it on a Mac (section 2 of the Mac checks).
+- On a slow computer the Welcome window can show for a moment before the first-start password window (FS-2), and the ARM64 install output can show two harmless "Broken pipe" lines (IN-1). Both are planned fixes for the next release.
+- Svareon's own Google sign-in app isn't registered yet, so Google needs your own client ID under Advanced.
 
 ## What's new in v0.7
 
@@ -124,11 +158,11 @@ signature before they install.
 
 The display-card pictures are in [docs/screenshots/v0.7](docs/screenshots/v0.7).
 
-## Known limits in v0.7
+## Known limits in v0.7 (fixed in v0.8 where marked)
 
-- The live system's `aios` account has the password `aios` and sudo; change it after installing.
-- Programs that already run as you can still call the AI service; app permissions and "Always" grants aren't in the locked store yet. See [SECURITY-v0.7](docs/SECURITY-v0.7.md).
-- Drafts in Thunderbird can't carry attachments yet.
+- (Fixed in v0.8) The live system's `aios` account has the password `aios` and sudo; change it after installing.
+- (Partly fixed in v0.8: "Always" grants are now in the locked store) Programs that already run as you can still call the AI service; app permissions and "Always" grants aren't in the locked store yet. See [SECURITY-v0.7](docs/SECURITY-v0.7.md).
+- (Fixed in v0.8) Drafts in Thunderbird can't carry attachments yet.
 - Firefox and Thunderbird install from Flathub the first time they are needed.
 - Svareon's own Google sign-in app isn't registered yet, so Google needs your own client ID under Advanced.
 
@@ -153,17 +187,18 @@ The display-card pictures are in [docs/screenshots/v0.7](docs/screenshots/v0.7).
 |---|---|
 | ![Code and git](docs/screenshots/v0.6/pages/git.png) | ![Google Workspace](docs/screenshots/v0.6/pages/google.png) |
 
-The screenshots use test data. The display-card pictures are in
+The screenshots use test data. The v0.6 display-card pictures are in
 [docs/screenshots/v0.6](docs/screenshots/v0.6).
 
 ## Not tested yet
 
 Real models, real cloud keys, real Google, GitHub, GitLab, Microsoft and Zoom
-sign-ins, real Firefox, Thunderbird, Tavily and Brave, Telegram's real servers, real Wi-Fi, a real microphone, and UTM,
+sign-ins, real Firefox, Thunderbird (from Flathub and the Snap Store), Tavily and Brave, Telegram's real servers, real Wi-Fi, a real microphone, and UTM,
 VirtualBox and VMware themselves. All were tested against stand-ins on the build
 machine (model downloads are blocked there). Google sign-in with one press needs
 Svareon's own Google sign-in app, which isn't registered yet; until then add your own client
-ID under Advanced. The full list is in [TEST-RESULTS](docs/TEST-RESULTS.md).
+ID under Advanced. The full list is in [TEST-RESULTS](docs/TEST-RESULTS.md), and the
+checks to do on a Mac are in [MAC-CHECKS-v0.8](docs/MAC-CHECKS-v0.8.md).
 
 ## Source
 

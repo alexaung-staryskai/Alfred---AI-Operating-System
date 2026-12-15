@@ -1,0 +1,15 @@
+# Svareon v0.8: on the live USB, a random password for the aios account, no sudo, and the live helper rule.
+# On an installed computer it changes nothing. Runs before the log-in on screen 1.
+# Licensed under the Apache License, Version 2.0.
+[Unit]
+Description=Svareon live account set-up (random password, no sudo)
+After=local-fs.target
+Before=getty@tty1.service systemd-user-sessions.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/aios/bin/aios-live-setup
+
+[Install]
+WantedBy=multi-user.target

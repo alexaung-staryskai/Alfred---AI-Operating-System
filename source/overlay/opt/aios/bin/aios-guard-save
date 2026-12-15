@@ -16,7 +16,7 @@ import sys
 import tempfile
 import time
 
-AREAS = ("profile", "policies", "permissions", "command-rules", "connections")
+AREAS = ("profile", "policies", "permissions", "command-rules", "connections", "grants")   # v0.8: grants (Always OKs)
 REAL_DIR = "/var/lib/aios-guard"
 MAX_BYTES = 512 * 1024
 KEEP_VERSIONS = 200
@@ -48,6 +48,10 @@ def check(area, data):
     if area == "policies":
         if not isinstance(data.get("policies", []), list) or len(data.get("policies", [])) > 100:
             fail("At most 100 policies.")
+    if area == "grants":
+        for k in ("always", "mcp_task", "api_write"):
+            if not isinstance(data.get(k, []), list) or len(data.get(k, [])) > 500:
+                fail("Each list of OKs holds at most 500 entries.")
 
 
 def write_json(path, obj, uid, gid):

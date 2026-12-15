@@ -66,4 +66,16 @@
     <annotate key="org.freedesktop.policykit.exec.path">/opt/aios/bin/aios-guard-save</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">connections</annotate>
   </action>
+  <action id="org.svareon.guard.save-grants">
+    <description>Save an Always OK</description>
+    <message>Letting the AI do something without asking each time needs your password.</message>
+    <icon_name>dialog-password</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/aios/bin/aios-guard-save</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">grants</annotate>
+  </action>
 </policyconfig>

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Install the NVIDIA driver and CUDA from Ubuntu's own servers. Run through sudo by aiosd
+# Install the NVIDIA driver and CUDA from Ubuntu's own servers. Run through pkexec by aiosd
 # only after you press OK on the card in Settings > Graphics card.
 #
 #   aios-nvidia-setup driver   # recommended driver + CUDA runtime (what the AI needs)

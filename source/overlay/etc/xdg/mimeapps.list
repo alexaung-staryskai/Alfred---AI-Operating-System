@@ -1,0 +1,19 @@
+# Svareon v0.8: default apps for every account (Alex: Firefox is the default browser in v0.8).
+# The first one that is installed wins: Firefox from Flathub, then Debian's firefox-esr, then any other firefox.
+# Markdown files open in Svareon's own Markdown editor. You can change any of these in Settings or with xdg-mime.
+# Licensed under the Apache License, Version 2.0.
+[Default Applications]
+x-scheme-handler/http=org.mozilla.firefox.desktop;firefox-esr.desktop;firefox.desktop;
+x-scheme-handler/https=org.mozilla.firefox.desktop;firefox-esr.desktop;firefox.desktop;
+x-scheme-handler/about=org.mozilla.firefox.desktop;firefox-esr.desktop;firefox.desktop;
+x-scheme-handler/unknown=org.mozilla.firefox.desktop;firefox-esr.desktop;firefox.desktop;
+text/html=org.mozilla.firefox.desktop;firefox-esr.desktop;firefox.desktop;
+application/xhtml+xml=org.mozilla.firefox.desktop;firefox-esr.desktop;firefox.desktop;
+text/markdown=svareon-markdown.desktop;
+text/x-markdown=svareon-markdown.desktop;
+
+[Added Associations]
+x-scheme-handler/http=org.mozilla.firefox.desktop;firefox-esr.desktop;
+x-scheme-handler/https=org.mozilla.firefox.desktop;firefox-esr.desktop;
+text/html=org.mozilla.firefox.desktop;firefox-esr.desktop;
+text/markdown=svareon-markdown.desktop;

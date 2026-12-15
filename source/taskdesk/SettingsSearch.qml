@@ -9,6 +9,8 @@ import QtQuick.Layouts
 // Keys are typed here by you only: they are kept with the other connector keys, readable only by your account, and the
 // page only ever gets their last four characters back. Switching on a service or changing the SearXNG server asks for
 // your computer password (the AI can't widen where your searches go).
+// v0.8 (route): a service or feed a saved lesson skips says until when (Settings > What the AI learned clears it); each
+// feed shows its topic and its last read; news asks read the feeds first. POST /api/news/feeds {op: "topic", id, topic}.
 ColumnLayout {
     id: ss
     spacing: 14
@@ -171,7 +173,9 @@ ColumnLayout {
                             visible: !!row.t || !!row.s.resting
                             Layout.fillWidth: true; spacing: 8
                             Dot { color: row.t && row.t.ok ? app.th.good : app.th.amber }
-                            Line { text: row.t ? row.t.words : "Resting after a problem: " + (row.s.resting || "") + " The AI skips it for a while and tries the next one." }
+                            Line { text: row.t ? row.t.words : String(row.s.resting || "").indexOf("Skipped ") === 0
+                                         ? row.s.resting + " Clear the lesson in What the AI learned to try it again now."
+                                         : "Resting after a problem: " + (row.s.resting || "") + " The AI skips it for a while and tries the next one." }
                         }
                     }
                 }
@@ -207,29 +211,49 @@ ColumnLayout {
             Layout.fillWidth: true; Layout.alignment: Qt.AlignTop; stripe: app.th.c2
             ColumnLayout {
                 width: parent.width; spacing: 8
-                SectionHead { text: "News for the briefing"; block: app.th.c2 }
-                Sub { text: "The morning briefing and \"what's in the news\" read the feeds that are on. No key and no account. Headlines are checked for hidden orders to the AI like any web page." }
+                SectionHead { text: "News feeds"; block: app.th.c2 }
+                Sub { text: "News asks and the morning briefing read the feeds that are on first; the AI searches the web only when they have nothing on it. A feed's topic lets a \"tech news\" ask read just the Technology feeds. No key and no account. Headlines are checked for hidden orders to the AI like any web page." }
                 Repeater {
                     model: ss.d.feeds || []
-                    delegate: RowLayout {
+                    delegate: ColumnLayout {
+                        id: fr
                         readonly property var f: modelData
-                        Layout.fillWidth: true; spacing: 10
-                        ColumnLayout { Layout.fillWidth: true; spacing: 0
-                            Line { text: f.name; font.weight: Font.DemiBold }
-                            Sub { text: (f.kind ? f.kind + " · " : "") + ss.hostOf(f.url) } }
-                        Btn { small: true; visible: !!f.mine; text: "Remove"; enabled2: ss.busy === ""; onClicked: ss.feed({ op: "remove", id: f.id }) }
-                        Switch2 { on: !!f.on; enabled2: ss.busy === ""; onToggled: ss.feed({ op: "toggle", id: f.id, on: !f.on }); Layout.alignment: Qt.AlignVCenter }
+                        property bool editing: false
+                        Layout.fillWidth: true; spacing: 4
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 10
+                            ColumnLayout { Layout.fillWidth: true; spacing: 0
+                                Line { text: fr.f.name; font.weight: Font.DemiBold }
+                                Sub { text: "Topic: " + (fr.f.topic || "any news") + " · " + ss.hostOf(fr.f.url) }
+                                RowLayout { visible: !!fr.f.health || !!fr.f.resting; spacing: 6; Layout.fillWidth: true
+                                    Dot { color: fr.f.resting || (fr.f.health && !fr.f.health.ok) ? app.th.amber : app.th.good; Layout.alignment: Qt.AlignTop; Layout.topMargin: 4 }
+                                    Sub { text: fr.f.resting ? fr.f.resting
+                                                : !fr.f.health ? "" : fr.f.health.ok ? "Read at " + fr.f.health.last + ": " + fr.f.health.items + " stories"
+                                                : "Didn't work at " + fr.f.health.last + ": " + fr.f.health.error } } }
+                            Btn { small: true; text: fr.editing ? "Cancel" : "Topic"; enabled2: ss.busy === ""; onClicked: { fr.editing = !fr.editing; topicF.value = fr.f.topic || "" } }
+                            Btn { small: true; visible: !!fr.f.mine; text: "Remove"; enabled2: ss.busy === ""; onClicked: ss.feed({ op: "remove", id: fr.f.id }) }
+                            Switch2 { on: !!fr.f.on; enabled2: ss.busy === ""; onToggled: ss.feed({ op: "toggle", id: fr.f.id, on: !fr.f.on }); Layout.alignment: Qt.AlignVCenter }
+                        }
+                        RowLayout {
+                            visible: fr.editing
+                            Layout.fillWidth: true; spacing: 8
+                            Field { id: topicF; Layout.fillWidth: true; placeholder: "Topic, like Technology or Singapore (empty: any news)" }
+                            Btn { small: true; kind: "primary"; text: "Save"; enabled2: ss.busy === ""
+                                  onClicked: ss.feed({ op: "topic", id: fr.f.id, topic: topicF.value.trim() }, function() { fr.editing = false }) }
+                        }
                     }
                 }
                 Sub { visible: !(ss.d.feeds || []).some(function(f) { return f.on }); color: app.th.amberText; text: "No feed is on, so the briefing has no news." }
                 Lab { text: app.th.up("Add a feed") }
-                Field { id: feedName; Layout.fillWidth: true; placeholder: "Name (optional)" }
+                RowLayout { Layout.fillWidth: true; spacing: 8
+                    Field { id: feedName; Layout.fillWidth: true; placeholder: "Name (optional)" }
+                    Field { id: feedTopic; Layout.fillWidth: true; placeholder: "Topic (optional), like Technology" } }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
                     Field { id: feedUrl; Layout.fillWidth: true; placeholder: "RSS or Atom address, like https://example.org/feed.xml"; onEdited: ss.feedMsg = "" }
                     Btn { small: true; text: "Test"; enabled2: ss.busy === "" && feedUrl.value.indexOf("http") === 0; onClicked: ss.testFeed(feedUrl.value.trim()) }
                     Btn { small: true; kind: "primary"; text: "Add"; enabled2: ss.busy === "" && feedUrl.value.indexOf("http") === 0
-                          onClicked: ss.feed({ op: "add", url: feedUrl.value.trim(), name: feedName.value.trim() }, function() { ss.feedOk = true; ss.feedMsg = "Added. It is on."; feedUrl.value = ""; feedName.value = "" }) }
+                          onClicked: ss.feed({ op: "add", url: feedUrl.value.trim(), name: feedName.value.trim(), topic: feedTopic.value.trim() }, function() { ss.feedOk = true; ss.feedMsg = "Added. It is on."; feedUrl.value = ""; feedName.value = ""; feedTopic.value = "" }) }
                 }
                 RowLayout {
                     visible: ss.feedMsg !== ""

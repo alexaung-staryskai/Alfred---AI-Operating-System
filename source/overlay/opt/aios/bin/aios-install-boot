@@ -1,0 +1,111 @@
+#!/bin/bash
+# v0.8 (bug BS-1): the Svareon boot screen on a disk installed with aios-install.
+#
+#   aios-install-boot setup <target> [<live medium>]   before the boot loader is installed
+#   aios-install-boot check <target> <kernel version>  after grub-mkconfig and update-initramfs
+#
+# setup copies the boot menu theme (logo above the choices, with its fonts) to <target>/boot/grub/themes/svareon and
+# sets GRUB_THEME, GRUB_GFXMODE and GRUB_GFXPAYLOAD_LINUX=keep in <target>/etc/default/grub, the same picture
+# settings the live ISO uses. GRUB_GFXMODE is '${svareon_gfxmode}', which /etc/grub.d/00_aios_gfxmode sets when the
+# menu starts: a fixed 32-bit mode first in BIOS mode (where "auto" can freeze the menu), "auto" with UEFI. The theme comes from the image (/usr/share/grub/themes/svareon, made by build-iso.sh) or,
+# for an image made before v0.8, from the live medium (boot/grub/themes/svareon).
+#
+# check reads what was written and prints one plain line per problem ("Boot screen: ..."). It exits 0 when all is
+# well and 1 when the boot screen may not show; the computer still starts either way, so aios-install reports the
+# problem and carries on. LSINITRAMFS can name another command that lists the start-up files (for the tests).
+#
+# Licensed under the Apache License, Version 2.0.
+set -u
+
+THEME_REL=boot/grub/themes/svareon
+# Display drivers that must be in the start-up files so the start-up screen can draw from the first second.
+# At least one of these is in every Ubuntu kernel Svareon ships (amd64 and arm64).
+VM_DRM_MAIN="virtio-gpu bochs"
+
+say() { printf '%s\n' "$*"; }
+
+set_key() { # set_key <file> <KEY> <value>: replace or add KEY=value, quoted when it has a space or a slash
+  local f="$1" k="$2" v="$3" line
+  case "$v" in *[\ /]*) line="$k=\"$v\"" ;; *) line="$k=$v" ;; esac
+  if grep -q "^[# ]*$k=" "$f" 2>/dev/null; then
+    local tmp; tmp="$(mktemp)"
+    awk -v k="$k" -v line="$line" 'BEGIN{done=0} $0 ~ "^[# ]*" k "=" {if (!done) {print line; done=1}; next} {print}' "$f" > "$tmp"
+    cat "$tmp" > "$f"; rm -f "$tmp"
+  else
+    printf '%s\n' "$line" >> "$f"
+  fi
+}
+
+set_line() { # set_line <file> <KEY> <whole line>: like set_key, with the line written exactly as given
+  local f="$1" k="$2" line="$3" tmp
+  if grep -q "^[# ]*$k=" "$f" 2>/dev/null; then
+    tmp="$(mktemp)"
+    awk -v k="$k" -v line="$line" 'BEGIN{done=0} $0 ~ "^[# ]*" k "=" {if (!done) {print line; done=1}; next} {print}' "$f" > "$tmp"
+    cat "$tmp" > "$f"; rm -f "$tmp"
+  else
+    printf '%s\n' "$line" >> "$f"
+  fi
+}
+
+setup() {
+  local T="$1" LIVE="${2:-/run/live/medium}" src="" d
+  [ -d "$T" ] || { say "Boot screen: no target folder $T"; return 1; }
+  for d in "$T/usr/share/grub/themes/svareon" "$LIVE/boot/grub/themes/svareon"; do
+    if [ -f "$d/theme.txt" ]; then src="$d"; break; fi
+  done
+  mkdir -p "$T/boot/grub/themes" "$T/etc/default"
+  [ -f "$T/etc/default/grub" ] || : > "$T/etc/default/grub"
+  if [ -n "$src" ]; then
+    rm -rf "${T:?}/$THEME_REL"
+    cp -r "$src" "$T/$THEME_REL"
+    set_key "$T/etc/default/grub" GRUB_THEME "/$THEME_REL/theme.txt"
+  else
+    say "Boot screen: the Svareon boot menu theme isn't in this image or on the live medium, so the boot menu will be plain text."
+  fi
+  set_line "$T/etc/default/grub" GRUB_GFXMODE "GRUB_GFXMODE='\${svareon_gfxmode}'"
+  set_key "$T/etc/default/grub" GRUB_GFXPAYLOAD_LINUX keep
+  return 0
+}
+
+check() {
+  local T="$1" kver="$2" bad=0 cfg list
+  cfg="$T/boot/grub/grub.cfg"
+  problem() { say "Boot screen: $*"; bad=1; }
+  [ -f "$T/$THEME_REL/theme.txt" ] || problem "the boot menu theme wasn't copied to /$THEME_REL, so the boot menu will be plain text."
+  ls "$T/$THEME_REL"/*.pf2 >/dev/null 2>&1 || problem "the boot menu fonts are missing, so the boot menu uses GRUB's own font."
+  grep -q "^GRUB_THEME=.*$THEME_REL/theme.txt" "$T/etc/default/grub" 2>/dev/null || problem "/etc/default/grub has no GRUB_THEME line."
+  grep -qF "GRUB_GFXMODE='\${svareon_gfxmode}'" "$T/etc/default/grub" 2>/dev/null || problem "/etc/default/grub has no GRUB_GFXMODE line for the Svareon screen mode."
+  [ -x "$T/etc/grub.d/00_aios_gfxmode" ] || problem "/etc/grub.d/00_aios_gfxmode is missing, so in BIOS mode the boot menu may freeze on some display cards."
+  grep -q '^GRUB_GFXPAYLOAD_LINUX=keep' "$T/etc/default/grub" 2>/dev/null || problem "/etc/default/grub has no GRUB_GFXPAYLOAD_LINUX=keep line."
+  if [ ! -f "$cfg" ]; then
+    problem "the boot menu (/boot/grub/grub.cfg) wasn't written."
+  else
+    grep -q "set theme=.*themes/svareon/theme.txt" "$cfg" || problem "the boot menu doesn't load the Svareon theme."
+    grep -q "set svareon_gfxmode=1024x768x32" "$cfg" || problem "the boot menu has no BIOS screen mode, so it may freeze on some display cards."
+    grep -Eq "linux[[:space:]].*vmlinuz-$kver.*[[:space:]]splash" "$cfg" || problem "the boot menu's Svareon entry has no 'splash', so the start-up screen won't show."
+    grep -q "menuentry 'Safe graphics" "$cfg" || problem "the boot menu has no Safe graphics entry."
+    grep -Eq "linux[[:space:]].*nomodeset.*plymouth\.enable=0" "$cfg" || problem "the Safe graphics entry doesn't turn the start-up screen and the display drivers off."
+  fi
+  if [ -n "${LSINITRAMFS:-}" ]; then
+    list="$($LSINITRAMFS "/boot/initrd.img-$kver" 2>/dev/null)"
+  else
+    list="$(chroot "$T" lsinitramfs "/boot/initrd.img-$kver" 2>/dev/null)"
+  fi
+  if [ -z "$list" ]; then
+    problem "the start-up files (/boot/initrd.img-$kver) couldn't be read."
+  else
+    printf '%s\n' "$list" | grep -q 'plymouth/themes/svareon/svareon\.script$' || problem "the start-up files don't hold the Svareon start-up screen."
+    local found=0 m
+    for m in $VM_DRM_MAIN; do
+      printf '%s\n' "$list" | grep -Eq "/$m\.ko(\.zst|\.xz|\.gz)?$" && found=1
+    done
+    [ "$found" = 1 ] || problem "the start-up files hold no display driver for virtual machines (virtio-gpu or bochs), so the start-up screen may not show in UTM or QEMU."
+  fi
+  return "$bad"
+}
+
+case "${1:-}" in
+  setup) shift; setup "$@" ;;
+  check) shift; [ $# -ge 2 ] || { say "usage: aios-install-boot check <target> <kernel version>"; exit 2; }; check "$@" ;;
+  *) say "usage: aios-install-boot setup <target> [<live medium>] | check <target> <kernel version>"; exit 2 ;;
+esac

@@ -53,7 +53,7 @@ Item {
         add("needs", "Needs you", by("needs", ts))
         var rest = ts.filter(function(t) { return app.stateKey(t) !== "needs" })
         var loose = rest.filter(function(t) { return !t.project })
-        add("stopped", "Stopped", by("stopped", loose))
+        add("stopped", "Didn't finish", by("stopped", loose))     // v0.8 (BR-3): the same words as the briefing
         add("working", "Working", by("working", loose))
         add("queued", "Up next", by("queued", loose))
         var projs = []
@@ -232,6 +232,14 @@ Item {
                         readonly property string sub: head ? "" : dash.subOf(t, parts[2] === "p")
                         Layout.fillWidth: true
                         implicitHeight: head ? hd.implicitHeight : card.implicitHeight
+                        Btn {       // v0.8 (BR-3): close every task in the Didn't finish group at once
+                            visible: row.head && row.parts[1] === "stopped"; z: 2
+                            anchors.right: parent.right; anchors.rightMargin: 4; anchors.bottom: parent.bottom; anchors.bottomMargin: 1
+                            small: true; kind: "ghost"; text: "Close all"
+                            onClicked: app.api("POST", "/api/think/close_unfinished", {}, function(o, code) {
+                                if (code === 200 && o) app.say("Closed " + o.closed + (o.closed === 1 ? " task" : " tasks") + " that didn't finish.")
+                                app.refresh() })
+                        }
                         Text {
                             id: hd; visible: row.head; width: parent.width
                             leftPadding: 8; topPadding: 12; bottomPadding: 4; elide: Text.ElideRight
@@ -257,6 +265,8 @@ Item {
                                     Rectangle { visible: !!row.t.unread; width: 7; height: 7; radius: 4; color: app.th.primary }
                                     Text { text: row.head ? "" : dash.timeOf(row.t); font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                                 }
+                                UnderstoodLine { Layout.fillWidth: true; Layout.leftMargin: 16; compact: true; t: row.t
+                                                 visible: !row.head && ["needs", "working", "queued", "stopped"].indexOf(row.k) >= 0 && !!(row.t.think || {}).understood }
                                 Text { visible: row.sub !== ""; Layout.fillWidth: true; Layout.leftMargin: 16; text: row.sub; elide: Text.ElideRight
                                        font.family: app.th.font; font.pixelSize: app.fs(12); color: row.k === "needs" ? app.th.amberText : app.th.muted }
                                 NeedActions { visible: row.k === "needs" && !!row.t.request; Layout.leftMargin: 16; Layout.topMargin: 3; Layout.fillWidth: true

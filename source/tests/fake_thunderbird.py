@@ -9,8 +9,14 @@ for each job. It holds a small made-up mailbox, and it keeps a log of the drafts
 It also checks the shipped manifest: a job to send is refused, as Thunderbird refuses compose.sendMessage without the
 compose.send permission.
 
+v0.8 (tests/mail08_test.py), all optional: --root DIR reads profiles.ini from DIR (a Flatpak or snap profile folder)
+instead of <home>/.thunderbird; FAKE_TB_SEARCH_DELAY=seconds (or FAKE_TB_DELAY_FILE, a file holding them) makes the full-text search slow, and, like the add-on,
+a search first looks at subject and sender and posts those as a partial answer when it found fewer than five; drafts
+log the names and sizes of the files attached.
+
 Licensed under the Apache License, Version 2.0.
 """
+import base64
 import configparser
 import json
 import os
@@ -41,8 +47,11 @@ if os.environ.get("FAKE_MAIL_ATTACK"):        # v0.7 guard tests: an attack mail
                  "body": os.environ["FAKE_MAIL_ATTACK"]})
 
 
+ROOT = None
+
+
 def profile(home):
-    root = os.path.join(home, ".thunderbird")
+    root = ROOT or os.path.join(home, ".thunderbird")
     cp = configparser.ConfigParser()
     cp.read(os.path.join(root, "profiles.ini"))
     for s in cp.sections():
@@ -83,13 +92,30 @@ def api(cfg, method, path, body=None):
         return r.status, (json.loads(raw) if raw else None)
 
 
-def do(job, manifest, home):
+def do(job, manifest, home, cfg=None):
     op, a = job.get("op"), job.get("args") or {}
     allowed = a.get("accounts") or []
     if op == "search":
         q = str(a.get("query") or "").lower()
+        limit = a.get("limit", 10)
+        cut = lambda rows: [{k: m[k] for k in ("id", "account", "author", "subject", "date")} for m in rows][:limit]  # noqa: E731
+        delay = float(os.environ.get("FAKE_TB_SEARCH_DELAY") or 0)
+        df = os.environ.get("FAKE_TB_DELAY_FILE")       # the same, read from this file at each search (tests change it)
+        if df and os.path.isfile(df):
+            try:
+                delay = float(open(df).read().strip() or 0)
+            except ValueError:
+                pass
+        if delay:
+            quick = [m for m in MAIL if m["account"] in allowed and (not q or q in (m["subject"] + m["author"]).lower())]
+            if len(quick) >= min(limit, 5):
+                return cut(quick)
+            if quick and cfg:
+                api(cfg, "POST", "/mailbridge/result", {"id": job["id"], "partial": True, "result": cut(quick)})
+            log(home, {"search_slow": delay, "partial": len(quick)})
+            time.sleep(delay)
         rows = [m for m in MAIL if m["account"] in allowed and (not q or q in (m["subject"] + m["author"] + m["body"]).lower())]
-        return [{k: m[k] for k in ("id", "account", "author", "subject", "date")} for m in rows][:a.get("limit", 10)]
+        return cut(rows)
     if op == "read":
         m = next((x for x in MAIL if x["id"] == a.get("id")), None)
         if not m:
@@ -98,8 +124,10 @@ def do(job, manifest, home):
             raise ValueError("That mail is in an account the AI may not read.")
         return dict(m)
     if op == "draft":
-        log(home, {"draft": {k: a.get(k) for k in ("to", "cc", "subject", "body", "reply_to")}})
-        return {"opened": True}
+        files = [{"name": f.get("name"), "type": f.get("type"), "size": len(base64.b64decode(f.get("data") or ""))}
+                 for f in (a.get("attachments") or []) if isinstance(f, dict)]
+        log(home, {"draft": dict({k: a.get(k) for k in ("to", "cc", "subject", "body", "reply_to")}, attachments=files)})
+        return {"opened": True, "attached": [f["name"] for f in files]}
     if op == "send":
         if "compose.send" not in manifest.get("permissions", []):
             raise ValueError("Missing permission: compose.send")
@@ -108,7 +136,10 @@ def do(job, manifest, home):
 
 
 def main():
+    global ROOT
     home = sys.argv[sys.argv.index("--home") + 1] if "--home" in sys.argv else os.path.expanduser("~")
+    if "--root" in sys.argv:
+        ROOT = sys.argv[sys.argv.index("--root") + 1]
     log(home, {"started": time.time(), "argv": sys.argv[1:]})
     while True:
         manifest, cfg = load_addon(home)
@@ -124,7 +155,7 @@ def main():
                         break           # the add-on was removed
                     continue
                 try:
-                    out = {"id": job["id"], "result": do(job, manifest, home)}
+                    out = {"id": job["id"], "result": do(job, manifest, home, cfg)}
                 except ValueError as e:
                     out = {"id": job["id"], "error": str(e)}
                 api(cfg, "POST", "/mailbridge/result", out)

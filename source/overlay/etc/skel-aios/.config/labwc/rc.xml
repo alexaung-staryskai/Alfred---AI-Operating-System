@@ -14,5 +14,7 @@
     <windowRule title="Svareon" serverDecoration="no">
       <action name="Maximize" />
     </windowRule>
+    <!-- v0.8: task windows and the Markdown editor ("<name> · Svareon") are normal windows with a title bar -->
+    <windowRule title="* · Svareon" serverDecoration="yes" />
   </windowRules>
 </labwc_config>

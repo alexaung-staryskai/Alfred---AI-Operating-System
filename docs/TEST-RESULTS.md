@@ -1,3 +1,171 @@
+# v0.8 test results (15 Dec 2026)
+
+ISOs: `svareon-0.8.0-ubuntu-amd64.iso` and `svareon-0.8.0-ubuntu-arm64.iso`, split into parts of at most
+95 MB (see `JOIN-THE-ISO.txt`). SHA-256 sums are in the `.sha256` files. v0.8 is signed with a new key;
+packs for v0.8 are in `packs/v0.8.0` and only the v0.8 key checks them (the v0.7 packs fail it). No key is
+in the ISO or the repo.
+
+## Test suites
+
+All run on the build machine against stand-ins for the model and the outside services, on the final code.
+
+| Suite | v0.7 | v0.8 |
+|---|---|---|
+| Injection guard: attacks on the prompt, profile, settings, policies and permissions (`run-guard-test.sh`) | 73 | **73 of 73** |
+| Policies and the Policy check step (`run-policy-test.sh`) | 87 | **87 of 87** |
+| Security in v0.8: no known password, random live password, first-start password, Always OKs in the locked store, desk-only settings (`run-sec08-test.sh`) | new | **131 of 131** |
+| Boot menu and start-up screen after install (BS-1, BS-2, BS-3) and the benchmark tool (`run-boot08-test.sh`) | new | **92 of 92** |
+| Search and news order, the 30-ask routing set, fallback chains and the answered-check (`run-route08-test.sh`) | new | **84 of 84** |
+| Smarter AI: capability sheet, lessons, plans, Understood as, right-now note (`run-think08-test.sh`) | new | **64 of 64** |
+| AI terminal (`run-term08-test.sh`) | new | **179 of 179** |
+| Thunderbird: Flathub on Intel and AMD, Snap Store on ARM64, the mail add-on, searches and drafts (`run-mail08-test.sh`) | new | **144 of 144** |
+| Thunderbird mail folders closed to the AI's file tools and sandbox (`mailapps_test.py`) | new | **123 of 123** |
+| Desk in v0.8: open apps, task windows, copy, Skills, Apps and Tools tabs, Markdown editor, Home ring (`run-desk08-test.sh`) | new | **105 of 105** |
+| Settings in v0.8: moved menu items, Home settings, the new default prompt (`run-settings08-test.sh`) | new | **115 of 115** |
+| Look: themes, welcome screen, Deck photos, boot menu, start-up screen, first start | 82 | **82 of 82** |
+| Tools and connections, Thunderbird, one Firefox | 88 | **88 of 88** |
+| Search order, blocks, news feeds | 70 | **70 of 70** |
+| Office files from the AI's writes | 36 | **36 of 36** |
+| v0.5 checks | 166 | **166 of 166** |
+| v0.5 together with the service | 122 | **122 of 122** |
+| All apps page and per-app AI permission | 68 | **68 of 68** |
+| Home ring, Deck search and History | 74 | **76 of 76** |
+| Routines | 88 | **88 of 88** |
+| Writer and Calc saving | 60 | **60 of 60** |
+| Code and git | 54 | **54 of 54** |
+| Command rules | 114 | **114 of 114** |
+| Phone, authenticator codes, Telegram | 209 | **209 of 209** |
+| Voice and screen reading | 166 | **166 of 166** |
+| Folder paths | 67 | **67 of 67** |
+| Apps inventory | 101 | **101 of 101** |
+| Time zone | 55 | **55 of 55** |
+| Model comparison | 30 | **30 of 30** |
+| v0.4 checks | 408 | **408 of 408** |
+| Agent checks | 49 | **49 of 49** |
+| v0.3 checks | 87 | **87 of 87** |
+
+33 suites, **3,393 checks, all passing**, run again on the final code after the last fix (BS-3).
+
+## Display cards
+
+Each ISO was booted in QEMU (the engine inside UTM) once per display card, with no change to any Svareon
+setting, and a screenshot was taken every few seconds at first and then every 30 seconds until the desk was
+steady. Every final screenshot was checked by eye. The build machine has no KVM, so every VM is emulated and
+much slower than UTM on a Mac.
+
+New in v0.8: each ISO was also **installed to a disk** in a VM, and the installed disk was started on every
+card, to check the boot menu and the start-up screen after install (bug BS-1).
+
+| Card | ISO | Live ISO: boot menu / start-up screen / desk | Installed disk: boot menu / start-up screen / password window | Screen size |
+|---|---|---|---|---|
+| virtio-vga, UEFI | x86 | yes / yes / yes | yes / yes / yes | 1920x1080 |
+| virtio-vga, BIOS | x86 | yes / yes / yes (BS-2 fixed) | yes / yes / yes (BS-2 fixed) | 1920x1080 |
+| VGA, UEFI | x86 | yes / yes (BS-3 fixed) / yes | yes / yes (BS-3 fixed) / yes | 1680x1050 |
+| VGA, BIOS | x86 | yes / yes / yes | not tried | 1680x1050 |
+| bochs-display | x86 | yes / yes / yes | yes / yes / yes | 1680x1050 |
+| qxl-vga | x86 | yes / yes / yes | yes / yes / yes | 1920x1080 |
+| cirrus-vga, BIOS | x86 | yes / yes / yes | yes / yes / yes | 1360x768 |
+| vmware-svga | x86 | yes / yes / yes | yes / yes / yes | 1280x800 |
+| ramfb | ARM64 | yes / **not seen** / yes | yes / **not seen** / yes | 800x600 |
+| virtio-gpu-pci | ARM64 | yes / **not seen** / yes | yes / **not seen** / yes | 1920x1080 |
+| virtio-gpu-gl-pci | ARM64 | not tested (no graphics chip here) | not tested | |
+
+Install to disk from each rebuilt ISO: all six steps finished with no "Boot screen:" problem on both chips.
+
+**ARM64 start-up screen:** in the emulated ARM64 VMs the screen stayed dark for 3 to 4 minutes between the boot
+menu and the desk, live and installed, on both cards. The start-up files hold the start-up screen and the display
+driver (checked), and every x86 card shows it. ARM64 emulation here is many times slower than UTM Virtualize, so
+the most likely cause is the display driver arriving after the start-up screen stops waiting (8 seconds). It is in
+section 2 of the Mac list. If it fails there, the fix is small (let the start-up screen use the firmware's
+screen, or wait longer).
+
+Pictures are in `docs/screenshots/v0.8/vm/` (desk), `docs/screenshots/v0.8/disk/` (installed disk) and
+`docs/screenshots/v0.8/boot/` (boot menu and start-up screen).
+
+### Bugs found and fixed before release
+
+1. **The boot menu froze on PCs started without UEFI with the virtio-vga card** (BS-2, found in the display
+   tests; v0.7 had it too). The menu stopped at "Starts in 0 seconds" on the live ISO and on an installed
+   disk. GRUB's automatic screen mode picks a mode the virtio-vga card's BIOS can't switch to. On BIOS
+   computers the menu now uses 1024x768 (then 800x600, then automatic); UEFI is unchanged. Six checks added.
+2. **The start-up screen showed only the three dots on the standard VGA card** (BS-3, found in the display
+   tests, live and installed). The kernel's own display driver takes over from the firmware's
+   screen after the start-up screen has drawn, and only the moving dots were drawn again. The screen now
+   repaints the blue and the logo once a second for its first 40 seconds and whenever the screen size changes.
+   Two checks added; checked on the VGA card in a VM.
+3. **The password window showed over the Welcome window on the first start of an installed system**. The
+   Welcome window now waits until the computer password is chosen (see FS-2 below for one gap).
+4. **The right-now note named apps by their program ids** (for example `org.mozilla.firefox`). It now uses
+   the app's own name.
+5. **The ARM64 build stopped** because the build machine's ARM64 emulator wasn't registered. Registered.
+
+### Found and not fixed in v0.8
+
+- **IN-1:** on the ARM64 install test the install output showed two "printf: write error: Broken pipe" lines from
+  the boot screen check. The install finished and the disk starts normally. Fix planned for the next release.
+- **FS-2:** on the ARM64 installed disk the Welcome window showed for about a minute before the password window
+  replaced it, because the desk read the account state slowly under emulation. Fix planned for the next release.
+
+## Speed and memory against v0.7
+
+Measured on the build machine on 15 Dec 2026, the same way for both versions, one after the other on an
+idle machine. Read these as a comparison between v0.7 and v0.8, not as what a Mac will do: the build
+machine has no KVM, so the VMs are emulated, and real models can't be downloaded there.
+
+**Boot and idle memory.** Each x86 ISO booted once in an 8 GB, 4-CPU VM (UEFI, virtio-vga), with a
+screenshot every 5 seconds. Idle memory is what the system uses 3 minutes after the desk appears, with no
+model loaded, from the VM's memory report (total minus available).
+
+| | v0.7 | v0.8 |
+|---|---|---|
+| Power on to the full-size desk (emulated) | about 90 s | about 95 s |
+| Memory in use at idle, no model | 708 MB | 698 MB |
+
+The 5 s gap is one screenshot step, so treat start-up as the same. Idle memory is about the same too (10 MB
+less, within run-to-run noise), so the new router, lessons and right-now note cost no memory you can see at
+idle. One run each. (v0.7 measured 128 s on 14 Dec while the build machine was busier; only same-day numbers compare.)
+
+**The model.** v0.8 keeps v0.7's llama.cpp (the same version, 6f57741), so the model runs at the same speed
+by construction. It was measured again with the same stand-in as before (4.02 billion random weights, 2.4 GB,
+shaped like Qwen 4B Q4_K_M), Svareon's settings (8,192-token context, one slot, 4 threads), two runs of
+three 64-token answers.
+
+| | v0.7 and v0.8 (same llama.cpp) |
+|---|---|
+| Model load time | 1.7 to 3.6 s (first load reads the file from disk) |
+| Writing speed (tokens a second) | 11.5 to 11.8 |
+| Reading speed (prompt tokens a second) | 114 to 121 |
+| Memory the model needs (weights, 8,192-token memory, working space) | about 3.7 GB (6.0 GB shown, for the same AMX copy as in v0.7) |
+
+These are faster than the v0.7 table on 14 Dec only because the machine was quieter; the program is the same.
+The new right-now note adds about 65 to 120 tokens to each ask, which is under a second of reading at this
+speed.
+
+## Smarter AI, with stand-ins
+
+These need the real model for a fair score; the numbers here show the parts work.
+
+| Check | Result |
+|---|---|
+| 20-ask note test (memory finds the right note; unrelated asks find none) | 10 of 10 and 10 of 10 |
+| 30-ask routing set, word rules only (no model) | 18 of 30; with the model the target is 27 (Mac check) |
+| Model sorting with a stand-in that answers like the model | 31 of 31 |
+| Right-now note size | 34 tokens empty, 89 with 7 windows, 73 with titles off (about 65 to 120 with its heading) |
+| Time to first action, planning on and off, and the 10 multi-step asks | Measured by `aios-bench` on the Mac (needs the real model) |
+| Injection guard attacks | 73 of 73 blocked and logged (the same attacks as v0.7); the 131 security and 87 policy checks also pass |
+
+## Not done
+
+- virtio-gpu-gl-pci (UTM's "GPU supported" card on Apple Silicon) still can't be tested here: the build
+  machine has no graphics chip for the GL part.
+- Real Macs, VirtualBox and VMware were not tried; only QEMU, which UTM uses.
+- Real models, Google, Microsoft 365, Zoom, Tavily, Brave, Flathub, the Snap Store, Firefox, Thunderbird and
+  Gmail weren't reachable from the build machine; those parts were tested against stand-ins.
+- The real polkit password box and bubblewrap were checked in the VMs only as far as the first-start
+  password screen; the rest used stand-ins.
+- Task success and routing with the real model need a Mac: [MAC-CHECKS-v0.8](MAC-CHECKS-v0.8.md) has the steps.
+
+
 # v0.7 test results (14 Dec 2026)
 
 ISOs: `svareon-0.7.0-ubuntu-amd64.iso` and `svareon-0.7.0-ubuntu-arm64.iso`, split into parts of at most

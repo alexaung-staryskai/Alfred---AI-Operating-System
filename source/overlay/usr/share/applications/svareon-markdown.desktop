@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Svareon Markdown editor
+GenericName=Markdown editor
+Comment=Edit and preview Markdown notes in Svareon
+Exec=/opt/aios/bin/svareon-markdown %F
+MimeType=text/markdown;text/x-markdown;
+Terminal=false
+NoDisplay=true
+Categories=Utility;TextEditor;
+StartupNotify=false

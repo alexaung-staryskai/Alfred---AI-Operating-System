@@ -1,5 +1,5 @@
 #!/bin/bash
-# Erase an EMPTY disk and make it the data disk (label AIOS-DATA). Run through sudo
+# Erase an EMPTY disk and make it the data disk (label AIOS-DATA). Run through pkexec
 # by aiosd only after you allow it on the amber card. Refuses disks that hold anything.
 set -euo pipefail
 dev="${1:-}"

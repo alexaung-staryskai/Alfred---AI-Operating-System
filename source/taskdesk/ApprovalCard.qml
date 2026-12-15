@@ -4,8 +4,8 @@ import QtQuick.Controls.Basic
 
 // A rich OK card for a request that carries a `card` object: an email to send, an invite to answer,
 // a system setting to change, or a routine to save, change or delete. Nothing happens until a button is pressed.
-//   card.type: mail | invite | system | routine   (fields: see V05-CONTRACT.md; routine: action create|edit|delete|resume,
-//   title, rows [{label, to, from?}], what, note, warning)
+//   card.type: mail | invite | system | routine | link   (fields: see V05-CONTRACT.md; routine: action create|edit|delete|resume,
+//   title, rows [{label, to, from?}], what, note, warning; v0.8 link: from, to, reruns, choices [{id, label}])
 Rectangle {
     id: ac
     property var req: ({})
@@ -17,7 +17,8 @@ Rectangle {
     readonly property string asker: taskTitle !== "" ? taskTitle : (app.taskById(taskId).title || "A task")
     property bool editing: false
     property bool allowMinor: false
-    implicitWidth: type === "mail" || type === "routine" || clashing ? 384 : 344
+    property bool linkReruns: !!c.reruns       // v0.8 link card: Use its latest result (false) or Run again when it changes
+    implicitWidth: type === "mail" || type === "routine" || type === "link" || clashing ? 384 : 344
     implicitHeight: col.implicitHeight
     width: implicitWidth
     radius: app.th.cardRadius
@@ -34,6 +35,7 @@ Rectangle {
             var t = "“" + (c.title || "the invite") + "”"
             return c.answer === "decline" ? "Decline " + t + "?" : c.answer === "tentative" ? "Answer " + t + " with maybe?" : "Accept " + t + "?"
         }
+        if (type === "link") return "Link " + (c.from || "this task") + " to " + String(c.to || "that task").replace(/\?+$/, "") + "?"
         if (type === "routine")
             return ({ edit: "Change this routine?", "delete": "Delete this routine?", resume: "Turn this routine back on?" })[c.action] || "Save this routine?"
         return ({ display: "Change the display?", volume: "Change the volume?", brightness: "Change the brightness?",
@@ -43,6 +45,7 @@ Rectangle {
     readonly property string lead: type === "mail" ? asker + " wants to send an email"
                                   : type === "invite" ? asker + " wants to answer an invite"
                                   : c.what === "app_remove" ? "You pressed Remove on the Apps page"
+                                  : type === "link" ? "You asked to link two tasks"
                                   : type === "routine" ? asker + (({ edit: " wants to change a routine", "delete": " wants to delete a routine",
                                                                      resume: " wants to turn a routine back on" })[c.action] || " wants to set up a routine")
                                   : asker + " wants to change a setting"
@@ -271,6 +274,33 @@ Rectangle {
                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
         }
 
+        // ---------------------------------------------------------------- link (v0.8)
+        ColumnLayout {
+            visible: ac.type === "link"
+            Layout.fillWidth: true; Layout.margins: 12; Layout.leftMargin: 16; Layout.rightMargin: 16; spacing: 8
+            Text { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.StyledText
+                   text: "<b>" + ac.esc(ac.c.to) + "</b> will use the result of <b>" + ac.esc(ac.c.from) + "</b>."
+                   font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+            Repeater {
+                model: ac.type === "link" ? (ac.c.choices || []) : []
+                delegate: Rectangle {
+                    readonly property bool on: (modelData.id === "reruns") === ac.linkReruns
+                    Layout.fillWidth: true; implicitHeight: 36; radius: app.th.radius
+                    color: on ? app.th.soft : (lkma.containsMouse ? app.th.hover : "transparent")
+                    border.width: 1; border.color: on ? app.th.accent : app.th.line
+                    Rectangle { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14; radius: 7
+                                color: "transparent"; border.width: 2; border.color: parent.on ? app.th.accent : app.th.muted
+                                Rectangle { anchors.centerIn: parent; width: 6; height: 6; radius: 3; visible: parent.parent.on; color: app.th.accent } }
+                    Text { x: 32; anchors.verticalCenter: parent.verticalCenter; text: modelData.label
+                           font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+                    MouseArea { id: lkma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: ac.linkReruns = modelData.id === "reruns" }
+                }
+            }
+            Text { Layout.fillWidth: true; wrapMode: Text.Wrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
+                   text: "Nothing is linked until you press Link them. You can remove the link in the task window." }
+        }
+
         // ---------------------------------------------------------------- buttons
         RowLayout {
             Layout.fillWidth: true; Layout.leftMargin: 16; Layout.rightMargin: 16; Layout.bottomMargin: 16; Layout.topMargin: 2; spacing: 8
@@ -304,6 +334,10 @@ Rectangle {
             Btn { visible: ac.type === "system"; Layout.fillWidth: true; text: "Not now"; onClicked: ac.answer("deny") }
             Btn { visible: ac.type === "system"; Layout.fillWidth: true; kind: "primary"; text: ac.c.what === "app_remove" ? "Remove" : "Allow"
                   onClicked: ac.answer("once", ac.allowMinor ? { allow_minor: true } : undefined) }
+            // link (v0.8)
+            Btn { visible: ac.type === "link"; Layout.fillWidth: true; text: "Cancel"; onClicked: ac.answer("deny") }
+            Btn { visible: ac.type === "link"; Layout.fillWidth: true; kind: "primary"; text: "Link them"
+                  onClicked: ac.answer("once", { reruns: ac.linkReruns }) }
             // routine
             Btn { visible: ac.type === "routine"; Layout.fillWidth: true
                   text: (ac.c.action === "create" || !ac.c.action) ? "Don't save" : "Not now"; onClicked: ac.answer("deny") }

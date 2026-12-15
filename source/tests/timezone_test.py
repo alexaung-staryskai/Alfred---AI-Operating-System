@@ -153,8 +153,10 @@ with tempfile.TemporaryDirectory() as td:
         os.environ["AIOS_TZ_HELPER"] = fh
         ok, words = tzm.run_helper("Europe/Berlin")
         check(f"helper answer read: {body[:40]}", ok == want[0] and (want[1] is None or words == want[1]) and words, (ok, words))
-    open(fh, "w").write("#!/bin/sh\necho \"sudo: a password is required\" >&2; exit 1\n")
-    check("no sudo rule: the sentence says so", "sudo rule" in tzm.run_helper("Europe/Berlin")[1], tzm.run_helper("Europe/Berlin"))
+    # v0.8: the helper runs through pkexec (no sudo); pkexec answers 126 when the password box is closed, 127 when not allowed
+    open(fh, "w").write("#!/bin/sh\necho \"Error executing command as another user: Not authorized\" >&2; exit 127\n")
+    check("not allowed by polkit: the sentence says so", "didn't allow it" in tzm.run_helper("Europe/Berlin")[1],
+          tzm.run_helper("Europe/Berlin"))
     os.environ.pop("AIOS_TZ_HELPER", None)
     os.environ.pop("AIOS_TZ_ROOT", None)
 

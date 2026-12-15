@@ -1,0 +1,4 @@
+#!/bin/sh
+# Measure this Svareon install (start-up time, memory, model speed, task success, guard tests, v0.8 measures) and
+# compare two saved runs. See: aios-bench --help, aios-bench measures.
+exec python3 /opt/aios/tests/model-eval/bench.py "$@"

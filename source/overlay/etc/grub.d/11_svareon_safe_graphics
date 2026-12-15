@@ -1,0 +1,37 @@
+#!/bin/sh
+# Svareon v0.8 (bug BS-1): a "Safe graphics" entry in the boot menu of a disk installed with aios-install, the same as
+# the one on the live ISO: no display drivers (nomodeset) and no start-up screen (plymouth.enable=0), for a black or
+# frozen screen, so a display problem can't hide behind the logo. update-grub (grub-mkconfig) runs this after
+# 10_linux, so "Start Svareon" stays the first entry; it is written for the newest kernel in /boot.
+#
+# Licensed under the Apache License, Version 2.0.
+set -e
+
+prefix="/usr"
+exec_prefix="/usr"
+datarootdir="/usr/share"
+. "${pkgdatadir:-/usr/share/grub}/grub-mkconfig_lib"
+
+bootdir="${SVAREON_GRUB_BOOT_DIR:-/boot}"   # another folder only in the tests
+kernel="$(ls -1 "$bootdir"/vmlinuz-* 2>/dev/null | sort -V | tail -n 1)"
+[ -n "$kernel" ] || exit 0
+version="${kernel##*/vmlinuz-}"
+
+if [ "x${GRUB_DEVICE_UUID}" = "x" ] || [ "x${GRUB_DISABLE_LINUX_UUID}" = "xtrue" ]; then
+  root_arg="root=${GRUB_DEVICE}"
+else
+  root_arg="root=UUID=${GRUB_DEVICE_UUID}"
+fi
+rel="$(make_system_path_relative_to_its_root "$bootdir")"
+
+gettext_printf "Found Svareon Safe graphics entry: %s\n" "$kernel" >&2 || true
+echo "menuentry 'Safe graphics (for a black or frozen screen)' --class svareon --class gnu-linux --class os \$menuentry_id_option 'svareon-safe-graphics' {"
+if [ -n "${GRUB_DEVICE_BOOT:-}" ]; then
+  prepare_grub_to_access_device "${GRUB_DEVICE_BOOT}" | sed 's/^/\t/'
+fi
+printf '\techo\t%s\n' "'Starting Svareon with safe graphics...'"
+printf '\tlinux\t%s/vmlinuz-%s %s ro nomodeset plymouth.enable=0 %s\n' "$rel" "$version" "$root_arg" "${GRUB_CMDLINE_LINUX:-}"
+if [ -f "$bootdir/initrd.img-$version" ]; then
+  printf '\tinitrd\t%s/initrd.img-%s\n' "$rel" "$version"
+fi
+echo "}"

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Svareon v0.8: the root helpers the desk runs, through pkexec instead of password-free sudo.
+     Licensed under the Apache License, Version 2.0.
+
+     auth_self: the person at the computer types their own password in the system's password box, every time.
+     yes:       everyday changes any desktop lets the person at the screen make (join a Wi-Fi network, pick a time zone),
+                and choosing the first password on a new install (the helper refuses once a password is set).
+     Never allowed for inactive or remote sessions.
+
+     On the live USB only, /opt/aios/bin/aios-live-setup writes /etc/polkit-1/rules.d/49-svareon-live.rules into the
+     live session's memory: there the account has a random password nobody knows, so these helpers (installing to a
+     disk among them) are allowed for the person at the screen without one. That file is never copied to a disk. -->
+<policyconfig>
+  <vendor>Svareon</vendor>
+  <action id="org.svareon.install">
+    <description>Install Svareon to a disk</description>
+    <message>Erasing a disk and installing Svareon on it needs your password.</message>
+    <icon_name>dialog-password</icon_name>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_self</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/aios/bin/aios-install</annotate>
+  </action>
+  <action id="org.svareon.storage">
+    <description>Set up a data disk</description>
+    <message>Erasing a disk to keep models, memory and files on it needs your password.</message>
+    <icon_name>dialog-password</icon_name>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_self</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/aios/bin/aios-storage-setup</annotate>
+  </action>
+  <action id="org.svareon.nvidia">
+    <description>Install the NVIDIA driver</description>
+    <message>Installing the NVIDIA driver and CUDA needs your password.</message>
+    <icon_name>dialog-password</icon_name>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_self</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/aios/bin/aios-nvidia-setup</annotate>
+  </action>
+  <action id="org.svareon.addon">
+    <description>Add or remove a Svareon add-on</description>
+    <message>Adding or removing an add-on (voice, screen reading) changes system programs and needs your password.</message>
+    <icon_name>dialog-password</icon_name>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_self</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/aios/bin/aios-addon</annotate>
+  </action>
+  <action id="org.svareon.app-remove">
+    <description>Remove an app</description>
+    <message>Removing an app for every account on this computer needs your password.</message>
+    <icon_name>dialog-password</icon_name>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_self</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/aios/bin/aios-app-remove</annotate>
+  </action>
+  <action id="org.svareon.network">
+    <description>Change the network</description>
+    <message>Changing the network needs your permission.</message>
+    <icon_name>network-wireless</icon_name>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>yes</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/aios/bin/aios-net</annotate>
+  </action>
+  <action id="org.svareon.timezone">
+    <description>Set the time zone</description>
+    <message>Setting the time zone needs your permission.</message>
+    <icon_name>preferences-system-time</icon_name>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>yes</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/aios/bin/aios-timezone</annotate>
+  </action>
+  <action id="org.svareon.password-first">
+    <description>Choose your computer password</description>
+    <message>Choosing the first password for this computer.</message>
+    <icon_name>dialog-password</icon_name>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>yes</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/aios/bin/aios-set-password</annotate>
+  </action>
+</policyconfig>

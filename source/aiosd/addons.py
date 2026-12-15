@@ -8,7 +8,7 @@ to keep it small. A root helper installs them when the user asks in Settings, AI
                                          or "ERROR <sentence>" (exit 1)
     $AIOS_ADDON_CMD remove voice|ocr  -> the same kind of lines
 
-with AIOS_ADDON_CMD defaulting to "sudo -n /opt/aios/bin/aios-addon". status prints
+with AIOS_ADDON_CMD defaulting to "/usr/bin/pkexec /opt/aios/bin/aios-addon" (v0.8; status runs without pkexec). status prints
     {"voice": {"installed": bool, "size_mb": int, "parts": [...], "missing": [...]}, "ocr": {...}}
 
 Only the user starts an install or a removal (from Settings); no AI tool can. One runs at a time, in a background
@@ -24,7 +24,7 @@ import subprocess
 import threading
 import time
 
-ADDON_CMD = "sudo -n /opt/aios/bin/aios-addon"
+ADDON_CMD = "/usr/bin/pkexec /opt/aios/bin/aios-addon"   # v0.8: no sudo; asks for your password
 NAMES = ("voice", "ocr")
 TITLES = {"voice": "Voice", "ocr": "Screen reading"}
 PARTS = {"voice": ["Whisper speech-to-text program", "A voice that reads answers aloud", "A sound converter for voice notes from your phone"],
@@ -71,13 +71,15 @@ class Addons:
         if not self.helper_ok():
             return None, NO_HELPER
         try:
-            r = subprocess.run(self.cmd + ["status"], capture_output=True, text=True, timeout=timeout,
+            # v0.8: status only reads the package list, so it runs without pkexec (no password box)
+            cmd = self.cmd[1:] if self.cmd and os.path.basename(self.cmd[0]) == "pkexec" else self.cmd
+            r = subprocess.run(cmd + ["status"], capture_output=True, text=True, timeout=timeout,
                                stdin=subprocess.DEVNULL)
         except (OSError, subprocess.TimeoutExpired) as e:
             return None, f"The add-on helper didn't answer ({type(e).__name__})."
         if r.returncode != 0:
             err = (r.stderr or r.stdout or "").strip()
-            return None, NOT_ALLOWED if "sudo" in err.lower() or "password" in err.lower() else \
+            return None, NOT_ALLOWED if r.returncode in (126, 127) or "sudo" in err.lower() or "password" in err.lower() else \
                 ("The add-on helper failed: " + " ".join(err.split())[:200] if err else "The add-on helper failed.")
         try:
             lines = [ln for ln in r.stdout.splitlines() if ln.strip().startswith("{")]

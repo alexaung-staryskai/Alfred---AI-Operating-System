@@ -1,0 +1,93 @@
+#!/bin/sh
+# aios-mail-selftest (v0.8): one look at everything Thunderbird and the Svareon mail bridge need, in plain lines.
+# Run it in the Svareon VM after Get Thunderbird:   aios-mail-selftest
+# It only reads; it installs and changes nothing. Each line starts with ok, WARN or FAIL; the exit code is the
+# number of FAIL lines (0 = all good). Paste the output into a bug report as it is: it holds no mail and no keys.
+# Licensed under the Apache License, Version 2.0.
+fails=0
+ok()   { echo "ok    $*"; }
+warn() { echo "WARN  $*"; }
+fail() { echo "FAIL  $*"; fails=$((fails + 1)); }
+ARCH=$(uname -m)
+echo "Svareon mail self-test, $(date -u +%Y-%m-%dT%H:%MZ), chip $ARCH"
+
+# 1. Where Thunderbird should come from on this chip, and whether it is there.
+if [ "$ARCH" = aarch64 ]; then
+  ok "route: Snap Store (Thunderbird ESR, channel esr/stable); Flathub has no ARM64 Thunderbird"
+  if [ -x /snap/bin/thunderbird ]; then
+    ok "Thunderbird snap: $(snap list thunderbird 2>/dev/null | awk 'NR==2{print $2" "$4}')"
+  else
+    warn "Thunderbird snap isn't installed yet (Get it on the Mail page in Tools and connections)"
+  fi
+else
+  ok "route: Flathub (Thunderbird ESR, org.mozilla.thunderbird_esr)"
+  have=$(flatpak list --app --columns=application 2>/dev/null | grep -i '^org\.mozilla\.thunderbird' | tr '\n' ' ')
+  case "$have" in
+    *org.mozilla.thunderbird_esr*) ok "Thunderbird ESR from Flathub is installed" ;;
+    *org.mozilla.thunderbird\ *)   ok "Thunderbird (monthly Release) from Flathub is installed" ;;
+    *org.mozilla.Thunderbird*)     warn "only the old Flathub name org.mozilla.Thunderbird is installed: the Mail page offers to move you" ;;
+    *) warn "Thunderbird isn't installed yet (Get it on the Mail page in Tools and connections)" ;;
+  esac
+fi
+
+# 2. The apt pins: no snap stand-ins ever, snapd only through Get Thunderbird.
+[ -f /etc/apt/preferences.d/no-snap ] && ok "no-snap pin is in place" || fail "the no-snap pin /etc/apt/preferences.d/no-snap is missing"
+[ -f /etc/apt/preferences.d/svareon-no-snap-standins ] && ok "snap stand-in debs are blocked" || fail "svareon-no-snap-standins pin is missing"
+[ -e /etc/apt/preferences.d/00-svareon-allow-snapd ] && fail "the short-lived snapd allow file was left behind (Get Thunderbird should remove it)" || ok "no snapd allow file left behind"
+for p in firefox thunderbird; do
+  c=$(apt-cache policy "$p" 2>/dev/null | awk '/Candidate:/{print $2}')
+  case "$c" in *snap*) fail "apt would install the $p snap stand-in ($c)" ;; *) ok "apt $p candidate: ${c:-none}" ;; esac
+done
+
+# 3. Sign-in pages (Gmail) open in Firefox through the desktop portal.
+for p in xdg-desktop-portal xdg-desktop-portal-gtk; do
+  dpkg -s "$p" >/dev/null 2>&1 && ok "$p is installed" || fail "$p isn't installed (snap and Flatpak apps can't open links)"
+done
+pgrep -u "$(id -u)" -x xdg-desktop-portal >/dev/null 2>&1 && ok "the desktop portal is running" || warn "the desktop portal isn't running yet (it starts when an app first asks)"
+h=$(xdg-mime query default x-scheme-handler/https 2>/dev/null)
+case "$h" in *firefox*) ok "web links open in Firefox ($h)" ;; "") warn "no default app for web links yet (Firefox isn't installed?)" ;; *) warn "web links open in $h, not Firefox (your choice is kept)" ;; esac
+m=$(xdg-mime query default text/markdown 2>/dev/null)
+[ "$m" = svareon-markdown.desktop ] && ok "Markdown opens in Svareon's editor" || warn "Markdown opens in ${m:-nothing}"
+
+# 4. App sandboxes: bwrap needs the AppArmor profile on Ubuntu 24.04.
+if command -v bwrap >/dev/null 2>&1; then
+  if bwrap --ro-bind / / --dev /dev --proc /proc --unshare-pid -- true 2>/dev/null; then ok "app sandbox (bwrap) works"
+  else fail "app sandbox (bwrap) is refused; check /etc/apparmor.d/bwrap is loaded (sudo apparmor_parser -r /etc/apparmor.d/bwrap)"; fi
+else warn "bwrap isn't installed"; fi
+
+# 5. The service: /snap/bin on its PATH, and what the Mail page shows.
+pid=$(pgrep -u "$(id -u)" -f 'aiosd/aiosd.py' | head -n 1)
+if [ -n "$pid" ]; then
+  tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | grep -q '^PATH=.*/snap/bin' && ok "/snap/bin is on the service's PATH" || fail "/snap/bin isn't on the service's PATH"
+  TOKEN=$(cat "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/aios-token" 2>/dev/null || cat ~/.local/share/aios/api-token 2>/dev/null)
+  python3 - "$TOKEN" <<'EOF'
+import json, sys, urllib.request
+try:
+    r = urllib.request.Request("http://127.0.0.1:7700/api/mail", headers={"X-AIOS-Token": sys.argv[1]})
+    d = json.loads(urllib.request.urlopen(r, timeout=5).read())
+except Exception as e:  # noqa: BLE001
+    print(f"WARN  the Mail page's status couldn't be read: {e}")
+    sys.exit(0)
+tb = d.get("tb") or {}
+state = tb.get("state", "?")
+words = {"missing": "Thunderbird isn't installed", "no_addon": "the Svareon add-on isn't in Thunderbird yet",
+         "closed": "Thunderbird is closed (the add-on answers only while it runs)",
+         "starting": "Thunderbird is starting; the add-on has up to 60 s to say hello",
+         "addon_off": "the add-on is in Thunderbird but turned off (Add-ons and Themes, turn on Svareon mail bridge)",
+         "connected": "the add-on is connected"}
+mark = "ok   " if state in ("connected", "closed") else "WARN "
+print(f"{mark} mail bridge: {words.get(state, state)}; profile folder {tb.get('addon_folder') or 'none yet'}")
+if tb.get("move"):
+    print("WARN  the old Flathub Thunderbird is still here: the Mail page offers to move you to ESR")
+EOF
+else
+  warn "the Svareon service isn't running"
+fi
+
+# 6. Mail folders stay closed to the AI's file tools (runs the offline safety check).
+if [ -f /opt/aios/tests/mailapps_test.py ]; then
+  r=$(python3 /opt/aios/tests/mailapps_test.py 2>&1 | tail -n 1)
+  case "$r" in *" 0 failed"*) ok "mail folders are closed to the AI ($r)" ;; *) fail "mail folder guard: $r" ;; esac
+fi
+echo "$fails problem(s)."
+exit "$fails"

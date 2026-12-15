@@ -13,7 +13,7 @@ Rectangle {
     property bool showTask: false
     readonly property bool isForm: req.kind === "card"
     // v0.5: a request with a card object (mail, invite, system) is drawn as the rich card
-    readonly property bool rich: !!req.card && ["mail", "invite", "system", "routine"].indexOf(req.card.type) >= 0
+    readonly property bool rich: !!req.card && ["mail", "invite", "system", "routine", "link"].indexOf(req.card.type) >= 0
     // v0.7: a policy that says "Ask me" gets its own card: the Policy check step and two buttons only you can press
     readonly property bool policyAsk: req.kind === "policy.ask"
     readonly property var opts: req.options || ["task", "once", "deny"]
@@ -65,7 +65,8 @@ Rectangle {
         return ({ "calendar.add": "Add to calendar", "calendar.move": "Move it", "disk.install": "Erase and install",
                   "disk.format": "Erase and set up", "gpu.install": "Install", "app.install": "Install",
                   "cloud.send": "Send for this task", "skill.save": "Save skill",
-                  "web.act": "Do it", "app.get": "Get it", "mail.open": "Open Thunderbird" })[k] || ""
+                  "web.act": "Do it", "app.get": "Get it", "mail.open": "Open Thunderbird",
+                  "mail.attach": "Attach and open draft", "mail.move": "Move Thunderbird" })[k] || ""
     }
     readonly property bool risky: req.kind === "disk.format" || req.kind === "disk.install"
 
@@ -95,6 +96,7 @@ Rectangle {
                 elide: Text.ElideRight; Layout.fillWidth: true
             }
         }
+        UnderstoodLine { Layout.fillWidth: true; t: card.task; compact: true }     // v0.8: what the ask was understood as
 
         // ---------------------------------------------------------------- input card
         InputCard {

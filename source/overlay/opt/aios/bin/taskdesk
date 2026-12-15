@@ -14,4 +14,5 @@ fi
 # (its name goes on the command line, never the key itself).
 export QML_XHR_ALLOW_FILE_READ=1
 TOKEN_FILE="${AIOS_TOKEN_FILE:-${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/aios-token}"
-exec /usr/lib/qt6/bin/qml /opt/aios/taskdesk/main.qml -- --maximize --token-file="$TOKEN_FILE" "$@"
+# v0.8: and the desk's own key, which only the desk sends (settings and permissions answer no other program)
+exec /usr/lib/qt6/bin/qml /opt/aios/taskdesk/main.qml -- --maximize --token-file="$TOKEN_FILE" --desk-key-file="$(dirname "$TOKEN_FILE")/aios-desk-key" "$@"

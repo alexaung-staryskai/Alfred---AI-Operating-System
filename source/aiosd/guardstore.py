@@ -9,6 +9,7 @@ Svareon keeps the things that decide what the AI may do in a folder that belongs
                    brightness without asking, the search engine, and "AI can use it" per app (All apps)
   command-rules    Settings > Terminal commands (cmdrules.py), with every "Always allow" line
   connections      the limits of connected services (Google per service, git push and merge rules)
+  grants           v0.8: every "Always" OK, MCP tools that run without asking, and APIs allowed to make changes (sec08.py)
 
 The service can read these files (0644) but not write them. The only way to write one is the small helper
 /opt/aios/bin/aios-guard-save, run through pkexec; its polkit action is auth_self with no "keep", so every save asks for
@@ -32,10 +33,10 @@ import time
 REAL_DIR = "/var/lib/aios-guard"
 REAL_HELPER = "/opt/aios/bin/aios-guard-save"
 PKEXEC = "/usr/bin/pkexec"
-AREAS = ("profile", "policies", "permissions", "command-rules", "connections")
+AREAS = ("profile", "policies", "permissions", "command-rules", "connections", "grants")
 AREA_WORDS = {"profile": "your system prompt and profile", "policies": "your policies",
               "permissions": "a protected setting", "command-rules": "your terminal command rules",
-              "connections": "the limits of a connection"}
+              "connections": "the limits of a connection", "grants": "your Always OKs"}
 MAX_BYTES = 512 * 1024
 
 
@@ -245,6 +246,16 @@ def _fewer_services(a, b):
     return [x for x in b if x in a]
 
 
+_SENT = {"nothing": 0, "offer": 1, "auto": 2}
+
+
+def _less_sent(a, b):
+    """Terminal help (v0.8): the old copy may only send less ("nothing" < "offer" < "auto")."""
+    a = a if a in _SENT else "offer"
+    b = b if b in _SENT else "offer"
+    return a if _SENT[a] <= _SENT[b] else b
+
+
 PROTECTED_KEYS = {
     "sandbox": (True, _stricter_bool(True)),
     "allow_minor_system": (False, _stricter_bool(False)),
@@ -257,6 +268,13 @@ PROTECTED_KEYS = {
     # v0.7: which search services the AI may send search words to, in order (a service is used only once it has a key
     # or a server address). Adding one asks for the password; taking one out or reordering only tightens.
     "search_order": (["tavily", "brave", "searxng", "duckduckgo"], _fewer_services),
+    # v0.8: window titles in the right-now note (on by default). Turning them off only tightens; back on asks.
+    "rightnow_titles": (True, _stricter_bool(False)),
+    # v0.8: Settings > Terminal (termai.py). Watching new terminals and help that sends output without F1 allow more;
+    # each exact line you Always allow in the terminal runs there without its Run press. The old copy can only tighten.
+    "term_watch": (True, _stricter_bool(False)),
+    "term_on_fail": ("offer", _less_sent),
+    "term_exact": ([], _fewer_services),
 }
 APP_ORDER = {"never": 0, "ask": 1, "allow": 2}
 
@@ -354,7 +372,10 @@ SETTING_WORDS = {"sandbox": "the command sandbox", "allow_minor_system": "volume
                  "ai_mode": "where the AI runs (this computer or the cloud)", "cloud_provider": "the cloud provider",
                  "action_log_days": "how long the action log is kept", "search_engine": "the search engine (your SearXNG server)",
                  "search_order": "which search services the AI may use",
-                 "app_ai": "which apps the AI may use"}
+                 "app_ai": "which apps the AI may use",
+                 "rightnow_titles": "window titles in the right-now note",
+                 "term_watch": "whether Svareon sees new terminals", "term_on_fail": "what the terminal does when a command fails",
+                 "term_exact": "the commands you always allow in the terminal"}
 
 
 def before_set(key, value, legacy=None, default=None):

@@ -278,7 +278,7 @@ rc = open(rc_path).read()
 check("Super+Esc is bound to aios-stop in labwc", 'key="W-Escape"' in rc and "aios-stop" in rc)
 bp = open(os.path.join(os.path.dirname(rc_path), "..", "..", ".bash_profile")).read()
 check("the login script makes the log folder before it starts the desk (v0.6 blank-console bug)",
-      bp.find('mkdir -p "$HOME/.local/state"') != -1 and bp.find('mkdir -p "$HOME/.local/state"') < bp.find("exec labwc"))
+      bp.find('mkdir -p "$HOME/.local/state"') != -1 and bp.find('mkdir -p "$HOME/.local/state"') < bp.find("\n  labwc "))   # v0.8: labwc runs, no longer exec
 root = a.src if os.path.isdir(os.path.join(a.src, "aiosd")) else "/opt/aios"
 sys.path.insert(0, os.path.join(root, "aiosd"))
 import display as _disp

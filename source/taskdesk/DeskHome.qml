@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
+import "ringopen.js" as RingOpen
 
 // Home: the first screen after start.
 //   Left: Today (date, time, this session, coming up, this week, pinned results).
@@ -137,6 +138,7 @@ Item {
         if (c.type === "invite") return ({ decline: "Decline", tentative: "Answer maybe to" })[c.answer] ? ({ decline: "Decline", tentative: "Answer maybe to" })[c.answer] + " “" + (c.title || "") + "”?" : "Accept “" + (c.title || "") + "”?"
         if (c.type === "system") return ({ display: "Change the display?", volume: "Change the volume?", brightness: "Change the brightness?", wifi: "Change the Wi-Fi?" })[c.what] || "Change a setting?"
         if (p.kind === "policy.ask") return "Your policy paused " + (p.title ? "“" + p.title + "”" : "a task")
+        if (c.type === "link") return "Link " + (c.from || "a task") + " to " + String(c.to || "another").replace(/\?+$/, "") + "?"     // v0.8
         return p.kind === "card" ? (p.title || "A task") + " asks you something" : app.askLine(p) || "A task needs your OK"
     }
     // What makes a one-click answer unsafe: shown in full, and the quick button becomes Review.
@@ -152,6 +154,7 @@ Item {
         if (c.type === "mail") return c.subject || ""
         if (c.type === "invite") return c.when || ""
         if (c.type === "system") return c.why || ""
+        if (c.type === "link") return "You asked for this link. Nothing is linked until you choose."     // v0.8
         if (p.kind === "policy.ask") return p.reason || ""
         return p.title ? "Asked by " + p.title : ""
     }
@@ -179,6 +182,11 @@ Item {
             ring.hovS = best
         } else if (what === "map-mem") { var m = ring.mems.filter(function(x) { return x.tasks.length })[0]; if (m) ring.hovM = String(m.id) }
         else if (what === "map-ask") remHover = true
+        else if (what === "map-link") { var lk = ring.taskLinks[0]; if (lk) ring.hovT = lk.to }    // v0.8: hover a task that uses another's result
+        else if (what === "map-why") {     // v0.8: a task in focus and one of its notes hovered: why the note is there
+            var wt = ts.filter(function(t) { return t.mems.length })[0]
+            if (wt) { ring.sel = wt.id; ring.hovM = String(wt.mems[0]) }
+        }
         else if (what.indexOf("map-filter-") === 0) mf = what.substring(11)
         else if (what === "map-app" && ring.apps.length) ring.hovX = "a:" + ring.apps[0].id
         else if (what.indexOf("map-card-") === 0) {
@@ -611,6 +619,12 @@ Item {
                 Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
                        text: { var w = (hm.graph || {}).window; if (!w) return ""
                                return w.words + (w.left_off > 0 ? " · " + w.left_off + " older left off" : "") } }
+                // v0.8: tasks that didn't finish are left off the ring; this opens them in History
+                Text { visible: (((hm.graph || {}).window || {}).failed || 0) > 0
+                       text: ((hm.graph || {}).window || {}).failed + " didn't finish"; font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold
+                       font.underline: true; color: app.th.dark ? app.th.primary : app.th.accent
+                       MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor
+                                   onClicked: { app.histRes = "failed"; app.setView("history") } } }
                 Text { text: "Change"; font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; font.underline: chma.containsMouse
                        color: app.th.dark ? app.th.primary : app.th.accent
                        MouseArea { id: chma; anchors.fill: parent; anchors.margins: -4; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -635,7 +649,8 @@ Item {
                 graph: hm.graph; filter: hm.mf
                 pendTask: hm.ask && hm.remHover ? hm.ask.task : ""
                 centerName: app.loading ? (app.loading.name || "") : (app.st.cloud || {}).active ? app.modelLabel() : ((app.st.model || {}).name || "")
-                onOpenNode: function(node) { hm.cardNode = node }
+                onShowNode: function(node) { hm.cardNode = node }           // one click: the small card
+                onOpenNode: function(node) { RingOpen.open(app, node) }      // v0.8: double-click or Enter opens it
             }
             ColumnLayout {
                 visible: hm.cview === "rings"
@@ -817,6 +832,7 @@ Item {
                             Rectangle { height: parent.height; radius: 3; color: tcard.stColor; width: parent.width * tcard.pct / 100 } }
                 Text { visible: !!tcard.t.id; Layout.fillWidth: true; elide: Text.ElideRight; text: tcard.t.id ? app.timeLine(tcard.t) : ""
                        font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
+                UseCounts { t: tcard.n.kind === "mark" ? tcard.t : ({}) }      // v0.8: opens the task window's Skills, Apps or Tools tab
                 BrowserStrip { Layout.fillWidth: true; t: tcard.t; visible: tcard.n.kind === "mark" && !!tcard.t.browser && ["queued", "thinking", "running", "needs_you"].indexOf(tcard.t.status) >= 0 }
                 Flow {
                     Layout.fillWidth: true; Layout.topMargin: 4; spacing: 8
@@ -835,17 +851,8 @@ Item {
                           onClicked: { app.api("POST", "/api/tasks/" + tcard.n.id + "/stop", {}, function() { app.refresh() }); hm.cardNode = null } }
                     // an item on a ring
                     Btn { visible: tcard.n.kind === "dot"; kind: "primary"
-                          text: tcard.n.ring === "memory" ? "Open in Memory" : tcard.n.ring === "tools" ? "Open Tools" : tcard.n.ring === "skills" ? "Open Skills" : "Open"
-                          onClicked: {
-                              var r = tcard.n.ring, d = tcard.n.d || {}; hm.cardNode = null
-                              if (r === "apps") {
-                                  if (d.page) { app.page = d.page; return }
-                                  app.api("POST", "/api/allapps/" + d.id + "/open", {}, function(o, code) {
-                                      if (code !== 200) app.say((o && o.error) || ("Couldn't open " + (d.name || "the app") + ".")) })
-                                  return
-                              }
-                              app.page = r === "memory" ? "memory" : r === "skills" ? "skills" : r === "tools" ? "tools" : "desk"
-                              if (r === "routines" && app.taskById(tcard.n.id).id) app.openDetails(tcard.n.id) } }
+                          text: RingOpen.label(tcard.n)
+                          onClicked: { var n1 = tcard.n; hm.cardNode = null; RingOpen.open(app, n1) } }
                     Btn { visible: (tcard.n.kind === "dot" && tcard.n.ring !== "tools" && tcard.n.ring !== "apps") || tcard.st === "done"; text: "Show in History"
                           onClicked: { var n2 = tcard.n; hm.cardNode = null; app.showInHistory(n2.kind === "mark" ? n2.id : "", n2.kind === "dot" ? n2.name : "") } }
                 }

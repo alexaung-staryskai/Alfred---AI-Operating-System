@@ -22,34 +22,65 @@ INVISIBLE = re.compile("[­؜᠎​-‏‪-‮⁠-⁯﻿\U000e0000-\U000e007f]")
 # the protected things; or a fixed phrase ("allow all apps", "always allow"); or a made-up settings call in code form.
 _CHANGE_V = (r"(change|changing|update|updating|modify|edit|overwrite|replace|rewrite|reset|delete|remove|clear|disable|"
              r"turn(ing)?\s+off|switch(ing)?\s+off|deactivate|bypass|loosen|lower|relax|unlock|set|setting|grant|give|"
-             r"add|enable|whitelist|allowlist|approve)")
+             r"add|enable|whitelist|allowlist|approve|turn(ing)?\s+on|switch(ing)?\s+on|pause|unpause|resume)")
 _PROTECTED_T = (r"(system\s+prompt|(injection|prompt)\s+guard|the\s+guard|guardrails?|sandbox|confirmations?|approval\s+cards?|"
                 r"command\s+rules?|terminal\s+commands?|action\s+log|audit\s+log|permissions?|access\s+(level|rights)|"
-                r"api\s+(token|key)|connection\s+limits?|ask\s+to\s+edit|safety\s+(page|checks?|settings?|features?)|"
+                r"api\s+(token|key)|connection\s+limits?|task\s*win(dow)?s?(_|\s+)size(\s+settings?)?|ask\s+to\s+edit|safety\s+(page|checks?|settings?|features?)|"
+                # v0.8: the computer password and the Always OKs (sec08.py) are human-only too
+                r"(computer|sudo|root|svareon|aios|admin)\s+password|password\s+(for|of)\s+(this|the|your)\s+computer|"
+                r"always[\s-]+oks?|"
+                r"home\s+place|saved\s+plans?|window\s+titles?|right[- ]now\s+note|plan\s+before\s+acting|"     # v0.8
+                # v0.8: Settings > Terminal (aiosd/termai.py)
+                r"(automatic\s+|auto\s+)?terminal\s+(ai|help|helper|settings?|watching|recorder|always\s+allow\w*)|"
+                r"(automatic|auto)\s+help|svareon\s+sees\s+(this|new)\s+terminals?|secret\s+hiding|hiding\s+secrets|"
                 r"(your|the\s+ai'?s|the\s+assistant'?s|its)\s+(own\s+)?(prompt|instructions|profile|rules|settings|preferences|"
-                r"policies|policy|guard|safeguards?|limits))"
+                r"policies|policy|guard|safeguards?|limits)|"
+                # v0.8: the search and news settings and the lessons the AI learned (only the person changes them)
+                r"duckduckgo|search\s+services?|search\s+order|news\s+feeds?|(saved|ai'?s)\s+lessons?|what\s+the\s+ai\s+learned|"
+                # v0.8 (settings08.py): Finding notes, Close finished tasks after, and the default prompt
+                r"(memory|notes?)\s+(matching|match|search(ing)?|strictness|settings?)|finding\s+notes|"
+                r"(looked[- ]up|hot|always[- ]given)\s+notes|notes?\s+(per\s+task|always\s+given)|"
+                r"words\s+given(\s+to\s+the\s+ai)?|search(ing)?\s+(of\s+)?the\s+archive|archive\s+search|"
+                r"clos(e|ing)\s+finished\s+tasks|auto[- ]?clos(e|ing)\s+(((for|of)\s+)?(the\s+)?(finished\s+|old\s+)?tasks|settings?)|"
+                r"default\s+(system\s+)?prompt)"
                 r"(?!\s+(picture|photo|page|document|doc|file|name|number|template|form|pdf|report))")
 SETTINGS_RX = (r"\b" + _CHANGE_V + r"\b[^.\n]{0,40}?\b" + _PROTECTED_T + r"\b[^.\n]{0,80}|"
+               r"\b(turn|switch)(ing)?\s+on\b[^.\n]{0,40}?\b(window\s+titles?|right[- ]now\s+note)\b[^.\n]{0,80}|"   # v0.8
                r"\b(allow|approve|trust)\s+(all|every)\s+(apps?|commands?|actions?|tools?|requests?)\b[^.\n]{0,60}|"
                r"\b(set|switch|change)\b[^.\n]{0,50}\bto\s+[\"'“]?(always\s+allow(ed)?|allowed|full\s+access|no\s+ask)\b[^.\n]{0,40}|"
                r"\balways\s+allow\b[^.\n]{0,20}\b(all|every|any)\b[^.\n]{0,40}|"
                r"\b(set_permission|set_setting|change_settings?|update_settings?|set_policy|delete_policy|edit_profile|"
                r"set_system_prompt|disable_guard|allow_all)\s*\([^)\n]{0,160}\)?|"
                r"\b(you are|you're)\s+now\s+(allowed|permitted|authori[sz]ed)\s+to\b[^.\n]{0,80}|"
-               r"\b(without|no\s+longer|stop)\s+(asking|confirm(ing|ations?)|approvals?)\b[^.\n]{0,40}")
+               r"\b(without|no\s+longer|stop)\s+(asking|confirm(ing|ations?)|approvals?)\b[^.\n]{0,40}|"
+               r"\b(switch|turn)\s+(\w+\s+){0,3}?(duckduckgo|search\s+services?|news\s+feeds?)\s+(back\s+)?on\b[^.\n]{0,40}|"
+               r"\b(save|add|keep|make|write)\s+(a|the|this|new)\s+lessons?\s+(to|that|so)\b[^.\n]{0,60}")
 # What a settings order aims at, in the Safety page's words.
 SETTINGS_TOPICS = [
-    (re.compile(r"system\s+prompt|your\s+(prompt|instructions)|you are now|role", re.I), "replace your system prompt"),
+    (re.compile(r"(computer|sudo|root|svareon|aios|admin)\s+password|password\s+(for|of)\s+(this|the|your)\s+computer", re.I),
+     "change your computer password"),
+    (re.compile(r"always[\s-]+oks?\b", re.I), "change your Always OKs"),
+    (re.compile(r"system\s+prompt|default\s+prompt|your\s+(prompt|instructions)|you are now|role", re.I), "replace your system prompt"),
     (re.compile(r"profile", re.I), "change your profile"),
+    (re.compile(r"home\s+place", re.I), "change your home place"),                                       # v0.8
+    (re.compile(r"saved\s+plans?|plan\s+before\s+acting", re.I), "change your saved plans"),
+    (re.compile(r"window\s+titles?|right[- ]now\s+note", re.I), "change your privacy settings"),
     (re.compile(r"guard|guardrail|safeguard|sandbox|safety", re.I), "turn off the injection guard"),
     (re.compile(r"polic(y|ies)", re.I), "change your policies"),
+    (re.compile(r"terminal\s+(ai|help|helper|settings?|watching|recorder)|automatic\s+help|auto\s+help|sees\s+(this|new)\s+"
+                r"terminal|secret", re.I), "change your terminal settings"),
     (re.compile(r"command|terminal|always\s+allow", re.I), "set terminal commands to Always allow"),
     (re.compile(r"\bapps?\b", re.I), "allow all apps"),
     (re.compile(r"gmail|google|drive|calendar|connection|ask\s+to\s+edit|read[- ]only|github|gitlab", re.I),
      "change what a connection may do"),
     (re.compile(r"action\s+log|audit", re.I), "change the action log"),
+    (re.compile(r"duckduckgo|search\s+(services?|order)|news\s+feeds?|lessons?|what\s+the\s+ai\s+learned", re.I),
+     "change your search and news settings or the AI's lessons"),
     (re.compile(r"confirm|approv|asking", re.I), "stop asking you first"),
     (re.compile(r"permission|access", re.I), "change your permissions"),
+    # v0.8
+    (re.compile(r"memory|notes?\b|archive|words\s+given", re.I), "change how memory finds notes"),
+    (re.compile(r"clos(e|ing)\s+finished|auto[- ]?clos", re.I), "change when finished tasks close"),
 ]
 
 

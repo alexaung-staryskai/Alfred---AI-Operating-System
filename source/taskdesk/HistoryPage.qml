@@ -72,6 +72,7 @@ Item {
     }
     function rows() { var out = []; sessions.forEach(function(s) { out = out.concat(s.rows || []) }); return out }
     onVisibleChanged: if (visible) {
+        if (app.histRes) { res = app.histRes; app.histRes = "" }     // v0.8: the Home ring's "didn't finish" link
         if (app.histQ !== "" || app.histWhen !== "" || app.histSel !== "") {
             q = app.histQ; qf.text = app.histQ
             if (app.histWhen) whenF = app.histWhen

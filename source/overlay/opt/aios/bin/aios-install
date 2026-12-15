@@ -1,5 +1,5 @@
 #!/bin/bash
-# Install Svareon from the live USB/ISO to a disk. Run through sudo by aiosd only
+# Install Svareon from the live USB/ISO to a disk. Run through pkexec by aiosd only
 # after you press OK on the card that names the disk. EVERYTHING on that disk is erased.
 #
 #   aios-install /dev/sdX
@@ -137,7 +137,14 @@ GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"
 GRUB_CMDLINE_LINUX=""
 GRUB_DISABLE_OS_PROBER=true
 EOF
+# v0.8 (bug BS-1): the boot menu with the Svareon logo, as on the live ISO (theme, GRUB_THEME, GRUB_GFXMODE with a fixed BIOS screen mode,
+# GRUB_GFXPAYLOAD_LINUX=keep). The Safe graphics entry comes from /etc/grub.d/11_svareon_safe_graphics in the image.
+/opt/aios/bin/aios-install-boot setup "$T" "$LIVE" || true
 date -u +%FT%TZ > "$T/etc/aios-installed"
+# v0.8: the installed computer has no password until you choose one at first start (the desk asks; aios-set-password),
+# and never the live session's random one or its live-only helper rule.
+usermod --root "$T" -p '!' aios >/dev/null 2>&1 || sed -i 's/^aios:[^:]*:/aios:!:/' "$T/etc/shadow"
+rm -f "$T/etc/polkit-1/rules.d/49-svareon-live.rules" "$T/var/lib/aios-guard/account.json"
 chown -R 1000:1000 "$T/home/aios" 2>/dev/null || true
 
 # ---- 5. boot loader for both BIOS and UEFI
@@ -152,12 +159,16 @@ chroot "$T" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C /bin/sh 
     grub-install --target=i386-pc '$dev' 2>&1 | tail -1
     grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=aios --removable --no-nvram 2>&1 | tail -1
   fi
-  grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null
+  if command -v update-grub >/dev/null 2>&1; then update-grub 2>/dev/null; else grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null; fi
 "
 [ -f "$T/boot/grub/grub.cfg" ] || die "the boot menu was not written"
 if [ "$arch" = arm64 ]; then efibin=BOOTAA64.EFI; else efibin=BOOTX64.EFI; fi
 [ -f "$T/boot/efi/EFI/BOOT/$efibin" ] || die "the UEFI boot loader was not written"
 grep -q "vmlinuz-$kver" "$T/boot/grub/grub.cfg" || die "the boot menu has no Svareon entry"
+# v0.8 (bug BS-1): check the boot screen before saying Done. A problem here doesn't stop the computer starting, so it
+# is reported in plain words and the install carries on.
+bootscreen_ok=1
+/opt/aios/bin/aios-install-boot check "$T" "$kver" || bootscreen_ok=0
 
 # ---- 6. finish
 say "Step 6 of 6: finishing"; prog 95 6 ""
@@ -166,3 +177,4 @@ cleanup
 trap - EXIT
 prog 100 6 "done"
 say "Done. Svareon is installed on $dev. Shut down, remove the USB stick (or the ISO from the VM), and start the computer again."
+[ "$bootscreen_ok" = 1 ] || say "Note: Svareon will start, but its boot screen may not show (see the Boot screen lines above). If the screen stays black, pick Safe graphics in the boot menu."

@@ -1,0 +1,5 @@
+Desk fixture for the v0.8 route screens: Settings > Search and news with a lesson resting DuckDuckGo, feed topics and
+their last read, and Settings > What the AI learned with a lesson waiting and two saved. Use it in front of the v05
+fixture:
+  --fixture=<src>/tests/fixtures/route08,<src>/tests/fixtures/v05 --snapshot=/tmp/s.png:5000:settings/search:aurora
+  --fixture=<src>/tests/fixtures/route08,<src>/tests/fixtures/v05 --snapshot=/tmp/l.png:5000:settings/learned:default

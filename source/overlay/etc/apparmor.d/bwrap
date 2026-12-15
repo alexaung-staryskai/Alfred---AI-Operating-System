@@ -1,0 +1,12 @@
+# Svareon v0.8: the AI's sandbox (bubblewrap) may make the private user space it needs.
+# Ubuntu 24.04's AppArmor (which snapd brings in) stops unconfined programs from making user namespaces unless a profile
+# allows it. This profile allows that for /usr/bin/bwrap and changes nothing else, as Ubuntu's own later releases do.
+# Licensed under the Apache License, Version 2.0.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile bwrap /usr/bin/bwrap flags=(unconfined) {
+  userns,
+
+  include if exists <local/bwrap>
+}

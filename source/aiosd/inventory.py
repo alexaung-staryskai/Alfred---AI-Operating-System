@@ -973,7 +973,7 @@ class Inventory:
         kind = "deb" if command[0] == "deb" else "flatpak"
         if helper:
             return f"{shlex.quote(helper)} {kind} {shlex.quote(command[1])}"
-        return f"sudo -n {REMOVE_HELPER} {kind} {shlex.quote(command[1])}"
+        return f"/usr/bin/pkexec {REMOVE_HELPER} {kind} {shlex.quote(command[1])}"   # v0.8: no sudo; asks for your password
 
     # ---- what the desk asks for
     def public(self, data=None):
@@ -1312,7 +1312,13 @@ def run_remove(agent, task, inv):
                         asked=True, how="you (on the card)")
     except Exception:  # noqa: BLE001
         pass
-    task.output = (f"{name} is removed." if ok else f"{name} wasn't removed.") + "\n\n" + out[-3000:]
+    if ok:
+        task.output = f"{name} is removed.\n\n" + out[-3000:]
+    else:
+        import failplain        # v0.8 idea 4: the reason first, the raw output under Details
+        task.output = failplain.failed_card(out, f"Removing {name}").replace(f"Removing {name} didn't finish.",
+                                                                            f"{name} wasn't removed.", 1)
+
     return agent.finish(task, "done" if ok else "failed")
 
 

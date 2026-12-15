@@ -1,0 +1,118 @@
+#!/bin/bash
+# Svareon v0.8, ARM64 route A: add snapd and the Thunderbird ESR snap when you press Get Thunderbird.
+#   pkexec /opt/aios/bin/aios-thunderbird-snap install   PROGRESS <pct> <words> ... then DONE <words> or ERROR <sentence>
+#   /opt/aios/bin/aios-thunderbird-snap status           one JSON line (no root needed)
+#
+# Flathub has no ARM64 Thunderbird, so on ARM64 Svareon uses the Thunderbird snap (channel esr/stable), which Canonical
+# builds from Mozilla's source. The image keeps snapd out with the apt pin /etc/apt/preferences.d/no-snap. That pin is
+# never moved or removed here: for the few seconds apt needs, a second, narrow file (00-svareon-allow-snapd, read before
+# the pin, so it wins for snapd alone) lets apt install snapd and nothing else, and it is removed when this script ends,
+# however it ends (the EXIT trap; a stale one is also removed at the start of every run). The Firefox and Thunderbird
+# "snap stand-in" packages of Ubuntu stay blocked by svareon-no-snap-standins the whole time, so apt never swaps your
+# apps for snaps. snapd brings AppArmor, and Ubuntu 24.04's AppArmor stops unconfined programs from making the private
+# user space the AI's sandbox (bwrap) needs, so the profile /etc/apparmor.d/bwrap (shipped in the image) is loaded too.
+#
+# Only for ARM64: on Intel and AMD, Thunderbird comes from Flathub and this script refuses to run.
+# Tests (AIOS_TEST_MODE=1 only): AIOS_TB_ROOT is a throw-away root folder, AIOS_TB_ARCH the chip, and the root check is
+# skipped; apt-get, apt-cache, snap, systemctl and apparmor_parser are whatever is first on PATH.
+# Licensed under the Apache License, Version 2.0.
+set -u
+export DEBIAN_FRONTEND=noninteractive LC_ALL=C
+ROOT=""
+if [ "${AIOS_TEST_MODE:-}" = 1 ]; then ROOT="${AIOS_TB_ROOT:-}"; fi
+PREFS="$ROOT/etc/apt/preferences.d"
+PIN="$PREFS/no-snap"
+ALLOW="$PREFS/00-svareon-allow-snapd"
+STANDINS="$PREFS/svareon-no-snap-standins"
+BWRAP_PROFILE="$ROOT/etc/apparmor.d/bwrap"
+LOG="${ROOT:-}/tmp/aios-thunderbird-snap.log"
+mkdir -p "$(dirname "$LOG")" 2>/dev/null
+CHANNEL="esr/stable"
+
+say() { echo "PROGRESS $1 $2"; }
+fail() { echo "ERROR $*"; exit 1; }
+
+pin_text() { printf 'Package: snapd\nPin: release *\nPin-Priority: -10\n'; }
+standins_text() {
+  printf '# Svareon: Ubuntu'"'"'s firefox, thunderbird and chromium-browser packages only install snaps; never take them.\n'
+  printf 'Package: firefox thunderbird chromium-browser\nPin: version /snap/\nPin-Priority: -10\n'
+}
+
+# Whatever happens, the allow file goes and the two pins are in place when this script ends.
+cleanup() {
+  rm -f "$ALLOW"
+  [ -f "$PIN" ] || pin_text > "$PIN"
+  [ -f "$STANDINS" ] || standins_text > "$STANDINS"
+}
+
+arch() {
+  if [ "${AIOS_TEST_MODE:-}" = 1 ] && [ -n "${AIOS_TB_ARCH:-}" ]; then echo "$AIOS_TB_ARCH"; return; fi
+  dpkg --print-architecture 2>/dev/null || uname -m
+}
+
+have_snapd() { command -v snap >/dev/null 2>&1; }
+have_tb() { snap list thunderbird >/dev/null 2>&1; }
+
+status() {
+  local s=false t=false a; a=$(arch)
+  have_snapd && s=true
+  $s && have_tb && t=true
+  printf '{"arch":"%s","snapd":%s,"thunderbird":%s,"pin":%s,"allow_file":%s}\n' "$a" "$s" "$t" \
+    "$([ -f "$PIN" ] && echo true || echo false)" "$([ -f "$ALLOW" ] && echo true || echo false)"
+}
+
+install_all() {
+  if [ "${AIOS_TEST_MODE:-}" != 1 ] && [ "$(id -u)" != 0 ]; then fail "Adding Thunderbird needs your system password."; fi
+  case "$(arch)" in
+    arm64|aarch64) ;;
+    *) fail "On this computer Thunderbird comes from Flathub, not the Snap Store." ;;
+  esac
+  mkdir -p "$PREFS"
+  trap cleanup EXIT INT TERM HUP
+  rm -f "$ALLOW"          # a file left by a run that was killed
+  [ -f "$PIN" ] || pin_text > "$PIN"
+  [ -f "$STANDINS" ] || standins_text > "$STANDINS"
+  : > "$LOG"
+  if ! have_snapd; then
+    say 5 "Getting Ubuntu's package list"
+    printf '# Svareon: allows snapd alone, only while Get Thunderbird runs. Removed when it ends.\nPackage: snapd\nPin: release o=Ubuntu\nPin-Priority: 500\n' > "$ALLOW"
+    apt-get update -qq >>"$LOG" 2>&1 || fail "Svareon couldn't reach the Ubuntu package server. Check the internet connection and try again."
+    say 15 "Adding snapd, the service that runs snaps"
+    apt-get install -y -q --no-install-recommends snapd >>"$LOG" 2>&1 \
+      || fail "Adding snapd didn't finish. Try again; the details are in $LOG."
+    rm -f "$ALLOW"
+    have_snapd || fail "snapd was installed but its snap command is missing."
+  else
+    say 15 "snapd is already here"
+  fi
+  # The stand-ins must still be refused now that snapd is here.
+  for p in thunderbird firefox; do
+    if apt-cache policy "$p" 2>/dev/null | grep -q 'Candidate: .*snap'; then
+      fail "Ubuntu's $p snap stand-in isn't blocked, so Svareon stopped before going further."
+    fi
+  done
+  say 30 "Letting the AI's sandbox keep working with AppArmor"
+  if command -v apparmor_parser >/dev/null 2>&1 && [ -f "$BWRAP_PROFILE" ]; then
+    apparmor_parser -r "$BWRAP_PROFILE" >>"$LOG" 2>&1 || echo "note: the sandbox profile didn't load now; it loads at the next start" >>"$LOG"
+  fi
+  say 35 "Starting snapd"
+  systemctl enable --now snapd.socket snapd.service >>"$LOG" 2>&1 || true
+  snap wait system seed.loaded >>"$LOG" 2>&1 || true
+  if have_tb; then
+    say 60 "Thunderbird is already here; checking it follows Thunderbird ESR"
+    snap refresh thunderbird --channel="$CHANNEL" >>"$LOG" 2>&1 || true
+  else
+    say 45 "Downloading Thunderbird ESR from the Snap Store (several hundred MB)"
+    snap install thunderbird --channel="$CHANNEL" >>"$LOG" 2>&1 \
+      || fail "The Snap Store didn't finish installing Thunderbird. Check the internet connection and try again."
+  fi
+  have_tb || fail "Thunderbird didn't show up after the install."
+  say 98 "Thunderbird ESR is installed"
+  echo "DONE Thunderbird ESR is installed from the Snap Store."
+}
+
+case "${1:-}" in
+  status) status ;;
+  install) install_all ;;
+  *) echo "usage: aios-thunderbird-snap install|status" >&2; exit 2 ;;
+esac

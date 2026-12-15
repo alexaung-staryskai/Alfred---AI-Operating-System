@@ -3,17 +3,19 @@ import QtQuick.Layouts
 import QtQuick.Controls.Basic
 import "taskwords.js" as Words
 import "askwords.js" as AskWords
+import "copytext.js" as CopyText
 
 // The task window (v0.4). A task is a conversation you continue: your messages, the AI's
-// answers with their steps, charts and cards, and a reply box. Tasks never close by themselves:
-// Mark done closes one, Reopen (or a reply) opens it again. "This task" holds the kind, the
+// answers with their steps, charts and cards, and a reply box. Mark done closes one (v0.8: a
+// finished one-off task also closes itself after Settings > Home > Close finished tasks after), Reopen (or a reply) opens it again. "This task" holds the kind, the
 // schedule or trigger, which results it uses, the dashboard tile and notices. "What it did"
 // lists the task's actions with Undo.
 Rectangle {
     id: d
     property var t: ({})
     signal closed()
-    property string tab: "conv"            // conv | task | did
+    property string tab: "conv"            // conv | task | did | skills | apps | tools (v0.8: TaskUsed.qml)
+    property bool inWindow: false          // v0.8: in its own window (TaskWindow.qml), which has labwc's own close button
     property bool showLoad: false
 
     readonly property string tid: t.id || ""
@@ -74,7 +76,7 @@ Rectangle {
     readonly property int answerCount: turns.filter(function(x) { return x.role === "assistant" }).length
     readonly property int lastAnswerIndex: { for (var i = turns.length - 1; i >= 0; i--) if (turns[i].role !== "user") return i; return -1 }
     property int copiedAt: -1
-    function copyText(v) { clip.text = plainCopy(v); clip.selectAll(); clip.copy(); clip.text = "" }
+    function copyText(v) { clip.text = CopyText.hide(plainCopy(v)); clip.selectAll(); clip.copy(); clip.text = "" }
     // An email draft: from its Subject line (or greeting) on, without Markdown marks or a closing note about sending.
     function isDraft(v) { return /^\s*(\*\*)?subject\s*:/im.test(v || "") }
     function plainCopy(v) {
@@ -85,6 +87,9 @@ Rectangle {
         return t.trim()
     }
     TextEdit { id: clip; visible: false }
+    // v0.8: your own message, or the whole conversation, as plain text; keys and tokens become [hidden] (copytext.js)
+    function copyPlain(v) { clip.text = CopyText.hide(v || ""); clip.selectAll(); clip.copy(); clip.text = "" }
+    function copyConversation() { copyPlain(CopyText.conversation(d.turns, function(ts) { return d.when(ts) })); app.say("Copied the conversation.") }
     function when(ts) {   // a date and time in words
         if (!ts) return "–"
         var dt = new Date(ts * 1000), today = new Date()
@@ -128,14 +133,6 @@ Rectangle {
         })
     }
     function scrollTo(y) { body.stick = false; body.contentY = Math.min(y, Math.max(0, body.contentHeight - body.height)) }
-    function showOnMap() {   // the desk's Map view, with this task picked when the desk offers that
-        var id = tid
-        d.closed()
-        if (typeof app.showOnMap === "function") { app.showOnMap(id); return }
-        app.page = "desk"
-        if (typeof app.setView === "function") app.setView("map")
-        else if (app.deskView !== undefined) { try { app.deskView = "map" } catch (e) {} }
-    }
 
     // ------------------------------------------------------------------ schedule editor state
     property string kindEdit: ""           // "" shows the task's own kind
@@ -362,12 +359,14 @@ Rectangle {
                 Layout.fillWidth: true; spacing: 8
                 Text { Layout.fillWidth: true; text: d.t.title || ""; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                        font.family: app.th.font; font.pixelSize: app.fs(17); font.weight: Font.Bold; color: app.th.text }
-                Btn { Layout.alignment: Qt.AlignTop; small: true; kind: "ghost"; text: "×"; onClicked: d.closed() }
+                CopyMenu { Layout.alignment: Qt.AlignTop; onCopyAll: d.copyConversation() }      // v0.8: ⋯ Copy conversation
+                Btn { Layout.alignment: Qt.AlignTop; small: true; kind: "ghost"; text: "×"; visible: !d.inWindow; onClicked: d.closed() }
             }
             Text { Layout.fillWidth: true; textFormat: Text.StyledText; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                    text: "<font color='" + d.tint + "'><b>" + app.th.up(d.stateText()) + "</b></font>  ·  "
                          + (d.kindLabel() + "  ·  " + d.timeText()).replace(/&/g, "&amp;").replace(/</g, "&lt;")
                    font.family: app.th.font; font.pixelSize: app.fs(13); font.letterSpacing: 0; color: app.th.muted }
+            UnderstoodLine { Layout.fillWidth: true; t: d.t }      // v0.8: the kind of ask, with Change
             RowLayout {
                 Layout.fillWidth: true; spacing: 8
                 Btn { small: true
@@ -381,7 +380,9 @@ Rectangle {
                       }) }
                 Btn { small: true; text: "Load"; kind: d.showLoad ? "primary" : "normal"
                       onClicked: d.showLoad = !d.showLoad }
-                Btn { small: true; text: "Show on map"; onClicked: d.showOnMap() }
+                // v0.8: when a finished task closes by itself (Settings > Home > Close finished tasks after)
+                Text { objectName: "closesWords"; visible: !!d.t.closes_words && !d.t.closed; Layout.fillWidth: true; elide: Text.ElideRight
+                       text: d.t.closes_words || ""; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                 Item { Layout.fillWidth: true }
             }
         }
@@ -396,7 +397,7 @@ Rectangle {
             x: 12; height: parent.height; spacing: 4
             Repeater {
                 model: [["conv", "Conversation"], ["task", "This task"],
-                        ["did", "What it did" + (d.actionsLoaded && d.actions.length ? " · " + d.actions.length : "")]]
+                        ["did", "What it did" + (d.actionsLoaded && d.actions.length ? " · " + d.actions.length : "")]].concat(used.tabs)
                 delegate: Item {
                     width: tl.implicitWidth + 20; height: tabBar.height
                     readonly property bool on: d.tab === modelData[0]
@@ -498,15 +499,9 @@ Rectangle {
                     }
                 }
 
-                // Results it uses and tasks that use it
-                Text {
-                    Layout.fillWidth: true; wrapMode: Text.WordWrap
-                    visible: (d.t.uses || []).length > 0 || d.usedBy.length > 0
-                    text: ((d.t.uses || []).length ? "Uses the result of " + d.t.uses.map(function(u) { return "“" + d.taskTitle(u.id) + "”" }).join(", ") : "")
-                          + ((d.t.uses || []).length && d.usedBy.length ? "   ·   " : "")
-                          + (d.usedBy.length ? "Feeds " + d.usedBy.map(function(x) { return "“" + x.title + "”" }).join(", ") : "")
-                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
-                }
+                // v0.8: the plan, ticked off as it goes; then results it uses and tasks that use it, in plain words
+                PlanSteps { Layout.fillWidth: true; plan: (d.t.think || {}).plan || null }
+                TaskUses { Layout.fillWidth: true; t: d.t }
 
                 // The turns
                 Repeater {
@@ -534,11 +529,19 @@ Rectangle {
                             implicitWidth: Math.min(yt.implicitWidth + 26, col.width * 0.78)
                             implicitHeight: yt.implicitHeight + 18
                             radius: app.th.cardRadius; color: app.th.accent
-                            Text { id: yt; x: 13; y: 9; width: parent.width - 26; text: turn.m.text || ""; wrapMode: Text.Wrap
-                                   font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.inkAccent }
+                            TextEdit { id: yt; x: 13; y: 9; width: parent.width - 26; text: turn.m.text || ""; wrapMode: Text.Wrap
+                                       readOnly: true; selectByMouse: true; textFormat: TextEdit.PlainText   // v0.8: select and Ctrl+C
+                                       selectionColor: app.th.inkAccent; selectedTextColor: app.th.accent
+                                       font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.inkAccent }
                         }
-                        Text { visible: turn.you && !turn.run; Layout.alignment: Qt.AlignRight; text: "You · " + app.hm(turn.m.t)
-                               font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
+                        RowLayout {
+                            visible: turn.you && !turn.run; Layout.alignment: Qt.AlignRight; spacing: 8
+                            // v0.8: Copy on your own messages too
+                            Btn { small: true; kind: "ghost"; text: d.copiedAt === index ? "Copied" : "Copy"
+                                  onClicked: { d.copyPlain(turn.m.text || ""); d.copiedAt = index } }
+                            Text { text: "You · " + app.hm(turn.m.t)
+                                   font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
+                        }
                         // the AI's answer
                         Rectangle {
                             visible: !turn.you
@@ -660,10 +663,14 @@ Rectangle {
                             : d.active ? "Working. You can reply when this turn is finished, or Stop it."
                             : d.t.next_run ? "Next run " + d.when(d.t.next_run) + ". Reply to change what it does; it stays open until you stop it and mark it done."
                             : d.t.trigger ? "It runs " + d.schedText(null, d.t.trigger) + ". Reply to change what it does; it stays open until you stop it and mark it done."
-                            : "Svareon finished this turn. Reply to keep going, or press Mark done. Tasks never close by themselves."
+                            : d.t.closes_words ? "Svareon finished this turn. Reply to keep going, or press Mark done. " + d.t.closes_words
+                            : "Svareon finished this turn. Reply to keep going, or press Mark done."
                     }
                 }
             }
+
+            // v0.8: Skills, Apps and Tools (read only)
+            TaskUsed { id: used; Layout.fillWidth: true; t: d.t; tab: d.tab }
 
             // ============================================================ this task
             ColumnLayout {
@@ -691,6 +698,8 @@ Rectangle {
                         }
                     }
                 }
+
+                RightNowNote { Layout.fillWidth: true; t: d.t }     // v0.8: what the AI could use (the right-now note)
 
                 // Kind
                 Cap { text: "KIND" }
@@ -894,65 +903,34 @@ Rectangle {
                     }
                 }
 
-                // Uses the result of
-                Cap { Layout.topMargin: 4; text: "USES THE RESULT OF" }
-                Note { Layout.topMargin: -6; text: "Each time this task runs, it gets the latest result of these tasks. With Rerun, it also runs again when that task finishes." }
+                // Uses the result of (v0.8: links are made by asking in plain English, after a card; here you can remove one)
+                Cap { Layout.topMargin: 4; text: "USES" }
                 Repeater {
-                    model: d.t.uses || []
+                    model: d.t.links || (d.t.uses || []).map(function(u) { return { id: u.id, title: d.taskTitle(u.id), reruns: !!u.reruns,
+                                                                                    words: u.reruns ? "runs again when it changes" : "its latest result" } })
                     delegate: RowLayout {
+                        objectName: "usesRow"
                         Layout.fillWidth: true; spacing: 8
                         Rectangle { width: 8; height: 8; radius: app.th.helm ? 0 : 4; color: app.th.c2 }
-                        Text { Layout.fillWidth: true; text: d.taskTitle(modelData.id); elide: Text.ElideRight
-                               font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
-                        Text { text: "Rerun"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                        Text { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.StyledText
+                               text: "Uses: <b>" + String(modelData.title).replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</b> · " + modelData.words
+                               font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text }
+                        Text { text: "Run again when it changes"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                         Sw { on: !!modelData.reruns
                              onToggled: d.setUses((d.t.uses || []).map(function(u) { return { id: u.id, reruns: u.id === modelData.id ? !u.reruns : !!u.reruns } })) }
-                        Btn { small: true; kind: "ghost"; text: "Remove"
-                              onClicked: d.setUses((d.t.uses || []).filter(function(u) { return u.id !== modelData.id })) }
+                        Btn { small: true; kind: "ghost"; text: "Remove link"
+                              onClicked: d.setUses((d.t.uses || []).filter(function(u) { return u.id !== modelData.id })
+                                                                   .map(function(u) { return { id: u.id, reruns: !!u.reruns } })) }
                     }
                 }
-                RowLayout {
-                    Layout.fillWidth: true; spacing: 8
-                    Btn { small: true; text: d.pickUses ? "Close list" : "Add a finished task…"; enabled2: d.useCandidates.length > 0 || d.pickUses
-                          onClicked: d.pickUses = !d.pickUses }
-                    Note { text: d.useCandidates.length ? "" : "No finished tasks to pick from yet." }
-                }
-                Rectangle {
-                    Layout.fillWidth: true; visible: d.pickUses
-                    implicitHeight: Math.min(pl.implicitHeight, 200) + 8; radius: app.th.radius
-                    color: app.th.card; border.width: 1; border.color: app.th.line; clip: true
-                    Flickable {
-                        anchors.fill: parent; anchors.margins: 4; contentHeight: pl.implicitHeight; clip: true
-                        boundsBehavior: Flickable.StopAtBounds
-                        Column {
-                            id: pl; width: parent.width
-                            Repeater {
-                                model: d.useCandidates
-                                delegate: Rectangle {
-                                    width: pl.width; height: 34; radius: app.th.radius
-                                    color: pma.containsMouse ? app.th.hover : "transparent"
-                                    RowLayout {
-                                        anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
-                                        Text { Layout.fillWidth: true; text: modelData.title; elide: Text.ElideRight
-                                               font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text }
-                                        Text { text: modelData.last_result_at ? "result " + d.when(modelData.last_result_at) : ""
-                                               font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
-                                    }
-                                    MouseArea {
-                                        id: pma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                        onClicked: { d.pickUses = false
-                                                     d.setUses((d.t.uses || []).map(function(u) { return { id: u.id, reruns: !!u.reruns } }).concat([{ id: modelData.id, reruns: false }])) }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                Note { text: (d.t.uses || []).length ? "Each time this task runs, it gets the latest result of the task it uses."
+                             : "To have this task use another task's result, ask in plain English, like “Use the result of Mail summary in "
+                               + (d.t.title || "this task") + "”. A card asks you first." }
                 Note { visible: d.usedBy.length > 0; text: "Feeds " + d.usedBy.map(function(x) { return "“" + x.title + "”" }).join(", ") + "." }
                 Text { Layout.fillWidth: true; visible: d.err !== ""; text: d.err; wrapMode: Text.WordWrap
                        font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.danger }
 
-                // Dashboard and map
+                // Dashboard
                 Cap { Layout.topMargin: 4; text: "ON THE DESK" }
                 RowLayout {
                     Layout.fillWidth: true; Layout.topMargin: -4; spacing: 8
@@ -966,8 +944,6 @@ Rectangle {
                                             onClicked: d.post("/settings", { tile: modelData[0] }) }
                         }
                     }
-                    Item { Layout.fillWidth: true }
-                    Btn { text: "Show on map"; onClicked: d.showOnMap() }
                 }
                 Note { Layout.topMargin: -6; text: d.t.pinned ? "A tile on My dashboard shows its latest result." : "Pin it to see its latest result as a tile on My dashboard." }
 

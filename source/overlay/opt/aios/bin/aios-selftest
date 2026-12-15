@@ -19,11 +19,11 @@ desklog start
 # Quick checks first: network, name lookup, tools.
 say "net $(nmcli -t -f DEVICE,TYPE,STATE device 2>&1 | tr '\n' ' ')"
 say "dns $(grep -c '^nameserver' /etc/resolv.conf) nameserver(s) in resolv.conf; $(getent hosts archive.ubuntu.com >/dev/null && echo 'name lookup ok' || echo 'name lookup failed')"
-say "owners /=$(stat -c %u /) /etc=$(stat -c %u /etc) /usr=$(stat -c %u /usr) sudoers.d=$(stat -c %u /etc/sudoers.d) (0 is root); sudo for helpers $(sudo -n -l >/dev/null 2>&1 && echo ok || echo failed)"
+say "owners /=$(stat -c %u /) /etc=$(stat -c %u /etc) /usr=$(stat -c %u /usr) sudoers.d=$(stat -c %u /etc/sudoers.d) (0 is root); no sudo without a password: $(sudo -n true >/dev/null 2>&1 && echo FAILED || echo ok); pkexec helpers: $(ls /usr/share/polkit-1/actions/org.svareon.system.policy >/dev/null 2>&1 && echo ok || echo missing)"
 say "tools wlrctl=$(command -v wlrctl >/dev/null && echo yes || echo no) swaylock=$(command -v swaylock >/dev/null && echo yes || echo no) arch=$(uname -m)"
 # The test model has random weights and writes until the token limit, which is
 # slow under emulation, so answers are capped at 64 tokens during the test.
-setmax() { python3 -c "import json,urllib.request as u;u.urlopen(u.Request('http://127.0.0.1:7700/api/settings',data=json.dumps({'max_tokens':$1}).encode(),method='POST',headers={'Content-Type':'application/json','X-AIOS-Token':__import__('os').environ['AIOS_TOKEN']})).read()" 2>&1 | tail -n 1; }
+setmax() { python3 -c "import json,urllib.request as u;u.urlopen(u.Request('http://127.0.0.1:7700/api/settings',data=json.dumps({'max_tokens':$1}).encode(),method='POST',headers={'Content-Type':'application/json','X-AIOS-Token':__import__('os').environ['AIOS_TOKEN'],'X-AIOS-Desk':open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').environ.get('AIOS_TOKEN_FILE','/run/user/1000/aios-token')),'aios-desk-key')).read().strip()})).read()" 2>&1 | tail -n 1; }
 setmax 64
 # Waits in the test suites scale with this. Under emulation (QEMU without KVM, "TCG") and on arm64 everything runs
 # several times slower, so the waits are longer there; the result is the same, it just takes longer.

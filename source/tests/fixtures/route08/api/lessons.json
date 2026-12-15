@@ -1,0 +1,8 @@
+{"choices": [6, 24, 168],
+ "waiting": [{"id": "w1", "route": "search:duckduckgo", "name": "DuckDuckGo", "hours": 24, "when": "15:02",
+              "why": "DuckDuckGo asked to check that a person was searching", "task": "Find bus times to Changi"}],
+ "saved": [{"id": "s1", "route": "feed:bbc-asia", "name": "BBC News · Asia", "on": true, "until": "21:02", "hours": 6,
+            "why": "the feed BBC News · Asia could not be read three times in a row", "note": "Their feed is down this week"},
+           {"id": "s2", "route": "search:searxng", "name": "your SearXNG server (search.example.org)", "on": false,
+            "until": "Sun 13 Dec, 09:10", "hours": 24, "note": "",
+            "why": "the AI's sandbox wasn't working, so your SearXNG server (search.example.org) couldn't be read"}]}

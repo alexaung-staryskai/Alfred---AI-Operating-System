@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Svareon v0.8, ARM64 route A: Get Thunderbird adds snapd and the Thunderbird ESR snap.
+     auth_admin: the system password box asks every time (no keep variant). Never for inactive or remote sessions.
+     Licensed under the Apache License, Version 2.0. -->
+<policyconfig>
+  <vendor>Svareon</vendor>
+  <action id="org.svareon.thunderbird.snap">
+    <description>Add Thunderbird from the Snap Store</description>
+    <message>Adding Thunderbird on this computer adds snapd, the service that runs snaps. This needs your password.</message>
+    <icon_name>dialog-password</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/opt/aios/bin/aios-thunderbird-snap</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">install</annotate>
+  </action>
+</policyconfig>

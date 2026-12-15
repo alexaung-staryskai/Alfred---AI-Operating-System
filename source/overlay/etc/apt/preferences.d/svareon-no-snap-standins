@@ -1,0 +1,6 @@
+# Svareon: Ubuntu's firefox, thunderbird and chromium-browser packages only install snaps; never take them.
+# (Only versions with "snap" in them are blocked, so real packages of these names elsewhere are not.)
+# Licensed under the Apache License, Version 2.0.
+Package: firefox thunderbird chromium-browser
+Pin: version /snap/
+Pin-Priority: -10

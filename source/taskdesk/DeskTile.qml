@@ -148,7 +148,6 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true; spacing: 6
             Btn { visible: !app.dashEdit; small: true; text: "Open task"; onClicked: app.openDetails(tile.t.id) }
-            Btn { visible: !app.dashEdit; small: true; text: "Show on map"; onClicked: app.showOnMap(tile.t.id) }
             Btn { visible: app.dashEdit; small: true
                   text: tile.t.tile === "wide" ? "Make tall" : tile.t.tile === "tall" ? "Make narrow" : "Make wide"
                   onClicked: app.api("POST", "/api/tasks/" + tile.t.id + "/settings",

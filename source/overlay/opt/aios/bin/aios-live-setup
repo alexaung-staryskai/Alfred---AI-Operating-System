@@ -1,0 +1,101 @@
+#!/usr/bin/python3 -I
+# aios-live-setup: run as root at every start (aios-live-setup.service), before the log-in on screen 1.
+# Licensed under the Apache License, Version 2.0.
+#
+# On the live USB or ISO:
+#   - the aios account gets a new random password that is written nowhere and shown to nobody (only its hash is in the
+#     live session's /etc/shadow, which lives in memory). The automatic log-in needs no password, so nobody is asked.
+#   - the account leaves the sudo group: there is no sudo on the live system, with or without a password.
+#   - /etc/polkit-1/rules.d/49-svareon-live.rules lets the person at the screen run Svareon's narrow root helpers
+#     (install to a disk, network, time zone, data disk, add-ons, removing apps, NVIDIA) without a password, because
+#     nobody knows the random one. Protected settings (aios-guard-save) are NOT in the rule: on the live system they
+#     can't be changed at all.
+# On an installed computer: it only removes that rule file if one is somehow there, and changes nothing else.
+#
+# It prints one line saying what it did, never the password.
+#
+# Tests run it as AIOS_LIVE_TEST_DIR=<folder> aios-live-setup, outside systemd (no INVOCATION_ID): then every path is
+# inside that folder and chpasswd and gpasswd are the stand-ins in <folder>/bin.
+import os
+import secrets
+import subprocess
+import sys
+
+USER = "aios"
+RULE_NAME = "49-svareon-live.rules"
+LIVE_ACTIONS = ("org.svareon.install", "org.svareon.network", "org.svareon.timezone", "org.svareon.storage",
+                "org.svareon.addon", "org.svareon.app-remove", "org.svareon.nvidia")
+RULE = """// Svareon live USB only (written at start by aios-live-setup, in memory, never copied to a disk).
+// The live account's password is random and known to nobody, so these narrow helpers need none here.
+polkit.addRule(function(action, subject) {
+    var ok = [%s];
+    if (ok.indexOf(action.id) >= 0 && subject.user == "%s" && subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});
+""" % (", ".join('"%s"' % a for a in LIVE_ACTIONS), USER)
+
+
+def root():
+    t = os.environ.get("AIOS_LIVE_TEST_DIR", "")
+    if t and not os.environ.get("INVOCATION_ID"):
+        return t
+    return "/"
+
+
+def path(*parts):
+    return os.path.join(root(), *[p.lstrip("/") for p in parts])
+
+
+def tool(name):
+    if root() != "/":
+        return path("bin", name)
+    for d in ("/usr/sbin", "/usr/bin", "/sbin", "/bin"):
+        if os.path.exists(os.path.join(d, name)):
+            return os.path.join(d, name)
+    return name
+
+
+def is_live():
+    return os.path.isdir(path("run/live/medium/live")) and not os.path.exists(path("etc/aios-installed"))
+
+
+def new_password():
+    # 32 characters from a 192-bit random value: never guessed, never needed
+    return secrets.token_urlsafe(24)
+
+
+def main():
+    rule = path("etc/polkit-1/rules.d", RULE_NAME)
+    if not is_live():
+        if os.path.exists(rule):
+            os.unlink(rule)
+            print("Installed computer: removed a live-only password rule that shouldn't be here.")
+        else:
+            print("Installed computer: nothing to do.")
+        return 0
+    pw = new_password()
+    r = subprocess.run([tool("chpasswd")], input=f"{USER}:{pw}\n", text=True, capture_output=True)
+    del pw
+    if r.returncode != 0:
+        # Without a new password the account must not keep a known one: lock it (the automatic log-in still works).
+        subprocess.run([tool("usermod"), "-p", "!", USER], capture_output=True)
+        print("Live system: the random password couldn't be set, so the account's password was locked.")
+        status = 1
+    else:
+        status = 0
+    # no sudo on the live system; gpasswd answers 3 when the account isn't in the group, which is fine
+    subprocess.run([tool("gpasswd"), "-d", USER, "sudo"], capture_output=True)
+    os.makedirs(os.path.dirname(rule), mode=0o755, exist_ok=True)
+    tmp = rule + ".new"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(RULE)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, rule)
+    if status == 0:
+        print("Live system: a new random password was set, the account has no sudo, and the live helper rule is in place.")
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main())

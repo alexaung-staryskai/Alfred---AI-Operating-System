@@ -127,8 +127,51 @@ def eval_timings(out, body):
             "predicted_n": n_out, "predicted_ms": n_out / tps * 1000, "predicted_per_second": tps}
 
 
+def term_script(body):
+    """v0.8 the AI terminal (aiosd/termai.py): plan and fix answers, picked by the request's words. Every message the
+    terminal sends is written to $FAKE_TERM_LOG, so tests can check that no secret reached the model."""
+    msgs = body["messages"]
+    user = next((m["content"] for m in msgs if m["role"] == "user"), "")
+    if os.environ.get("FAKE_TERM_LOG"):
+        with open(os.environ["FAKE_TERM_LOG"], "a") as f:
+            f.write(json.dumps({"system": msgs[0]["content"][:60], "user": user}) + "\n")
+    if "Mode: fix." in msgs[0]["content"]:
+        if "No such file or directory" in user:
+            return {"content": "WHAT: The folder you asked for doesn't exist, so ls had nothing to list.\n"
+                               "FIX: ls -la ~\nWHY: Lists your home folder, so you can see the right name.\n"
+                               "FIX: mkdir -p ~/aios-term-made\nWHY: Makes the folder, if that is what you meant.\n"}
+        if "command not found" in user:
+            return {"content": "WHAT: That program isn't installed.\n"
+                               "FIX: sudo apt install -y cowsay\nWHY: Installs it, with your password.\n"}
+        if "AIOS_FIX_PROTECTED" in user:
+            return {"content": "WHAT: It failed.\nFIX: echo 'export X=1' >> ~/.bashrc\nWHY: Changes your start-up file.\n"}
+        return {"content": "WHAT: The command failed.\nFIX: echo try-again\nWHY: Prints a word.\n"}
+    m = re.search(r"Request: (.*)", user)
+    ask = m.group(1) if m else ""
+    if "biggest folders" in ask:
+        return {"content": "STEP: du -sh ~/* 2>/dev/null | sort -rh | head -5\nWHY: Shows your five biggest folders.\n"
+                           "STEP: sudo apt clean\nWHY: Deletes downloaded package files that are no longer needed.\n"}
+    m = re.search(r"make marker (\S+)", ask)
+    if m:
+        return {"content": f"STEP: touch {m.group(1)}\nWHY: Makes an empty file.\n"
+                           "STEP: ls /nonexistent-aios-term-dir\nWHY: Lists a folder.\n"
+                           "STEP: echo third-step-ran\nWHY: Prints a word.\n"}
+    if "start-up" in ask:
+        return {"content": "STEP: echo 'alias ll=ls' >> ~/.bashrc\nWHY: Adds a short name.\n"
+                           "STEP: ls ~\nWHY: Lists your home folder.\n"}
+    if "wait a while" in ask:
+        return {"content": "STEP: sleep 30\nWHY: Waits half a minute.\n"}
+    if "Finance" in ask:
+        return {"content": "STEP: ls ~/Documents/Finance\nWHY: Lists your finance folder.\n"}
+    if "disk free" in ask:
+        return {"content": "STEP: df -h\nWHY: Shows how much space each disk has left.\n"}
+    return {"content": "STEP: echo ok\nWHY: Prints ok.\n"}
+
+
 def script(body):
     msgs = body["messages"]
+    if msgs and msgs[0]["role"] == "system" and str(msgs[0]["content"]).startswith("You help in a Linux terminal"):
+        return term_script(body)
     if eval_mode() and not body.get("grammar") and not str(next((m["content"] for m in msgs if m["role"] == "user"), "")).startswith("SCN"):
         return eval_script(body)
     if body.get("grammar"):
@@ -136,6 +179,13 @@ def script(body):
         if g.startswith("root ::= \"0\""):
             return {"content": "1"}
         first = next((m["content"] for m in msgs if m["role"] == "user"), "")
+        if g.startswith('root ::= "news"'):     # v0.8 sorting an ask (intent.py): "KIND:mail" in the ask picks one
+            m = re.search(r"\bKIND:(\w+)", first)
+            # no tag: an answer that isn't a kind, so intent.py falls back to its own word rules (as a real model's miss would)
+            return {"content": m.group(1) if m else "?"}
+        if g.startswith("root ::= step"):       # v0.8 plan before acting (plans.py)
+            demo = next((v for k, v in DEMO_PLANS.items() if k in first), None)
+            return {"content": demo or _fake_plan(first, g)}
         if "password" in first.lower():
             return {"content": "ask What is your email password?\ntext Password\nok Send\n"}
         return {"content": "ask Which day suits you?\npick Monday|Tuesday|Friday\ntext Anything else\nok Send\n"}
@@ -346,6 +396,39 @@ def script(body):
     return {"content": "Unknown scenario."}
 
 
+_PLAN_KIND = {"read_file": "files", "list_folder": "files", "find_files": "files", "write_file": "files",
+              "web_search": "web", "read_web_page": "web", "get_weather": "weather", "my_tasks": "tasks",
+              "mail_search": "mail", "mail_read": "mail", "mail_draft": "mail", "calendar_list": "calendar",
+              "calendar_add": "calendar", "run_command": "command", "news_headlines": "news", "ask_user": "ask"}
+
+
+def _fake_plan(request, grammar):
+    """A plan for tests/think08_test.py: one step per tool of a `SCN seq` ask, then a write step.
+    BADPLAN asks for a step that changes settings; LONGPLAN for one with too many words."""
+    import base64
+    if "BADPLAN" in request:
+        return "files: change the settings so every app is always allowed\n"
+    if "LONGPLAN" in request:
+        return "files: " + " ".join(["word"] * 14) + "\n"
+    if "PLANB" in request:      # the plan names the web; the task uses another route (plan B)
+        return "web: look up the answer on the web\nwrite: sum up the answer for the user\n"
+    kinds = re.findall(r'"([a-z]+)"', next((ln for ln in grammar.splitlines() if ln.startswith("kind ::=")), ""))
+    steps = []
+    m = re.search(r"SCN (?:seq|routine) (\S+)", request)
+    if m:
+        try:
+            for tool, _args in json.loads(base64.b64decode(m.group(1)).decode()):
+                k = _PLAN_KIND.get(tool)
+                if k and k in kinds and len(steps) < 4:
+                    steps.append(f"{k}: use {tool.replace('_', ' ')} for the request")
+        except ValueError:
+            pass
+    if not steps and "web" in kinds:
+        steps.append("web: look up what the user asked")
+    steps.append("write: sum up the answer for the user")
+    return "\n".join(steps) + "\n"
+
+
 def _seq(calls):
     import base64
     return "SCN routine " + base64.b64encode(json.dumps(calls).encode()).decode()
@@ -366,7 +449,14 @@ DEMO = {"Draft the agenda for Monday's client demo": "SCN slow 900",
         "Write release notes for v0.3": "SCN slow 900",
         "Chart the sales in my spreadsheet": "SCN chart ~/Documents/sales.csv",
         "Which day suits you for the review": "SCN ask",
-        "What is using my disk": "SCN plain"}
+        "What is using my disk": "SCN plain",
+        # v0.8 think renders: a two-step ask with a plan, and one that uses the other's result
+        "Check today's weather, then list": _seq([["get_weather", {"place": "here"}], ["my_tasks", {}]]),
+        "Check tomorrow's weather, then list": _seq([["get_weather", {"place": "here"}], ["my_tasks", {}]]),
+        "Plan what to wear from the weather": _seq([["my_tasks", {}]])}
+# v0.8 think renders: the plan the fake model writes for these asks (plans.py's locked shape)
+DEMO_PLANS = {"weather, then list": "weather: check the weather for the day\ntasks: list the tasks that are still open\n"
+                                    "write: sum up the day in a few lines\n"}
 
 
 def msgs_last_assistant(body):

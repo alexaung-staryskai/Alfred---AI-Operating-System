@@ -41,7 +41,9 @@ Item {
         }
         if (what.indexOf("sec-you") === 0) { app.page = "settings"; app.settingsTab = "you"; setYou.hook(what) }
         if (what.indexOf("net-search") === 0) { app.page = "settings"; app.settingsTab = "search"; setSearch.hook(what) }   // v0.7 net
+        if (what.indexOf("net-learned") === 0) { app.page = "settings"; app.settingsTab = "learned"; setLearned.hook(what) }   // v0.8 route
         if (what === "net-home") { app.page = "settings"; app.settingsTab = "home" }
+        if (what.indexOf("mem-") === 0) { app.page = "settings"; app.settingsTab = "storage"; setMem.hook(what) }    // v0.8
         if (what.indexOf("sec-pol") === 0) { app.page = "settings"; app.settingsTab = "policies"; setPol.hook(what); if (what === "sec-pol-try") secScroll.start() }
         if (what === "tz-pick" || what.indexOf("tz-pick-") === 0) {   // tz-pick-<words, _ for space>: the list searched
             app.page = "settings"; app.settingsTab = "display"; sp.tzOpen = true
@@ -67,15 +69,17 @@ Item {
     property string keyProv: ""
     // The settings sections, listed down the left side (v0.5 adds Phone, Telegram and Voice; Safety is its own page)
     // v0.7 puts the two locked pages first: only you can change them, and saving asks for your computer password.
-    readonly property var lockedTabs: ["you", "policies", "ai", "privacy", "commands", "safety"]
+    readonly property var lockedTabs: ["you", "policies", "ai", "privacy", "commands", "terminal", "safety"]
     readonly property var tabs: [["you", "System prompt and profile", "What the AI always knows about you and how it should work for you. It outranks web pages, emails and files."],
                                  ["policies", "Policies", "Your own rules for prompts and data. Every task checks them before the AI reads your prompt. Only you can make or change them."],
-                                 ["network", "Network", ""], ["display", "Display", ""], ["ai", "AI and models", ""], ["appearance", "Appearance", ""],
+                                 ["network", "Network", ""], ["display", "Display", ""], ["ai", "AI and models", ""], ["appearance", "Appearance and themes", ""],
+                                 ["learned", "What the AI learned", "Lessons from routes that stopped working, like a search service that asked if the AI is a person. Nothing is kept until you press Save."],
                                  ["home", "Home", "What the circle on the Home screen shows."],
                                  ["search", "Search and news", "Where web searches and the daily briefing get their results. Search keys are for you to type; the AI never sees them."],
                                  ["storage", "Storage", ""], ["folders", "Folders", "Where Svareon keeps your skills, connectors, memory and models on this computer."],
                                  ["privacy", "Privacy", "What stays on this computer, and for how long. Connections are in Tools and connections."], ["safety", "Safety", ""],
                                  ["commands", "Terminal commands", "Which commands the AI may run in its own terminal without asking you first."],
+                                 ["terminal", "Terminal", "What Svareon sees in your terminal windows, and when it offers help. Only you can change this."],   // v0.8 term
                                  ["phone", "Phone", "Send requests and answer \"needs you\" from your phone. The phone can ask; it can never widen permissions."],
                                  ["telegram", "Telegram", "Reach " + (app.st.hostname || "this computer") + " from Telegram. The bot runs on this computer and only answers your account. Every check happens on your phone, never in the chat."],
                                  ["voice", "AI vision and voice", "Speak requests, take meeting notes, read the text on your screen and describe pictures. All of it runs on this computer."]]
@@ -260,35 +264,8 @@ Item {
         font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
     }
 
-    // ---- the list of sections
-    Rectangle {
-        id: snav
-        width: sp.width >= 1600 ? 240 : sp.width < 760 ? 180 : 210; height: sp.height
-        color: app.th.dark ? Qt.darker(app.th.bg, 1.15) : Qt.darker(app.th.bg, 1.02)
-        Rectangle { anchors.right: parent.right; width: 1; height: parent.height; color: app.th.line }
-        Column {
-            x: 12; y: 18; width: parent.width - 24; spacing: 2
-            Text { x: 8; bottomPadding: 10; text: app.th.up("Settings"); font.family: app.th.font; font.pixelSize: app.fs(app.th.helm ? 18 : 20); font.weight: Font.Bold
-                   font.letterSpacing: app.th.caps ? 2 : 0; color: app.th.text }
-            Repeater {
-                model: sp.tabs
-                delegate: Rectangle {
-                    readonly property bool cur: sp.tab === modelData[0]
-                    width: parent.width; height: sp.height < 520 ? 30 : 36; radius: app.th.radius
-                    color: cur ? app.th.card : (nvma.containsMouse ? app.th.hover : "transparent")
-                    border.width: cur ? 1 : 0; border.color: app.th.line
-                    Rectangle { visible: parent.cur; x: 0; y: 8; width: 3; height: parent.height - 16; radius: 1; color: app.th.accent }
-                    LineIcon { visible: sp.lockedTabs.indexOf(modelData[0]) >= 0; name: "lock"; width: 14; height: 14
-                               x: parent.width - 22; anchors.verticalCenter: parent.verticalCenter; ink: parent.cur ? app.th.text : app.th.muted }
-                    Text { x: 12; width: parent.width - 20 - (sp.lockedTabs.indexOf(modelData[0]) >= 0 ? 18 : 0); anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
-                           text: app.th.up(modelData[1].replace(" and connectors", "").replace("System prompt and profile", "Prompt and profile")); font.family: app.th.font; font.pixelSize: app.fs(14); fontSizeMode: Text.HorizontalFit; minimumPixelSize: app.fs(10); font.letterSpacing: app.th.caps ? 1 : 0
-                           font.weight: parent.cur ? Font.Bold : Font.Normal; color: parent.cur ? app.th.text : app.th.muted }
-                    MouseArea { id: nvma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: if (modelData[0] === "safety") app.page = "safety"; else app.settingsTab = modelData[0] }
-                }
-            }
-        }
-    }
+    // ---- the list of sections (v0.8: in groups, SettingsNav.qml and settingsnav.js; other workers add rows there)
+    SettingsNav { id: snav; width: sp.width >= 1600 ? 240 : sp.width < 760 ? 190 : 220; height: sp.height }
 
     // snapshot hook sec-pol-try: the Policies editor scrolled down to its Try a prompt box
     Timer { id: secScroll; interval: 1500; onTriggered: setScroll.contentItem.contentY = Math.max(0, setScroll.contentItem.contentHeight - setScroll.height) }
@@ -301,15 +278,18 @@ Item {
             PageTitle { Layout.fillWidth: true; title: sp.tabInfo[1]; sub: sp.tabInfo[2] }
             // v0.5 sections, each in its own file
             SettingsYou { id: setYou; Layout.fillWidth: true; visible: sp.tab === "you" }
+            HomePlace { Layout.fillWidth: true; visible: sp.tab === "you" }        // v0.8 (BR-2): weather and briefings
             SettingsPolicies { id: setPol; Layout.fillWidth: true; visible: sp.tab === "policies" }
             SettingsPhone { id: setPhone; Layout.fillWidth: true; visible: sp.tab === "phone" }
             SettingsTelegram { Layout.fillWidth: true; visible: sp.tab === "telegram" }
             SettingsVoice { Layout.fillWidth: true; visible: sp.tab === "voice" }
             SettingsCommands { id: cmdRules; Layout.fillWidth: true; visible: sp.tab === "commands" }
+            SettingsTerminal { Layout.fillWidth: true; visible: sp.tab === "terminal" }      // v0.8 term
             SettingsHome { Layout.fillWidth: true; visible: sp.tab === "home" }          // v0.7 net
             SettingsSearch { id: setSearch; Layout.fillWidth: true; visible: sp.tab === "search" }
+            LessonsPage { id: setLearned; Layout.fillWidth: true; visible: sp.tab === "learned" }     // v0.8 route
             GridLayout {
-                visible: ["you", "policies", "phone", "telegram", "voice", "commands", "home", "search"].indexOf(sp.tab) < 0
+                visible: ["you", "policies", "phone", "telegram", "voice", "commands", "home", "search", "learned", "terminal"].indexOf(sp.tab) < 0
                 Layout.fillWidth: true; columns: width > 900 ? 2 : 1; columnSpacing: 14; rowSpacing: 14
 
 
@@ -661,6 +641,13 @@ Item {
                     }
                 }
 
+                // ---- v0.8: the right-now note and its window titles switch (RightNowPrivacy.qml)
+                RightNowPrivacy {
+                    visible: sp.tab === "privacy"
+                    Layout.fillWidth: true; Layout.alignment: Qt.AlignTop
+                    d: sp.d; onSave: function(k, v) { sp.save(k, v) }
+                }
+
                 // ---- the action log
                 Panel {
                     visible: sp.tab === "privacy"
@@ -748,9 +735,6 @@ Item {
                         SectionHead { text: "Memory"; block: app.th.c2 }
                         Note { color: app.th.text; font.pixelSize: app.fs(14)
                                text: "Hot " + (sp.d.memory.counts.hot || 0) + " · Warm " + (sp.d.memory.counts.warm || 0) + " · Cold " + (sp.d.memory.counts.cold || 0) }
-                        Row2 { label: "Words given to the AI: " + (sp.d.memory_words || 600)
-                            Repeater { model: [300, 600, 1200, 2000]
-                                Btn { small: true; text: modelData; kind: sp.d.memory_words === modelData ? "primary" : "normal"; onClicked: sp.save("memory_words", modelData) } } }
                         Row2 { label: "Space cap: " + (sp.d.memory_cap_mb || 2048) + " MB"
                             Repeater { model: [512, 2048, 8192]
                                 Btn { small: true; text: modelData >= 1024 ? (modelData / 1024) + " GB" : modelData + " MB"; kind: sp.d.memory_cap_mb === modelData ? "primary" : "normal"; onClicked: sp.save("memory_cap_mb", modelData) } } }
@@ -758,6 +742,16 @@ Item {
                                      (sp.d.memory.consolidated_at ? "Last tidy: " + Qt.formatDateTime(new Date(sp.d.memory.consolidated_at * 1000), "d MMM HH:mm") : "Not tidied yet.") }
                     }
                 }
+
+                // ---- v0.8: saved plans and Plan before acting (SavedPlans.qml)
+                SavedPlans {
+                    visible: sp.tab === "storage"
+                    Layout.fillWidth: true; Layout.alignment: Qt.AlignTop
+                    d: sp.d; onSave: function(k, v) { sp.save(k, v) }
+                }
+                // v0.8: Finding notes and Try an ask (SettingsMemory.qml; Words given to the AI moved there)
+                SettingsMemory { id: setMem; visible: sp.tab === "storage"; d: sp.d; onChanged: sp.load()
+                                 Layout.fillWidth: true; Layout.alignment: Qt.AlignTop }
 
                 // ---- skills: search, open, edit, delete, and the New skill wizard (SkillsPanel.qml)
                 SkillsPanel {

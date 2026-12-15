@@ -48,6 +48,15 @@ PAGES = {
 <button>Continue</button></body></html>""",
     "https://shop.example/checkout": """<html><head><title>Checkout</title></head><body><p>Your basket: Glass kettle 45.00.</p>
 <label for="c">Card number</label><input id="c" name="cardnumber" autocomplete="cc-number"><button>Pay now</button></body></html>""",
+    # v0.8 (tests/route08_test.py): search and site pages for the named-site and plan B routes. A key ending in * is
+    # the start of an address (a search page with any words).
+    "https://www.google.com/search?q=*": """<html><head><title>Google Search</title></head><body>
+<h1>Results</h1><p>Publicly accessible RSS feeds: a list of news feeds anyone can read.</p></body></html>""",
+    "https://news.google.com/search?q=*": """<html><head><title>Google News</title></head><body>
+<p>Top stories: Singapore opens a new MRT line.</p></body></html>""",
+    "https://bbc.com/": """<html><head><title>BBC Home</title></head><body><p>BBC home page: news, sport, weather.</p></body></html>""",
+    "https://www.bing.com/search?q=*": """<html><head><title>Bing</title></head><body>
+<p>Our systems have detected unusual traffic from your computer. Please verify you are a human.</p></body></html>""",
 }
 
 
@@ -119,6 +128,8 @@ class Fake:
 
     def page(self, url):
         html = PAGES.get(url)
+        if html is None:
+            html = next((v for k, v in PAGES.items() if k.endswith("*") and url.startswith(k[:-1])), None)
         if html is None:
             raise KeyError(url)
         return Page(html)

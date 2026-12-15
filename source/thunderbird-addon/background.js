@@ -54,22 +54,40 @@ async function collect(list, limit, seen, out) {
   }
 }
 
-async function search(args) {
+function newestFirst(out, limit) {
+  out.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+  return out.slice(0, limit);
+}
+
+// v0.8: subject and sender first (quick: Thunderbird keeps them in its index), in every ticked account; the whole text
+// only if those found too little, because a full-text scan of a big or still-syncing account can take minutes. When the
+// whole text has to be scanned, the first results go to Svareon at once (partial), so a slow scan never leaves the
+// task with nothing.
+async function search(args, job) {
   const limit = Math.max(1, Math.min(25, args.limit || 10));
   const allowed = args.accounts || [];
   const out = [], seen = new Set();
+  const q = (args.query || "").trim();
+  const quick = q ? [{ subject: q }, { author: q }] : [{}];
   for (const acc of allowed) {
-    const q = (args.query || "").trim();
-    const tries = q ? [{ fullText: q }, { subject: q }, { author: q }] : [{}];
-    for (const t of tries) {
+    for (const t of quick) {
       if (out.length >= limit) break;
       try {
         await collect(await messenger.messages.query(Object.assign({ accountId: acc }, t)), limit, seen, out);
       } catch (e) { /* a search kind this account can't do: try the next */ }
     }
   }
-  out.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-  return out.slice(0, limit);
+  if (!q || out.length >= Math.min(limit, 5)) return newestFirst(out, limit);
+  if (out.length && job) {
+    try { await api("POST", "/mailbridge/result", { id: job.id, partial: true, result: newestFirst(out.slice(), limit) }); } catch (e) {}
+  }
+  for (const acc of allowed) {
+    if (out.length >= limit) break;
+    try {
+      await collect(await messenger.messages.query({ accountId: acc, fullText: q }), limit, seen, out);
+    } catch (e) { /* this account can't search its whole text */ }
+  }
+  return newestFirst(out, limit);
 }
 
 function textOf(part) {
@@ -98,6 +116,14 @@ async function readOne(args) {
   return Object.assign(row(m), { cc: m.ccList || [], body: textOf(full).slice(0, MAX_BODY) });
 }
 
+function fileOf(a) {
+  // v0.8: a file the user OKed on the task's card, sent by Svareon as base64
+  const bin = atob(a.data || "");
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new File([bytes], a.name || "file", { type: a.type || "application/octet-stream" });
+}
+
 async function draft(args) {
   const details = { to: args.to || [], cc: args.cc || [], subject: args.subject || "", plainTextBody: args.body || "",
                     isPlainText: true };
@@ -109,7 +135,12 @@ async function draft(args) {
   } else {
     tab = await messenger.compose.beginNew(null, details);
   }
-  return { opened: true, tab: tab && tab.id };
+  const files = [];
+  for (const a of (args.attachments || []).slice(0, 10)) {
+    await messenger.compose.addAttachment(tab.id, { file: fileOf(a), name: a.name });
+    files.push(a.name);
+  }
+  return { opened: true, tab: tab && tab.id, attached: files };
 }
 
 const OPS = { search, read: readOne, draft };
@@ -130,7 +161,7 @@ async function loop() {
     try {
       const fn = OPS[job.op];
       if (!fn) throw new Error("Unknown request.");
-      answer = { id: job.id, result: await fn(job.args || {}) };
+      answer = { id: job.id, result: await fn(job.args || {}, job) };
     } catch (e) {
       answer = { id: job.id, error: String((e && e.message) || e) };
     }

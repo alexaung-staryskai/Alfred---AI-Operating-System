@@ -1,0 +1,18 @@
+{"services": [
+  {"id": "tavily", "name": "Tavily", "note": "About 1,000 free searches a month, no card needed. Built for AI agents.", "on": true, "needs_key": true, "ready": true, "suggested": true, "key_hint": "…0001"},
+  {"id": "duckduckgo", "name": "DuckDuckGo", "note": "No key. Often asks the AI to prove it is a person, which stops tasks.", "on": true, "needs_key": false, "ready": true, "suggested": false,
+   "resting": "Skipped DuckDuckGo until Wed 16 Dec, 15:02: DuckDuckGo asked to check that a person was searching (a lesson you saved)."},
+  {"id": "brave", "name": "Brave Search", "note": "About 1,000 free searches a month from a monthly credit. Its own web index.", "on": false, "needs_key": true, "ready": false, "suggested": false, "key_hint": ""},
+  {"id": "searxng", "name": "your SearXNG server", "note": "Free and private, but you run the server.", "on": false, "needs_key": false, "ready": false, "suggested": false, "server": ""}],
+ "order": ["tavily", "duckduckgo"], "chain": ["Tavily", "DuckDuckGo"], "saved": 2,
+ "last": {"ok": true, "engine": "Tavily", "t": 1797345000, "tried": []},
+ "feeds": [
+  {"id": "cna", "topic": "Singapore", "name": "CNA · Latest news", "kind": "News · Singapore and Asia", "url": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml", "on": true,
+   "health": {"ok": true, "error": "", "items": 20, "last": "14:58"}},
+  {"id": "bbc-asia", "topic": "Asia", "name": "BBC News · Asia", "kind": "News · Asia", "url": "https://feeds.bbci.co.uk/news/world/asia/rss.xml", "on": true,
+   "health": {"ok": false, "error": "The site answered 503.", "items": 0, "last": "14:58"},
+   "resting": "Skipped BBC News · Asia until 21:02: the feed BBC News · Asia could not be read three times in a row (a lesson you saved)."},
+  {"id": "f1a2b3c4", "topic": "Technology", "name": "The Verge", "kind": "Your feed", "url": "https://www.theverge.com/rss/index.xml", "on": true, "mine": true,
+   "health": {"ok": true, "error": "", "items": 10, "last": "14:58"}},
+  {"id": "hn", "topic": "Technology", "name": "Hacker News", "kind": "Technology", "url": "https://news.ycombinator.com/rss", "on": false}],
+ "can_save": true}

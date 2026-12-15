@@ -23,21 +23,22 @@ DC = "{http://purl.org/dc/elements/1.1/}"
 CONTENT = "{http://purl.org/rss/1.0/modules/content/}"
 MAX_ITEMS = 40
 
-# Suggestions shown in Settings > Search and news. Well-known public feeds; only the first is on by default.
+# Suggestions shown in Settings > Search and news. Well-known public feeds; only the first is on by default. v0.8: each
+# has a topic, so a "tech news" ask reads only the Technology feeds (the person can change a feed's topic).
 DEFAULT_FEEDS = [
-    {"id": "cna", "name": "CNA · Latest news", "kind": "News · Singapore and Asia",
+    {"id": "cna", "topic": "Singapore", "name": "CNA · Latest news", "kind": "News · Singapore and Asia",
      "url": "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml", "on": True},
-    {"id": "bbc-world", "name": "BBC News · World", "kind": "News · World",
+    {"id": "bbc-world", "topic": "World", "name": "BBC News · World", "kind": "News · World",
      "url": "https://feeds.bbci.co.uk/news/world/rss.xml", "on": False},
-    {"id": "bbc-asia", "name": "BBC News · Asia", "kind": "News · Asia",
+    {"id": "bbc-asia", "topic": "Asia", "name": "BBC News · Asia", "kind": "News · Asia",
      "url": "https://feeds.bbci.co.uk/news/world/asia/rss.xml", "on": False},
-    {"id": "aljazeera", "name": "Al Jazeera · All news", "kind": "News · World",
+    {"id": "aljazeera", "topic": "World", "name": "Al Jazeera · All news", "kind": "News · World",
      "url": "https://www.aljazeera.com/xml/rss/all.xml", "on": False},
-    {"id": "guardian-world", "name": "The Guardian · World", "kind": "News · World",
+    {"id": "guardian-world", "topic": "World", "name": "The Guardian · World", "kind": "News · World",
      "url": "https://www.theguardian.com/world/rss", "on": False},
-    {"id": "npr", "name": "NPR · News", "kind": "News · United States",
+    {"id": "npr", "topic": "United States", "name": "NPR · News", "kind": "News · United States",
      "url": "https://feeds.npr.org/1001/rss.xml", "on": False},
-    {"id": "hn", "name": "Hacker News", "kind": "Technology",
+    {"id": "hn", "topic": "Technology", "name": "Hacker News", "kind": "Technology",
      "url": "https://news.ycombinator.com/rss", "on": False},
 ]
 

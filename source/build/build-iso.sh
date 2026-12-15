@@ -15,7 +15,7 @@
 # Output: dist/svareon-<version>-<distro>-<arch>.iso
 set -euo pipefail
 
-HERE="$(cd "$(dirname "$0")/.." && pwd)"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DISTRO="${DISTRO:-debian}"
 ARCH="${ARCH:-amd64}"
 VERSION="$(cat "$HERE/VERSION")"
@@ -69,7 +69,7 @@ PKGS="systemd-sysv udev dbus dbus-user-session sudo locales tzdata ca-certificat
   python3 sqlite3 parted e2fsprogs dosfstools rsync
   plymouth polkitd pkexec lxqt-policykit
   bubblewrap libvulkan1 grub2-common $GRUB_PKGS iw wireless-regdb swaylock
-  labwc swaybg foot xwayland wlr-randr grim xdg-utils
+  labwc swaybg foot xwayland wlr-randr grim xdg-utils xdg-desktop-portal xdg-desktop-portal-gtk
   pcmanfm-qt qtwayland5 qt5ct qt6-wayland qml-qt6 qml6-module-qtquick qml6-module-qtquick-controls
   qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-templates
   qml6-module-qtqml-workerscript qml6-module-qt-labs-folderlistmodel qml6-module-qtqml
@@ -114,6 +114,9 @@ EOF
   # No recommends: keeps the image small. Ubuntu: keep snapd out.
   printf 'APT::Install-Recommends "false";\nAPT::Install-Suggests "false";\n' > "$ROOTFS/etc/apt/apt.conf.d/90aios"
   printf 'Package: snapd\nPin: release *\nPin-Priority: -10\n' > "$ROOTFS/etc/apt/preferences.d/no-snap"
+  # v0.8 (ARM64 route A): the pin stays; Get Thunderbird allows snapd alone for a moment
+  # (/opt/aios/bin/aios-thunderbird-snap). Ubuntu's firefox/thunderbird snap stand-ins stay blocked by
+  # overlay/etc/apt/preferences.d/svareon-no-snap-standins.
   echo aios > "$ROOTFS/etc/hostname"
   stage_packages
 }
@@ -258,6 +261,10 @@ stage_install() {
   echo "$VERSION" > "$ROOTFS/opt/aios/VERSION"
   chmod 0755 "$ROOTFS"/opt/aios/bin/* "$ROOTFS"/usr/local/bin/* "$ROOTFS"/opt/aios/tests/*.sh "$ROOTFS"/opt/aios/tests/*.py 2>/dev/null || true
   chmod 0440 "$ROOTFS/etc/sudoers.d/aios"
+  # v0.8 (bug BS-1): the boot menu theme for the installed disk, and the scripts update-grub and update-initramfs run
+  make_grub_theme "$ROOTFS/usr/share/grub/themes/svareon"
+  chown -R 0:0 "$ROOTFS/usr/share/grub/themes/svareon"
+  chmod 0755 "$ROOTFS/etc/grub.d/11_svareon_safe_graphics" "$ROOTFS/etc/initramfs-tools/hooks/svareon-display"
   # The Apps page tells what came with Svareon from what was added later by this list of what the image holds.
   { echo "# Packages that came with Svareon $VERSION (written by build-iso.sh, read by the Apps page)"
     in_chroot dpkg-query -W -f='${db:Status-Abbrev} ${Package}\n' | awk '$1 ~ /^ii/ {print $2}'
@@ -269,7 +276,15 @@ stage_install() {
     sed -i "s/^# *en_US.UTF-8/en_US.UTF-8/" /etc/locale.gen; locale-gen
     echo LANG=en_US.UTF-8 > /etc/default/locale
     id aios >/dev/null 2>&1 || useradd -m -s /bin/bash -G sudo,video,render,input,dialout,netdev aios 2>/dev/null || useradd -m -s /bin/bash -G sudo,video,input,dialout aios
-    echo "aios:aios" | chpasswd
+    # v0.8: no shared password. The account starts with none (the automatic log-in needs none); an installed computer
+    # asks you to choose one at first start (aios-set-password), and the live USB sets a random one at every start
+    # (aios-live-setup), with no sudo. Nothing runs through sudo without a password (etc/sudoers.d/aios).
+    usermod -p "!" aios
+    rm -f /etc/polkit-1/rules.d/49-svareon-live.rules
+    chown root:root /opt/aios/bin/aios-live-setup /opt/aios/bin/aios-set-password
+    chmod 0755 /opt/aios/bin/aios-live-setup /opt/aios/bin/aios-set-password
+    chmod 0644 /usr/share/polkit-1/actions/org.svareon.system.policy
+    systemctl enable aios-live-setup.service >/dev/null 2>&1
     cp -a /etc/skel-aios/. /home/aios/ && mkdir -p /home/aios/.local/state /home/aios/.local/share && chown -R aios:aios /home/aios
     mkdir -p /var/lib/aios/models /var/lib/aios-data /mnt/aios-models
     # v0.7 protected settings: a system account owns them; the aios account (the AI service, its sandbox, every app) can
@@ -282,6 +297,9 @@ stage_install() {
     chown aios-guard:aios-guard /var/lib/aios-guard/guard.json; chmod 0644 /var/lib/aios-guard/guard.json
     chown root:root /opt/aios/bin/aios-guard-save; chmod 0755 /opt/aios/bin/aios-guard-save
     chmod 0644 /usr/share/polkit-1/actions/org.svareon.guard.policy
+    # v0.8 mail: the Snap Store helper for Thunderbird on ARM64 (pkexec, your password) and the pins it keeps.
+    chown root:root /opt/aios/bin/aios-thunderbird-snap; chmod 0755 /opt/aios/bin/aios-thunderbird-snap
+    chmod 0644 /usr/share/polkit-1/actions/org.svareon.thunderbird.policy /etc/apparmor.d/bwrap /etc/apt/preferences.d/svareon-no-snap-standins /etc/xdg/mimeapps.list
     chown aios:aios /var/lib/aios /var/lib/aios/models
     systemctl enable NetworkManager >/dev/null 2>&1 || true
     # Start-up never waits for a network: wired joins in the background or not at all.
@@ -307,9 +325,15 @@ stage_install() {
 # The fonts are made here with grub-mkfont from DejaVu Sans, which the image ships (fonts-dejavu-core),
 # so they match the GRUB that boots the ISO. A font that can't be made only costs the look: grub.cfg
 # falls back to GRUB's own font, and to the plain text menu when the theme can't load at all.
+# v0.8 (bug BS-1): the same theme also goes into the image (/usr/share/grub/themes/svareon, see stage_install), so
+# aios-install can copy it to the installed disk's /boot/grub/themes/svareon.
 stage_grub_theme() {
-  local td="$ISODIR/boot/grub/themes/svareon" fd="$ROOTFS/usr/share/fonts/truetype/dejavu"
-  mkdir -p "$ISODIR/boot/grub/themes"
+  make_grub_theme "$ISODIR/boot/grub/themes/svareon"
+}
+
+make_grub_theme() {  # make_grub_theme <theme folder to make>
+  local td="$1" fd="$ROOTFS/usr/share/fonts/truetype/dejavu"
+  mkdir -p "$(dirname "$td")"
   rm -rf "$td"; cp -a --no-preserve=ownership "$HERE/build/grub-theme/svareon" "$td"
   [ -f "$fd/DejaVuSans.ttf" ] || fd=/usr/share/fonts/truetype/dejavu
   local r="0x20-0x7E,0xA0-0x17F,0x2010-0x2027"
@@ -347,6 +371,9 @@ stage_iso() {
   ( cd "$DIST" && sha256sum "$(basename "$out")" > "$(basename "$out").sha256" )
   ls -lh "$out"
 }
+
+# The tests source this file to call one function (tests/boot08_test.py); nothing runs then.
+if [ "${BASH_SOURCE[0]}" != "$0" ]; then trap - EXIT; return 0; fi
 
 case "$STAGE" in
   base) stage_base ;;

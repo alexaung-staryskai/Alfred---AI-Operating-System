@@ -621,6 +621,8 @@ Item {
                            font.family: app.th.font; font.pixelSize: app.fs(22); font.weight: Font.Bold; color: app.th.text }
                     Btn { small: true; kind: mp.cur && mp.cur.pinned ? "amber" : "normal"; text: mp.cur && mp.cur.pinned ? "Pinned" : "Pin"
                           onClicked: mp.setNote({ pinned: !mp.cur.pinned }) }
+                    Btn { small: true; visible: !mp.editing && !!(mp.cur && mp.cur.file); text: "Open in editor"     // v0.8: the Markdown editor
+                          onClicked: app.openEditor({ note: mp.cur.file }) }
                     Btn { small: true; kind: "ghost"; visible: mp.editing; text: "Cancel"; onClicked: mp.editing = false }
                     Btn { small: true; kind: "primary"; text: mp.editing ? "Save" : "Edit"; onClicked: mp.editing ? mp.save() : mp.startEdit() }
                 }

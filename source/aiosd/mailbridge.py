@@ -1,4 +1,4 @@
-"""Mail through Thunderbird (v0.7): the AI searches and reads mail and opens filled-in drafts in Thunderbird.
+"""Mail through Thunderbird (v0.7, v0.8): the AI searches and reads mail and opens filled-in drafts in Thunderbird.
 
 Thunderbird signs in to Gmail, Microsoft 365 and any other mail account itself, with Mozilla's own approved sign-in
 apps, so Svareon needs no Google or Microsoft approval for mail. A small Svareon add-on in Thunderbird (a MailExtension,
@@ -36,10 +36,25 @@ ADDON_ID = "svareon-mail@svareon.org"
 # /opt/aios/thunderbird-addon in the system, <source>/thunderbird-addon in a checkout
 ADDON_DIR = os.environ.get("AIOS_TB_ADDON") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                                           "thunderbird-addon")
-FLATPAK = "org.mozilla.Thunderbird"
+import mailapps  # noqa: E402
+
+FLATPAK = mailapps.FLATPAK_INSTALL[0]   # v0.8: ESR under its new Flathub name; every name is in mailapps.py
 POLL_S = 25                 # the add-on's long poll; it counts as there while it polled within LIVE_S
 LIVE_S = POLL_S + 15
-CALL_S = 25                 # how long a task waits for Thunderbird's answer
+CALL_S = 25                 # how long a task waits for Thunderbird's answer (read, draft)
+SEARCH_S = 60               # v0.8 (fix part 11): a search may take longer on a big or still-syncing account
+STILL_S = 20                # after this long the task says "Thunderbird is still searching"
+ATTACH_MAX = 20 * 1024 * 1024   # v0.8 idea 2: all files on one draft together
+
+
+def _wait_s(name, default):
+    """SEARCH_S and STILL_S; tests (AIOS_TEST_MODE=1) may shorten them with AIOS_MAIL_SEARCH_S / AIOS_MAIL_STILL_S."""
+    if os.environ.get("AIOS_TEST_MODE") == "1" and os.environ.get(name):
+        try:
+            return float(os.environ[name])
+        except ValueError:
+            pass
+    return default
 
 
 class MailError(Exception):
@@ -58,6 +73,8 @@ class MailBridge:
         self.last_seen = 0.0         # the add-on's last poll
         self.hello_at = 0.0
         self.version = ""
+        self.busy_until = 0.0         # v0.8: the add-on is working on a job (a long search isn't a closed Thunderbird)
+        self._tl = threading.local()     # per task thread: did the last search answer with its first results only?
 
     # ---- settings (no mail in it): mail.json in the private folder
     @property
@@ -88,14 +105,13 @@ class MailBridge:
 
     # ---- Thunderbird on this computer
     def profile_roots(self):
-        return [os.path.join(self.home, ".var", "app", FLATPAK, ".thunderbird"),     # Flathub (the one Svareon offers)
-                os.path.join(self.home, ".thunderbird"),                              # a .deb or tarball
-                os.path.join(self.home, "snap", "thunderbird", "common", ".thunderbird")]
+        # v0.8: every Flathub name (ESR, Release, the old v0.7 name), the .deb and the snap, from mailapps.py
+        return mailapps.profile_roots(self.home)
 
-    def profiles(self):
-        """Thunderbird profiles as [{root, path, name, default}], the default one first."""
+    def profiles(self, roots=None):
+        """Thunderbird profiles as [{root, path, name, default}], the default one first, then the one used last."""
         out = []
-        for root in self.profile_roots():
+        for root in (roots or self.profile_roots()):
             ini = os.path.join(root, "profiles.ini")
             if not os.path.isfile(ini):
                 continue
@@ -115,7 +131,12 @@ class MailBridge:
                 if os.path.isdir(full):
                     out.append({"root": root, "path": full, "name": cp.get(s, "Name", fallback=rel),
                                 "default": rel in installs or cp.get(s, "Default", fallback="0") == "1"})
-        out.sort(key=lambda p: not p["default"])
+        def used(p):
+            try:
+                return os.path.getmtime(os.path.join(p["path"], "prefs.js"))
+            except OSError:
+                return 0.0
+        out.sort(key=lambda p: (not p["default"], -used(p)))
         return out
 
     # ---- the add-on: built with this install's key, put into the Thunderbird profile
@@ -139,8 +160,12 @@ class MailBridge:
             z.writestr("svareon.json", json.dumps({"base": f"http://127.0.0.1:{self.port}", "key": key}))
         return buf.getvalue()
 
-    def install(self):
-        profs = self.profiles()
+    def install(self, root=None):
+        """Put the add-on into the profile of the Thunderbird that is really here (v0.8: root is its own profile
+        folder, from tbapp.profile_root: Flatpak ~/.var/app/<name>/.thunderbird, snap
+        ~/snap/thunderbird/common/.thunderbird, .deb ~/.thunderbird), so a leftover profile of another install is
+        never picked."""
+        profs = self.profiles([root]) if root else self.profiles()
         if not profs:
             raise MailError("Open Thunderbird once and add your mail account first, so it has a profile to add the "
                             "Svareon add-on to.")
@@ -173,6 +198,16 @@ class MailBridge:
     def installed(self):
         d = self._load()
         return bool(d.get("installed") and d.get("key"))
+
+    def addon_profile(self):
+        """The profile folder the add-on was put in (the Mail page shows it)."""
+        return str(self._load().get("profile") or "") if self.installed() else ""
+
+    def moved_profile(self, old_root, new_root):
+        """Idea 6: the profile folder moved to Thunderbird's new Flathub name; the add-on moved with it."""
+        p = str(self._load().get("profile") or "")
+        if p and (p == old_root or p.startswith(old_root.rstrip("/") + "/")):
+            self._put(profile=new_root.rstrip("/") + p[len(old_root.rstrip("/")):])
 
     # ---- what the AI may read
     def accounts(self):
@@ -220,6 +255,7 @@ class MailBridge:
             self.last_seen = time.time()
             return None
         self.last_seen = time.time()
+        self.busy_until = time.time() + SEARCH_S + 5
         return job
 
     def result(self, b):
@@ -227,7 +263,14 @@ class MailBridge:
         with self.lock:
             w = self.waiting.get(jid)
         if not w:
-            return False
+            return False            # an answer to no job (old, or made up) says nothing about Thunderbird being there
+        self.last_seen = time.time()
+        if not b.get("partial"):
+            self.busy_until = 0.0
+        if b.get("partial"):
+            # v0.8 (fix part 11): the first results of a search, sent while Thunderbird keeps looking
+            w["partial"] = b.get("result")
+            return True
         w["out"] = b
         w["ev"].set()
         return True
@@ -240,22 +283,41 @@ class MailBridge:
 
     # ---- aiosd's side
     def connected(self):
-        return self.installed() and time.time() - self.last_seen < LIVE_S
+        now = time.time()
+        return self.installed() and (now - self.last_seen < LIVE_S or now < self.busy_until)
 
-    def call(self, op, args, timeout=CALL_S):
+    def call(self, op, args, timeout=None, on_wait=None):
+        """Ask the add-on to do op. timeout: CALL_S, or SEARCH_S for a search. on_wait(words) is called once if the
+        add-on is still busy after STILL_S. A search that runs out of time answers with its first results, if any."""
+        still = _wait_s("AIOS_MAIL_STILL_S", STILL_S)
+        if timeout is None:
+            timeout = _wait_s("AIOS_MAIL_SEARCH_S", SEARCH_S) if op == "search" else CALL_S
         if not self.installed():
             raise MailError("The Svareon add-on isn't in Thunderbird. The user can add it on the Mail page in Tools "
                             "and connections.")
         if not self.connected():
             raise MailError("Thunderbird is closed, so mail can't be reached right now.")
         jid = uuid.uuid4().hex[:12]
-        w = {"ev": threading.Event(), "out": None}
+        w = {"ev": threading.Event(), "out": None, "partial": None}
         with self.lock:
             self.waiting[jid] = w
         self.jobs.put({"id": jid, "op": op, "args": args})
+        self._tl.partial = False
         try:
-            if not w["ev"].wait(timeout):
-                raise MailError("Thunderbird didn't answer in time.")
+            done = w["ev"].wait(min(still, timeout))
+            if not done and timeout > still:
+                if on_wait:
+                    try:
+                        on_wait("Thunderbird is still searching" if op == "search" else "Waiting for Thunderbird")
+                    except Exception:  # noqa: BLE001
+                        pass
+                done = w["ev"].wait(timeout - still)
+            if not done:
+                if op == "search" and w.get("partial") is not None:
+                    self._tl.partial = True
+                    return w["partial"]
+                raise MailError("Thunderbird is still searching and didn't finish in time. Try fewer or more exact "
+                                "words, a sender or a subject." if op == "search" else "Thunderbird didn't answer in time.")
         finally:
             with self.lock:
                 self.waiting.pop(jid, None)
@@ -264,7 +326,11 @@ class MailBridge:
             raise MailError(str(out["error"])[:300])
         return out.get("result")
 
-    def search(self, query, account="", limit=10):
+    def partial(self):
+        """True when this thread's last search ran out of time and gave Thunderbird's first results."""
+        return bool(getattr(self._tl, "partial", False))
+
+    def search(self, query, account="", limit=10, on_wait=None):
         ids = self.allowed_ids()
         if account:
             want = account.strip().lower()
@@ -273,7 +339,8 @@ class MailBridge:
         if not ids:
             raise MailError("No mail account is ticked for the AI. The user can tick one on the Mail page in Tools "
                             "and connections." if not account else f"No ticked mail account matches {account}.")
-        rows = self.call("search", {"query": str(query or "")[:200], "accounts": ids, "limit": max(1, min(int(limit), 25))}) or []
+        rows = self.call("search", {"query": str(query or "")[:200], "accounts": ids, "limit": max(1, min(int(limit), 25))},
+                         on_wait=on_wait) or []
         # The add-on was told which accounts; the answer is checked again here.
         return [r for r in rows if isinstance(r, dict) and str(r.get("account") or "") in ids][:25]
 
@@ -283,18 +350,23 @@ class MailBridge:
             raise MailError("That mail is in an account the AI may not read.")
         return m
 
-    def draft(self, to, cc, subject, body, reply_to=""):
-        return self.call("draft", {"to": to, "cc": cc, "subject": subject, "body": body, "reply_to": reply_to,
-                                   "accounts": self.allowed_ids()}) or {}
+    def draft(self, to, cc, subject, body, reply_to="", attachments=None):
+        """attachments: [{name, type, data (base64)}] that the user saw on the card (v0.8 idea 2)."""
+        args = {"to": to, "cc": cc, "subject": subject, "body": body, "reply_to": reply_to,
+                "accounts": self.allowed_ids()}
+        if attachments:
+            args["attachments"] = attachments
+        return self.call("draft", args, timeout=CALL_S + (30 if attachments else 0)) or {}
 
     # ---- the Mail page
-    def view(self, tb_installed):
+    def view(self, tb_installed, extra=None):
         d = self._load()
-        return {"thunderbird": bool(tb_installed), "profiles": [p["name"] for p in self.profiles()],
+        return {**(extra or {}), "thunderbird": bool(tb_installed), "profiles": [p["name"] for p in self.profiles()],
                 "installed": self.installed(), "open": self.connected(), "accounts": self.accounts(),
                 "seen_at": d.get("seen_at", 0), "version": self.version,
                 "can": [{"name": "Search and read mail", "note": "In the accounts you ticked, while Thunderbird is open.", "on": True},
-                        {"name": "Write a draft", "note": "Opens in a Thunderbird new message window, filled in.", "on": True},
+                        {"name": "Write a draft", "note": "Opens in a Thunderbird new message window, filled in, with "
+                         "the files you OK on its card.", "on": True},
                         {"name": "Send", "note": "Never. You press Send in Thunderbird, every time.", "on": False}]}
 
 

@@ -10,6 +10,8 @@ import subprocess
 import threading
 import time
 
+import syshelpers
+
 NET = "/opt/aios/bin/aios-net"
 NET_TEST = os.environ.get("AIOS_NET_TEST", "")   # tests only: a stand-in helper run without sudo
 PROGRESS = "/run/aios/install-progress.json"
@@ -19,13 +21,17 @@ INSTALL_STEPS = ["Making partitions", "Making file systems", "Copying the system
 
 def net(*args, stdin=None, timeout=70):
     """Run one aios-net action as root. Returns its JSON answer."""
-    cmd = [NET_TEST] if NET_TEST else ["sudo", "-n", NET]
+    # v0.8: no sudo. Reading (status, scan) needs no root; a change runs through pkexec (polkit: org.svareon.network).
+    read_only = bool(args) and args[0] in ("status", "wifi-scan")
+    cmd = [NET_TEST] if NET_TEST else ([NET] if read_only else [syshelpers.PKEXEC, NET])
     if not NET_TEST and not os.path.exists(NET):
         return {"ok": False, "error": "Network control is not on this system."}
     try:
         r = subprocess.run([*cmd, *args], input=stdin or "", capture_output=True,
                            text=True, timeout=timeout)
         line = (r.stdout.strip().splitlines() or [""])[-1]
+        if not line and syshelpers.refused(r.returncode, r.stderr):
+            return {"ok": False, "error": syshelpers.refused(r.returncode, r.stderr)}
         return json.loads(line) if line else {"ok": False, "error": (r.stderr or "no answer").strip()[:300]}
     except subprocess.TimeoutExpired:
         return {"ok": False, "error": "The network took too long to answer."}
@@ -109,15 +115,19 @@ POWER = ("lock", "logout", "restart", "shutdown")
 def power(action):
     """Lock the screen, log out of labwc, restart or shut down. Returns (ok, error)."""
     if action == "lock":
+        import account     # v0.8: no lock without a password you know (the live USB, or before you chose one)
+        why = account.lock_refused()
+        if why:
+            return False, why
         if not shutil.which("swaylock"):
             return False, "The screen locker is not installed."
         cmd = ["swaylock", "-f", "-c", "0a0908"]
     elif action == "logout":
         cmd = ["loginctl", "terminate-user", str(os.getuid())]
     elif action == "restart":
-        cmd = ["sudo", "-n", "/usr/bin/systemctl", "reboot"]
+        cmd = ["/usr/bin/systemctl", "reboot"]          # v0.8: through systemd-logind, no sudo
     elif action == "shutdown":
-        cmd = ["sudo", "-n", "/usr/bin/systemctl", "poweroff"]
+        cmd = ["/usr/bin/systemctl", "poweroff"]
     else:
         return False, "Unknown action."
     try:

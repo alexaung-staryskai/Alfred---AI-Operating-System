@@ -18,13 +18,15 @@ Item {
     property string hovX: ""             // an app ("a:<id>") or a tool ("o:<n>") under the pointer
     property string sel: ""              // the kept task
     property string pendTask: ""         // the task the Remember card is asking about: its lines show dashed
-    signal openNode(var node)
+    signal openNode(var node)           // v0.8: double-click or Enter: open it (ringopen.js)
+    signal showNode(var node)           // v0.8: one click: its small card
 
     readonly property var tasks: graph.tasks || []
     readonly property var skills: graph.skills || []
     readonly property var mems: graph.mems || []
     readonly property var apps: graph.apps || []
     readonly property var tools: graph.tools || []
+    readonly property var taskLinks: graph.links || []      // v0.8: [{from, to, reruns, why}]: "to" uses the result of "from"
     readonly property bool empty: tasks.length === 0
 
     readonly property real s: Math.max(0.42, Math.min(width / 640, height / 636))
@@ -141,10 +143,18 @@ Item {
         if (!p) return null
         if (p.kind === "task") {
             var t = taskById(p.id); if (!t) return null
-            return { id: t.id, name: t.title, line: kindName(t.kind) + " · " + t.status, kind: "mark", m: { state: t.st, title: t.title }, t: t }
+            var uses = taskLinks.filter(function(l) { return l.to === t.id }).map(function(l) { return l.why })
+            return { id: t.id, name: t.title, line: kindName(t.kind) + " · " + t.status, kind: "mark", m: { state: t.st, title: t.title }, t: t,
+                     why: uses.concat(t.closes ? [t.closes] : []).join("\n") }
         }
         if (p.kind === "skill") return { id: p.id, name: p.id, line: "Skill · used by " + plural(usage[p.id] || 0, "task"), kind: "dot", ring: "skills", d: { name: p.id } }
-        if (p.kind === "mem") { var m = memById(p.id); return m ? { id: String(m.id), name: m.name, line: m.tasks.length ? "Memory · used by " + plural(m.tasks.length, "task") : "Memory · not linked to a task", kind: "dot", ring: "memory", d: m } : null }
+        if (p.kind === "mem") {
+            var m = memById(p.id); if (!m) return null
+            // v0.8: why the note is there; for the task in focus, why that task got it
+            var ft = rm.sel ? taskById(rm.sel) : null, fw = ft && ft.mem_why ? ft.mem_why[String(m.id)] : ""
+            return { id: String(m.id), name: m.name, line: m.tasks.length ? "Memory · used by " + plural(m.tasks.length, "task") : "Memory · not linked to a task",
+                     kind: "dot", ring: "memory", d: m, why: fw || m.why || "" }
+        }
         if (p.kind === "app") { var a = apps.filter(function(x) { return x.id === p.id })[0]; return a ? { id: a.id, name: a.name, line: "App" + (a.running ? " · running" : ""), kind: "dot", ring: "apps", d: a } : null }
         if (p.kind === "tool") return { id: p.id, name: p.id, line: "Tool · the agent uses it inside tasks", kind: "dot", ring: "tools", d: { name: p.id } }
         return null
@@ -244,6 +254,27 @@ Item {
                 curve(l.a[0], l.a[1], l.a[2], l.a[3]); c.stroke()
             })
             c.setLineDash([]); c.globalAlpha = 1
+            // v0.8: a task that uses another's result: an arrow inside the tasks ring, from the result to the task using it
+            rm.taskLinks.forEach(function(l) {
+                var fa = L.task[l.from], ta2 = L.task[l.to]
+                if (fa === undefined || ta2 === undefined) return
+                var ft = rm.taskById(l.from), tt = rm.taskById(l.to)
+                if (!ft || !tt || !rm.shown(ft) || !rm.shown(tt)) return
+                var on = rm.focusT === l.from || rm.focusT === l.to
+                var r0 = R.tasks - 10, d = rm.norm(ta2 - fa), mid = fa + d / 2
+                var rc = Math.max(R.tools + 12, r0 * Math.cos(rm.rad(Math.min(170, Math.abs(d)) / 2)) - 30)
+                var x0 = rm.px(r0, fa), y0 = rm.py(r0, fa), x1 = rm.px(r0, ta2), y1 = rm.py(r0, ta2), qx = rm.px(rc, mid), qy = rm.py(rc, mid)
+                c.globalAlpha = on ? 1 : rm.anyFocus ? 0.15 : 0.7
+                c.strokeStyle = th.text; c.fillStyle = th.text; c.lineWidth = (on ? 2.2 : 1.4) * Math.max(0.8, s)
+                c.setLineDash(l.reruns ? [] : [5, 4])
+                c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(qx, qy, x1, y1); c.stroke()
+                c.setLineDash([])
+                var ang = Math.atan2(y1 - qy, x1 - qx), ah = 8 * Math.max(0.8, s)
+                c.beginPath(); c.moveTo(x1, y1)
+                c.lineTo(x1 - ah * Math.cos(ang - 0.45), y1 - ah * Math.sin(ang - 0.45))
+                c.lineTo(x1 - ah * Math.cos(ang + 0.45), y1 - ah * Math.sin(ang + 0.45)); c.closePath(); c.fill()
+            })
+            c.globalAlpha = 1
             // skills
             var fSkills = rm.hovS ? [rm.hovS] : rm.focusTask ? (rm.focusTask.skills || []) : []
             rm.skills.forEach(function(k, i) {
@@ -366,9 +397,11 @@ Item {
             var p = rm.nodeAt(e.x, e.y)
             if (p && p.kind === "task") rm.sel = rm.sel === p.id ? "" : p.id
             else if (!p) rm.sel = ""
+            if (p) { oneClick.node = rm.info(p); oneClick.restart() }     // the card waits, in case this is a double-click
         }
-        onDoubleClicked: function(e) { var p = rm.nodeAt(e.x, e.y); if (p) { rm.setHover(null); rm.openNode(rm.info(p)) } }
+        onDoubleClicked: function(e) { oneClick.stop(); var p = rm.nodeAt(e.x, e.y); if (p) { rm.setHover(null); rm.openNode(rm.info(p)) } }
     }
+    Timer { id: oneClick; property var node: null; interval: Qt.styleHints.mouseDoubleClickInterval + 20; onTriggered: if (node) rm.showNode(node) }
     Keys.onReturnPressed: if (sel) openNode(info({ kind: "task", id: sel }))
     Keys.onEnterPressed: if (sel) openNode(info({ kind: "task", id: sel }))
     Keys.onEscapePressed: sel = ""
@@ -402,6 +435,8 @@ Item {
                    font.family: app.th.font; font.pixelSize: 13; font.weight: Font.Bold; color: app.th.text }
             Text { width: parent.width; elide: Text.ElideRight; text: tip.i ? tip.i.line : ""
                    font.family: app.th.font; font.pixelSize: 12; color: app.th.muted }
+            Text { objectName: "ringWhy"; visible: !!(tip.i && tip.i.why); width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 4; elide: Text.ElideRight
+                   text: tip.i && tip.i.why ? tip.i.why : ""; font.family: app.th.font; font.pixelSize: 12; color: app.th.text }
             Text { width: parent.width; elide: Text.ElideRight
                    text: tip.p && tip.p.kind === "task" ? "Click to keep its lines lit, double-click to open" : "Double-click to open"
                    font.family: app.th.font; font.pixelSize: 11; font.weight: Font.DemiBold; color: app.th.primary }

@@ -1,0 +1,42 @@
+#!/bin/sh
+# Svareon v0.8 (bug BS-1): put the display drivers of UTM, QEMU, VirtualBox and VMware into the start-up files
+# (initramfs), so the screen is ready from the first second and the Svareon start-up screen (Plymouth) can draw on an
+# installed disk, which starts much faster than the live ISO. Drivers this kernel doesn't have are skipped; on a
+# computer without such a card they are never loaded (udev loads a driver only for a card that is there).
+#
+# vmwgfx goes in only together with /etc/modprobe.d/aios-vmwgfx.conf, which loads it only inside VMware itself:
+# QEMU's and UTM's copy of the VMware card leaves no picture at all with it.
+#
+# Licensed under the Apache License, Version 2.0.
+PREREQ=""
+prereqs() { echo "$PREREQ"; }
+case "${1:-}" in
+  prereqs) prereqs; exit 0 ;;
+esac
+
+. "${SVAREON_HOOK_FUNCTIONS:-/usr/share/initramfs-tools/hook-functions}"
+
+# virtio-gpu: UTM (both chips) and QEMU virtio-vga; bochs (bochs-drm before Linux 5.x): QEMU's standard VGA;
+# qxl: QEMU/SPICE; cirrus: QEMU's oldest card; vmwgfx: VMware; vboxvideo: VirtualBox; simpledrm: the firmware's
+# screen (EFI or VESA) on any computer, built into most kernels.
+SVAREON_DISPLAY_MODULES="virtio_gpu bochs bochs_drm qxl cirrus cirrus_qemu vboxvideo vmwgfx simpledrm"
+
+have_module() {
+  modinfo -k "${version}" "$1" >/dev/null 2>&1
+}
+
+MODPROBE_D="${SVAREON_MODPROBE_D:-/etc/modprobe.d}"   # another folder only in the tests
+for m in $SVAREON_DISPLAY_MODULES; do
+  have_module "$m" || continue
+  if [ "$m" = vmwgfx ]; then
+    [ -f "$MODPROBE_D/aios-vmwgfx.conf" ] || continue
+    mkdir -p "${DESTDIR}/etc/modprobe.d"
+    cp "$MODPROBE_D/aios-vmwgfx.conf" "${DESTDIR}/etc/modprobe.d/"
+    # the rule runs grep; busybox may not provide it in every build
+    for g in /usr/bin/grep /bin/grep; do
+      if [ -x "$g" ]; then copy_exec "$g" /bin; break; fi
+    done
+  fi
+  manual_add_modules "$m"
+done
+exit 0

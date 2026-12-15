@@ -284,36 +284,46 @@ def gtasks():
     return out
 
 
+# v0.8: one choice, Close finished tasks after (1, 3 or 7 days, or Never), replaces Show finished tasks from (taskclose.py)
 g = homemap.graph(GS(gtasks()))
 ids = [t["id"] for t in g["tasks"]]
-check("by default (3 days, 14 tasks): the old window, as before v0.7",
-      g["window"] == {"days": 3, "max": 14, "words": "Finished tasks from the last 3 days, up to 14 tasks at once", "left_off": 0,
-                         "always": 4, "finished": 4}
+check("by default (close after 3 days, 14 tasks): finished tasks of the last 3 days, as before",
+      g["window"] == {"days": 3, "max": 14, "words": "Finished tasks close after 3 days with no activity, up to 14 tasks at once",
+                      "left_off": 0, "always": 4, "finished": 4,
+                      "failed": 0, "failed_ids": []}      # v0.8 desk: failed tasks are counted, not drawn
       and set(ids) == {"t0", "t1", "t2", "t3", "t100", "t101", "t102", "t103"}, (g["window"], ids))
-g = homemap.graph(GS(gtasks(), home_days=30))
+g = homemap.graph(GS(gtasks(), close_after=7))
 ids = [t["id"] for t in g["tasks"]]
-check("30 days: older finished tasks come back", {"t8", "t7", "t6"} <= set(ids) and "t9" not in ids, ids)
-g = homemap.graph(GS(gtasks(), home_days=30, home_max=8))
+check("7 days: finished tasks of the last week stay", {"t4", "t5"} <= set(ids) and "t6" not in ids, ids)
+g = homemap.graph(GS(gtasks(), close_after=0, home_max=20))
+ids = [t["id"] for t in g["tasks"]]
+check("Never: finished tasks stay until you close them", "t9" in ids and len(ids) == 14
+      and g["window"]["words"].startswith("Finished tasks stay until you close them"), (ids, g["window"]))
+g = homemap.graph(GS(gtasks(), close_after=0, home_max=8))
 ids = [t["id"] for t in g["tasks"]]
 check("8 at once: running, waiting and repeating tasks always show; the oldest finished ones drop off first",
       len(ids) == 8 and {"t100", "t101", "t102", "t103"} <= set(ids) and ids[4:] == ["t0", "t1", "t2", "t3"]
-      and g["window"]["left_off"] == 5 and g["window"]["always"] == 4 and g["window"]["finished"] == 4, (ids, g["window"]))
-g = homemap.graph(GS(gtasks(), home_days=1, home_max=20))
+      and g["window"]["left_off"] == 6 and g["window"]["always"] == 4 and g["window"]["finished"] == 4, (ids, g["window"]))
+g = homemap.graph(GS(gtasks(), close_after=1, home_max=20))
 ids = [t["id"] for t in g["tasks"]]
 check("1 day: only today's finished tasks, and the words say so",
-      set(ids) == {"t0", "t1", "t100", "t101", "t102", "t103"} and g["window"]["words"].startswith("Finished tasks from the last day"),
-      (ids, g["window"]))
-g = homemap.graph(GS(gtasks(), home_days=5, home_max=99))
+      set(ids) == {"t0", "t1", "t100", "t101", "t102", "t103"} and "close after 1 day" in g["window"]["words"], (ids, g["window"]))
+g = homemap.graph(GS(gtasks(), close_after=5, home_max=99))
 check("a value that isn't one of the choices falls back to 3 days and 14", g["window"]["days"] == 3 and g["window"]["max"] == 14)
-r = call("POST", "/api/settings", {"home_days": 7, "home_max": 20})
+gt = gtasks()
+gt[6].meta["touched"] = time.time() - 3600       # 10 days old, but you opened it an hour ago
+gt[0].closed = True                             # closed: in History, not on the circle
+ids = [t["id"] for t in homemap.graph(GS(gt))["tasks"]]
+check("opening a task starts its days again; a closed task is in History, not on the circle", "t6" in ids and "t0" not in ids, ids)
+r = call("POST", "/api/settings", {"close_after": 7, "home_max": 20})
 st = call("GET", "/api/settings")
-check("Settings saves the Home choices", r.get("ok") and st.get("home_days") == 7 and st.get("home_max") == 20, (r, st.get("home_days")))
+check("Settings saves the Home choices", r.get("ok") and st.get("close_after") == 7 and st.get("home_max") == 20, (r, st.get("close_after")))
 hm = call("GET", "/api/homemap")
 check("...and the Home map gets them", (hm.get("window") or {}).get("words")
-      == "Finished tasks from the last week, up to 20 tasks at once", {k: hm.get(k) for k in ("window", "_code", "error")})
-check("a choice that isn't offered is refused", call("POST", "/api/settings", {"home_days": 5}).get("_code") == 400
+      == "Finished tasks close after 7 days with no activity, up to 20 tasks at once", {k: hm.get(k) for k in ("window", "_code", "error")})
+check("a choice that isn't offered is refused", call("POST", "/api/settings", {"close_after": 5}).get("_code") == 400
       and call("POST", "/api/settings", {"home_max": 100}).get("_code") == 400)
-call("POST", "/api/settings", {"home_days": 3, "home_max": 14})
+call("POST", "/api/settings", {"close_after": 3, "home_max": 14})
 
 # ---------------------------------------------------------------- S-19: the Translate language is remembered
 tr0 = call("GET", "/api/state").get("translate", {})

@@ -155,6 +155,9 @@ def listing(svc, curated):
                          "ai": "ask"})
         else:
             continue        # not here and can't be added: leave it out
+        if aid == "thunderbird":
+            import tbapp
+            tbapp.allapps_item(item, installed)     # v0.8: the Snap Store on ARM64
         apps.append(item)
     order = {"os": 0, "mine": 1, "ready": 2}
     apps.sort(key=lambda x: (order[x["kind"]], 0 if x["kind"] == "os" else 1, x["name"].lower()

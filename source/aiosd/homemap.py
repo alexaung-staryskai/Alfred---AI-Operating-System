@@ -17,6 +17,8 @@ import re
 import threading
 import time
 
+import taskclose
+
 PREFS = ("ask", "always", "never")
 TOOL_WORDS = [{}]      # aiosd sets this to its tool names in plain words
 RING_ORDER = ("model", "tools", "skills", "tasks", "memory", "apps")
@@ -43,16 +45,26 @@ def _pref(svc):
 def eligible(task):
     """A one-time task you asked for: not a routine, a reminder, a Writer task or a run that started on its own."""
     return (task.kind == "ask" and not task.schedule and not task.trigger and not task.meta.get("reminder")
-            and not task.unattended())
+            and not task.unattended() and not task.meta.get("link_ask"))    # v0.8: a link ask learns nothing to keep
 
 
-def note_read(task, notes):
-    """The notes a turn was given from search (warm or cold). Hot notes go to every task, so they make no line."""
+def note_read(task, notes, why=None):
+    """The notes a turn was given from search (warm or cold). Hot notes go to every task, so they make no line, unless
+    search found one (v0.8: "Always in mind" notes past the setting's count are searched like any other).
+    why (v0.8): {note id: why it matched}, kept for the ring's hover."""
     got = task.meta.setdefault("mem_read", [])
+    why = why or {}
+    whys = task.meta.setdefault("mem_why", {})
     for n in notes:
-        if (n.get("tier") or "warm") != "hot" and n["id"] not in got:
+        looked_up = str(n["id"]) in why
+        if ((n.get("tier") or "warm") != "hot" or looked_up) and n["id"] not in got:
             got.append(n["id"])
+        if looked_up:
+            whys[str(n["id"])] = str(why[str(n["id"])])[:200]
     del got[:-20]
+    keep = {str(x) for x in got}
+    for k in [k for k in whys if k not in keep]:
+        whys.pop(k, None)
 
 
 def note_saved(task, nid):
@@ -206,7 +218,15 @@ def _status(task, st):
     return "Done"
 
 
+def _note_why(t, n):
+    """Why a task has this note (Home ring hover): saved by it, or how the search found it."""
+    if n in (t.meta.get("mem_saved") or []):
+        return "Saved by this task"
+    return (t.meta.get("mem_why") or {}).get(str(n)) or "Always in mind (hot)"
+
+
 def days(svc):
+    """v0.7's Show finished tasks from (kept for old readers; v0.8 uses taskclose.days)."""
     try:
         d = int(svc.store.setting("home_days", DAYS))
     except (TypeError, ValueError):
@@ -223,8 +243,10 @@ def most(svc):
 
 
 def window_words(d, n):
-    span = {1: "the last day", 2: "the last 2 days", 3: "the last 3 days", 7: "the last week", 30: "the last 30 days"}
-    return f"Finished tasks from {span.get(d, f'the last {d} days')}, up to {n} tasks at once"
+    """v0.8: d is Close finished tasks after (days; 0 is Never)."""
+    if not d:
+        return f"Finished tasks stay until you close them, up to {n} tasks at once"
+    return f"Finished tasks close after {taskclose.WORDS.get(d, f'{d} days')} with no activity, up to {n} tasks at once"
 
 
 def _always(t):
@@ -234,14 +256,19 @@ def _always(t):
 
 def graph(svc, apps_rows=()):
     tasks = [t for t in list(svc.tasks.values()) if t.kind == "ask" and not t.meta.get("reminder")]
-    win_days, win_max = days(svc), most(svc)
-    cut = time.time() - win_days * 86400
+    # v0.8: one choice, Close finished tasks after (taskclose.py). A closed task is in History, not on the circle; a
+    # finished one stays until it closes (Never: until the circle is full and it is the oldest).
+    win_days, win_max = taskclose.days(svc.store), most(svc)
+    cut = time.time() - win_days * 86400 if win_days else 0
 
     def keep(t):
-        if t.closed and (t.closed_at or 0) < cut:
+        if t.closed:
             return False
-        return _always(t) or (t.finished or t.created or 0) >= cut
+        return _always(t) or taskclose.last_activity(t) >= cut
     tasks = [t for t in tasks if keep(t)]
+    # v0.8: a task that didn't finish is left off the ring; the top line links to it (Didn't finish in the task list)
+    failed = [t.id for t in tasks if t.state() == "failed"]
+    tasks = [t for t in tasks if t.state() != "failed"]
     tasks.sort(key=lambda t: (0 if t.state() in ("needs_you", "working", "queued") else 1 if _always(t) else 2,
                               -(t.finished or t.started or t.created or 0)))
     fixed = [t for t in tasks if _always(t)]
@@ -266,10 +293,22 @@ def graph(svc, apps_rows=()):
         skills = list(dict.fromkeys(t.meta.get("skills_used", []) + sorted(t.used.get("skills", set()))))
         out_tasks.append({"id": t.id, "title": t.title, "kind": "rout" if (t.schedule or t.trigger) else "one",
                           "st": st, "status": _status(t, st), "skills": skills, "mems": mems,
-                          "pend": asking(t), "paused": bool(t.paused)})
-    mems = [{"id": n, "name": note_name(note_rows[n]), "tasks": ts} for n, ts in used_notes.items()]
+                          "pend": asking(t), "paused": bool(t.paused),
+                          # v0.8: why each note is there (hover), the tasks this one uses (arrows), when it closes
+                          "mem_why": {str(n): _note_why(t, n) for n in mems},
+                          "uses": [{"id": u.get("id"), "reruns": bool(u.get("reruns"))} for u in (getattr(t, "uses", None) or [])],
+                          "closes": taskclose.closes_words(svc.store, t) if hasattr(t, "finished") else ""})
+    shown = {t["id"] for t in out_tasks}
+    titles = {t.id: t.title for t in tasks}
+    links = [{"from": u["id"], "to": t["id"], "reruns": u["reruns"], "why": "Uses the result of " + titles[u["id"]]
+              + (" · runs again when it changes" if u["reruns"] else "")}
+             for t in out_tasks for u in t["uses"] if u["id"] in shown]
+    mems = [{"id": n, "name": note_name(note_rows[n]), "tasks": ts,
+             "why": next((x["mem_why"][str(n)] for x in out_tasks if str(n) in x["mem_why"]), "")}
+            for n, ts in used_notes.items()]
     loose = [r for r in note_rows.values() if r["id"] not in used_notes][:MAX_LOOSE]
-    mems += [{"id": r["id"], "name": note_name(r), "tasks": []} for r in loose]
+    mems += [{"id": r["id"], "name": note_name(r), "tasks": [],
+              "why": "Always in mind (hot)" if r.get("tier") == "hot" else "Not used by a task on the circle"} for r in loose]
     skills = []
     for sk in svc.skills.public():
         if sk.get("blocked"):
@@ -308,9 +347,10 @@ def graph(svc, apps_rows=()):
         last = {"task": t.id, "state": t.meta["remember"]["state"], "name": note_name(note_rows[t.meta["remember"]["note"]])
                 if t.meta["remember"].get("note") in note_rows else t.title}
     return {"rings": list(RING_ORDER), "model": "", "tools": tools, "skills": skills, "tasks": out_tasks,
-            "mems": mems, "apps": apps, "remember": {"pref": _pref(svc), "ask": ask, "last": last},
+            "mems": mems, "apps": apps, "links": links, "remember": {"pref": _pref(svc), "ask": ask, "last": last},
             "window": {"days": win_days, "max": win_max, "words": window_words(win_days, win_max), "left_off": left_off,
-                       "always": len(fixed), "finished": min(len(done), room)}}
+                       "always": len(fixed), "finished": min(len(done), room), "failed": len(failed),
+                       "failed_ids": failed[:20]}}
 
 
 # ---------------------------------------------------------------- the API

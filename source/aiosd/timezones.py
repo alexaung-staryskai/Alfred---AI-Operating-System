@@ -2,7 +2,7 @@
 
 The live ISO starts in UTC. GET /api/timezone says which zone the computer uses, the best offline guess for it and the
 list to choose from; POST /api/timezone {"zone": "Europe/Berlin"} checks the name against the zone files and sets it
-through the root helper /opt/aios/bin/aios-timezone (sudoers.d/aios: sudo -n, one strict argument). The choice is also
+through the root helper /opt/aios/bin/aios-timezone (v0.8: pkexec, polkit org.svareon.timezone; one strict argument). The choice is also
 kept in the user's settings, so a computer installed from the live system (aios-install copies the settings) or a live
 session with a data disk sets it again at start.
 
@@ -23,7 +23,7 @@ import threading
 import time
 import zoneinfo
 
-HELPER = "sudo -n /opt/aios/bin/aios-timezone"
+HELPER = "/usr/bin/pkexec /opt/aios/bin/aios-timezone"   # v0.8: no sudo
 NAME_RE = re.compile(r"^[A-Za-z0-9_+-]{1,40}(/[A-Za-z0-9_+-]{1,40}){0,2}$")
 UTC_NAMES = ("Etc/UTC", "UTC", "Etc/Universal", "Universal", "Etc/Zulu", "Zulu", "Etc/GMT", "GMT", "Etc/UCT", "UCT",
              "Etc/Greenwich", "Greenwich", "GMT0", "GMT+0", "GMT-0", "Etc/GMT0", "Etc/GMT+0", "Etc/GMT-0")
@@ -258,8 +258,8 @@ def run_helper(name, timeout=60):
     if last.startswith("ERROR"):
         return False, last[5:].strip()
     err = (r.stderr or "").strip().splitlines()
-    if "password" in (r.stderr or "").lower() or "sudo" in (r.stderr or "").lower():
-        return False, "The time zone couldn't be set: this computer doesn't let Svareon change it (no sudo rule)."
+    if r.returncode in (126, 127) or "not authorized" in (r.stderr or "").lower():
+        return False, "The time zone couldn't be set: this computer didn't allow it (the password box was closed)."
     return False, "The time zone couldn't be set" + (": " + err[-1][:200] if err else ".")
 
 

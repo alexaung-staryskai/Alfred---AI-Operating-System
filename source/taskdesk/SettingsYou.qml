@@ -46,6 +46,9 @@ ColumnLayout {
         if (w === "sec-you-history") yo.histOpen = true
         if (w === "sec-you-dirty") { yo.prompt = yo.prompt + "\n- Keep replies short on weekdays before 9 AM."; yo.dirty = true }
         if (w === "sec-you-saving") { yo.dirty = true; yo.saving = true }
+        if (w === "sec-you-custom") { yo.d = Object.assign({}, yo.d, { offer_default: true, using_default: false })
+                                      yo.prompt = "- Answer in German.\n- Keep it short."; yo.dirty = false }
+        if (w === "sec-you-v08") { hook("sec-you-custom"); yo.prompt = yo.d.default_prompt || ""; yo.dirty = true }
     }
     onVisibleChanged: if (visible) load()
     Component.onCompleted: if (visible) load()
@@ -123,8 +126,17 @@ ColumnLayout {
             RowLayout { Layout.fillWidth: true
                 Sub { Layout.fillWidth: true; text: yo.prompt.length.toLocaleString(Qt.locale(), "f", 0) + " of " + (yo.d.prompt_max || 4000).toLocaleString(Qt.locale(), "f", 0) + " characters"
                       color: yo.prompt.length > (yo.d.prompt_max || 4000) ? app.th.danger : app.th.muted }
-                Btn { visible: !yo.prompt && !!yo.d.suggested; small: true; kind: "ghost"; text: "Use the suggested prompt"
-                      onClicked: { yo.prompt = yo.d.suggested; yo.dirty = true } } }
+                Btn { visible: !yo.prompt && !!yo.d.suggested && !yo.d.offer_default; small: true; kind: "ghost"; text: "Use the suggested prompt"
+                      onClicked: { yo.prompt = yo.d.suggested; yo.dirty = true } }
+                // v0.8: you wrote your own prompt, so it stays; this only fills the box. Save asks for your password.
+                Btn { objectName: "useV08Default"; visible: !!yo.d.offer_default && yo.prompt !== yo.d.default_prompt; small: true
+                      text: "Use the v0.8 default"; onClicked: { yo.prompt = yo.d.default_prompt; yo.dirty = true } } }
+            Sub { visible: !!yo.d.offer_default && !yo.dirty
+                  text: "You changed this prompt, so Svareon v0.8 kept yours. \u201cUse the v0.8 default\u201d puts the new default in the box." }
+            Sub { visible: !!yo.d.using_default && !yo.dirty
+                  text: "This is Svareon's default prompt. You haven't changed it, so new versions of Svareon keep it up to date." }
+            Sub { visible: !!yo.d.offer_default && yo.prompt === yo.d.default_prompt && yo.dirty; color: app.th.amberText
+                  text: "The v0.8 default is in the box. Nothing changes until you press Save and enter your password." }
         }
     }
 

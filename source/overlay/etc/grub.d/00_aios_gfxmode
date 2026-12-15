@@ -1,0 +1,17 @@
+#!/bin/sh
+# Svareon v0.8: the boot menu's screen mode, chosen when the menu starts.
+#
+# On a computer that starts in BIOS mode, GRUB's "auto" screen mode can freeze the boot menu at "Starts in 0 seconds"
+# with some display cards (found on QEMU/UTM's virtio-vga), so there it asks for a 32-bit 1024x768 or 800x600 mode
+# first and only then "auto". UEFI keeps "auto", as before. update-grub runs this before 00_header (the name sorts
+# first), and /etc/default/grub has GRUB_GFXMODE='${svareon_gfxmode}', so 00_header's "set gfxmode=..." uses it.
+#
+# Licensed under the Apache License, Version 2.0.
+set -e
+cat <<'GRUBCFG'
+if [ "${grub_platform}" = "pc" ]; then
+  set svareon_gfxmode=1024x768x32,800x600x32,auto
+else
+  set svareon_gfxmode=auto
+fi
+GRUBCFG

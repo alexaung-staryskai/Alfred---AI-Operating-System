@@ -1,0 +1,110 @@
+#!/usr/bin/python3
+"""aios-check-flathub: is every app Svareon offers still on Flathub, under the name Svareon uses, for this chip?
+
+Run it in a Svareon VM (the build container can't reach Flathub):
+    aios-check-flathub            # this computer's chip
+    aios-check-flathub --all      # x86_64 and aarch64
+It reads the names from Svareon's own code (the Apps list in aiosd.py and mailapps.py), so it never drifts from them.
+Thunderbird has no ARM64 build on Flathub; on aarch64 Svareon uses the Thunderbird snap (esr/stable), and this script
+checks the Snap Store for it instead when snap is there.
+
+Exit code: 0 when everything Svareon installs is found, 1 when something is missing, 2 when Flathub can't be reached.
+Nothing is installed or changed.
+
+Licensed under the Apache License, Version 2.0.
+"""
+import os
+import platform
+import re
+import subprocess
+import sys
+
+HERE = os.environ.get("AIOS_CODE_DIR", "/opt/aios/aiosd")
+FLATHUB = "https://dl.flathub.org/repo/flathub.flatpakrepo"
+
+
+def names():
+    """[(app, flatpak id, role)] read from the code. role: install / fallback / old (recognised only)."""
+    out = []
+    sys.path.insert(0, HERE)
+    try:
+        import mailapps
+        out.append(("Thunderbird ESR", mailapps.FLATPAK_INSTALL[0], "install"))
+        for f in mailapps.FLATPAK_INSTALL[1:]:
+            out.append(("Thunderbird", f, "fallback"))
+        for f in mailapps.FLATPAK_OLD:
+            out.append(("Thunderbird (old name)", f, "old"))
+    except Exception as e:  # noqa: BLE001
+        print(f"Couldn't read mailapps.py in {HERE}: {e}")
+    try:
+        src = open(os.path.join(HERE, "aiosd.py"), encoding="utf-8").read()
+        for m in re.finditer(r'\{"id": "([a-z0-9_-]+)", "name": "([^"]+)"[^\n]*?"flatpak": "([A-Za-z0-9_.-]+)"', src):
+            out.append((m.group(2), m.group(3), "install"))
+    except OSError as e:
+        print(f"Couldn't read aiosd.py in {HERE}: {e}")
+    seen, uniq = set(), []
+    for a in out:
+        if a[1] not in seen:
+            seen.add(a[1])
+            uniq.append(a)
+    return uniq
+
+
+def run(argv, timeout=90):
+    try:
+        p = subprocess.run(argv, capture_output=True, text=True, timeout=timeout)
+        return p.returncode, (p.stdout + p.stderr).strip()
+    except FileNotFoundError:
+        return 127, f"{argv[0]} isn't installed"
+    except subprocess.TimeoutExpired:
+        return 124, "no answer in time"
+
+
+def unreachable(text):
+    t = text.lower()
+    return any(w in t for w in ("could not resolve", "couldn't resolve", "timeout", "timed out", "network",
+                                "unable to connect", "failed to connect", "while fetching"))
+
+
+def main():
+    arches = ["x86_64", "aarch64"] if "--all" in sys.argv else [{"arm64": "aarch64"}.get(platform.machine(),
+                                                                                       platform.machine())]
+    run(["flatpak", "remote-add", "--user", "--if-not-exists", "flathub", FLATHUB])
+    bad = 0
+    print("Svareon: checking Flathub names for " + ", ".join(arches))
+    for arch in arches:
+        for app, fid, role in names():
+            code, text = run(["flatpak", "remote-info", "--user", f"--arch={arch}", "flathub", fid])
+            if code != 0 and unreachable(text):
+                print(f"Flathub can't be reached from here ({text.splitlines()[-1] if text else 'no answer'}).")
+                return 2
+            found = code == 0
+            tb_arm = arch == "aarch64" and fid.lower().startswith("org.mozilla.thunderbird")
+            if found:
+                ver = re.search(r"Version:\s*(\S+)", text)
+                print(f"  ok       {arch:8} {fid:34} {app}{' ' + ver.group(1) if ver else ''}")
+            elif tb_arm:
+                print(f"  expected {arch:8} {fid:34} {app}: not on Flathub for ARM64 (Svareon uses the snap)")
+            elif role == "old":
+                print(f"  gone     {arch:8} {fid:34} {app}: only recognised, never installed (fine)")
+            elif role == "fallback":
+                print(f"  MISSING  {arch:8} {fid:34} {app}: the fallback is gone; tell Svareon's makers")
+                bad += 1
+            else:
+                print(f"  MISSING  {arch:8} {fid:34} {app}: Get {app} would fail; tell Svareon's makers")
+                bad += 1
+        if arch == "aarch64" and platform.machine() in ("aarch64", "arm64"):
+            code, text = run(["snap", "info", "thunderbird"])
+            if code == 0 and "esr/stable" in text:
+                print("  ok       aarch64  snap thunderbird esr/stable          Thunderbird ESR (Snap Store)")
+            elif code == 127:
+                print("  later    aarch64  snap thunderbird                     snap isn't installed yet (Get Thunderbird adds it)")
+            else:
+                print("  MISSING  aarch64  snap thunderbird esr/stable          Get Thunderbird would fail on ARM64")
+                bad += 1
+    print("All found." if not bad else f"{bad} missing.")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -260,6 +260,30 @@ drive named AIOS-MODELS, then run:
 
 The report marks it "(test only)".
 
+### Measuring a release: aios-bench (v0.8)
+
+`/opt/aios/bin/aios-bench` measures this computer and saves the numbers as JSON in
+`~/Documents/aios-bench-<label>-<time>.json` (`--out` to choose): start-up time (`systemd-analyze`, with its
+parts and the five slowest units), memory in use at idle without a model, the model's memory and load time, writing
+and reading speed, task success on the fixed ask set of `aios-model-compare` (31 asks; tools played with canned
+results), the injection-guard suite (73 attacks against a stand-in model; `--suites guard,policy` adds the policy
+tests) and, on an installed disk, the boot screen check above. About 20 minutes with the real model.
+
+    /opt/aios/bin/aios-bench --label v0.8
+    /opt/aios/bin/aios-bench compare v07.json v08.json --out ~/Documents/bench-v07-v08.md
+
+`compare` makes a Markdown table with a Change column (better or worse). Run it about 3 minutes after the desk
+appears, as the v0.7 figures were. On 8 GB, when Svareon's own model is loaded and a second copy won't fit, it
+measures the loaded model instead (`--running`; the load time is then left out, with the reason). `--quick` runs 7
+asks only; `--only boot,idle,model,tasks,hooks,guard` picks parts. A v0.7 computer has no aios-bench: copy
+`tests/model-eval/bench.py` to it and run `python3 bench.py --label v0.7`.
+
+v0.8's own measures come from hooks: executables in `/opt/aios/tests/bench.d` that print JSON measures while the
+test model is loaded, or JSON files from other test runs given with `--feed`. `aios-bench measures` lists them:
+the 20-ask note test, the 30-ask routing set, time to first action with planning on and off, the 10 multi-step
+asks, and the right-now note's cost. A measure nobody fed shows as "not measured". The JSON holds no user, host or
+folder names. Test: `tests/run-boot08-test.sh`.
+
 ## New in v0.7: locked settings, the injection guard and policies
 
 Only the person at the computer can change the system prompt and profile, policies, settings, app permissions,
@@ -317,6 +341,16 @@ note are in `/opt/aios/taskdesk/wallpapers/CREDITS.txt`; Settings > About shows 
   `splash` from `GRUB_CMDLINE_LINUX_DEFAULT` in `/etc/default/grub` and run `sudo update-grub`.
 - The pictures for both are made by `build/boot-art/make-boot-art.py` from the logo; `tests/check_plymouth_script.py`
   checks the start-up script without a boot.
+- *v0.8, on an installed disk (bug BS-1):* `aios-install` copies the boot menu theme to `/boot/grub/themes/svareon`
+  and sets `GRUB_THEME`, `GRUB_GFXMODE=auto` and `GRUB_GFXPAYLOAD_LINUX=keep` in `/etc/default/grub`
+  (`/opt/aios/bin/aios-install-boot`). The installed menu has its own **Safe graphics** entry
+  (`/etc/grub.d/11_svareon_safe_graphics`: `nomodeset plymouth.enable=0`, newest kernel). The display drivers of
+  UTM, QEMU, VirtualBox and VMware go into the start-up files (`/etc/initramfs-tools/hooks/svareon-display`; vmwgfx
+  only with its VMware-only rule), Plymouth shows at once (`ShowDelay=0`) and quits with `--retain-splash`, so the
+  logo stays until the desk draws. If the desk stops within a minute of starting, the screen goes back to text with
+  the reason. Before it says Done, the installer checks all of this and prints a plain "Boot screen:" line for
+  anything missing; the computer starts either way. To check an installed computer later:
+  `sudo /opt/aios/bin/aios-install-boot check / "$(uname -r)"` (no output means all is well).
 
 ## New in v0.7: search services, news feeds, the Home window and Office files
 

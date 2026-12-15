@@ -7,8 +7,12 @@
 # (a locked disk), it shows a line and one dot per letter typed.
 # Nothing waits on this screen: the desk's start (getty on tty1) quits Plymouth before it logs in.
 
-Window.SetBackgroundTopColor(0.027, 0.106, 0.200);      # #071B33
-Window.SetBackgroundBottomColor(0.020, 0.082, 0.157);   # #051528
+fun paint_background ()
+  {
+    Window.SetBackgroundTopColor(0.027, 0.106, 0.200);      # #071B33
+    Window.SetBackgroundBottomColor(0.020, 0.082, 0.157);   # #051528
+  }
+paint_background();
 
 sw = Window.GetWidth();
 sh = Window.GetHeight();
@@ -54,10 +58,48 @@ if (words_image)
   }
 
 # ---- the dots pulse one after another (Plymouth calls this 50 times a second)
+# v0.8 (bug BS-3): on some display cards (QEMU's standard VGA) the kernel's own display driver takes over
+# from the firmware's screen after Plymouth has drawn, and the new screen kept only what changes (the dots):
+# no blue and no logo. For the first 40 seconds, and whenever the screen size changes, the whole screen is
+# painted again once a second and the logo and dots are put back in their places.
+fun place ()
+  {
+    sw = Window.GetWidth();
+    sh = Window.GetHeight();
+    sx = Window.GetX();
+    sy = Window.GetY();
+    logo.SetX(sx + Math.Int(sw / 2 - lw / 2));
+    logo.SetY(sy + Math.Int(sh * 0.44 - lh / 2));
+    dots_y = sy + Math.Int(sh * 0.44 + lh / 2 + 36);
+    for (i = 0; i < 3; i++)
+      {
+        dots[i].SetX(sx + Math.Int(sw / 2 - dot_image.GetWidth() / 2 + (i - 1) * gap));
+        dots[i].SetY(dots_y);
+      }
+    if (words)
+      {
+        words.SetX(sx + Math.Int(sw / 2 - words_image.GetWidth() / 2));
+        words.SetY(dots_y + 34);
+      }
+    if (ask)
+      {
+        ask.SetX(sx + Math.Int(sw / 2 - ask_image.GetWidth() / 2));
+        ask.SetY(dots_y + 34);
+      }
+  }
+
 tick = 0;
 fun refresh_callback ()
   {
     tick++;
+    if (tick % 50 == 0)
+      {
+        if (tick <= 2000 || Window.GetWidth() != sw || Window.GetHeight() != sh)
+          {
+            place();
+            paint_background();
+          }
+      }
     for (i = 0; i < 3; i++)
       {
         wave = Math.Sin(tick * 0.09 - i * 0.9);

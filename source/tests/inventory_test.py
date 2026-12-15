@@ -149,8 +149,8 @@ m, why = inv.remove_task_meta("deb:gimp")
 check("remove: a card that names what goes and what stays",
       m and m["card"]["type"] == "system" and m["card"]["what"] == "app_remove" and m["also"] == ["gimp-plugin-extra"]
       and "GTK 3" in m["stays"] and m["plan_command"] == ["deb", "gimp"], m)
-check("remove: by the root helper through sudo", inv.remove_argv(["deb", "gimp"]) ==
-      "sudo -n /opt/aios/bin/aios-app-remove deb gimp", inv.remove_argv(["deb", "gimp"]))
+check("remove: by the root helper through pkexec (v0.8: no sudo; asks for your password)", inv.remove_argv(["deb", "gimp"]) ==
+      "/usr/bin/pkexec /opt/aios/bin/aios-app-remove deb gimp", inv.remove_argv(["deb", "gimp"]))
 check("remove: a Flatpak of your own without sudo", inv.remove_argv(["flatpak", "org.gnome.TextEditor", "user"]) ==
       "flatpak uninstall --user -y --noninteractive org.gnome.TextEditor")
 m, why = inv.remove_task_meta("flatpak:org.mozilla.firefox")

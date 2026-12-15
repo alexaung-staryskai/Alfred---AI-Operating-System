@@ -1,0 +1,8 @@
+# Svareon Terminal's start-up file for bash (aios-term starts: bash --rcfile /etc/aios/term/bashrc -i).
+# It reads the usual files first, so your own ~/.bashrc still applies, then adds Svareon's terminal hook.
+# Licensed under the Apache License, Version 2.0.
+[ -f /etc/bash.bashrc ] && . /etc/bash.bashrc
+[ -f "$HOME/.bashrc" ] && . "$HOME/.bashrc"
+__aios_hook=${AIOS_TERM_HOOK:-/etc/aios/term/aios-term.bash}
+[ -f "$__aios_hook" ] && . "$__aios_hook"
+unset __aios_hook

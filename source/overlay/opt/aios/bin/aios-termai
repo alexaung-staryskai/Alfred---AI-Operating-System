@@ -1,0 +1,402 @@
+#!/usr/bin/env python3
+"""aios-termai: Svareon's helper in the terminal (v0.8). The bash hook (/etc/aios/term/aios-term.bash) starts it:
+
+  ? <what you want>        aios-termai ask "<text>"   the AI proposes numbered steps; each waits for your key
+  F1, or `ai fix`          aios-termai fix            explain the failed command and offer one or two fixes
+  (after a failed command) aios-termai failed <code>  "Press F1 for Svareon's help" (or explain straight away, or
+                                                       nothing, as Settings > Terminal says)
+  (between steps)          aios-termai done <plan> <step> <exit> <mark>
+
+It talks to aiosd over the local API with the desk's key (like `ai`). It never runs anything itself: it tells the
+shell which approved command to run (on file descriptor 3) and the shell runs it, as you, in this terminal. The card is
+drawn on the terminal; nothing it draws is recorded. Keys on a step: r Run, e Edit, s Skip, a Always allow (this exact
+line), x Stop; on a fix also p Put in my prompt. There is no "run all".
+
+Licensed under the Apache License, Version 2.0.
+"""
+import json
+import os
+import socket
+import sys
+import termios
+import tty
+import urllib.error
+import urllib.request
+
+URL = os.environ.get("AIOS_URL", "http://127.0.0.1:7700")
+OUT = None          # file descriptor 3: what the shell does next (RUN / PUT / nothing)
+
+RED, DIM, BOLD, GREEN, AMBER, OFF = "\x1b[31m", "\x1b[2m", "\x1b[1m", "\x1b[32m", "\x1b[33m", "\x1b[0m"
+H_ON, H_OFF = "\x1b]133;H;1\x07", "\x1b]133;H;0\x07"
+
+
+def token():
+    if os.environ.get("AIOS_TOKEN"):
+        return os.environ["AIOS_TOKEN"]
+    for p in (os.environ.get("AIOS_TOKEN_FILE", ""),
+              os.path.join(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}", "aios-token"),
+              os.path.expanduser("~/.local/state/aios-token"), os.path.expanduser("~/.local/share/aios/api-token"),
+              "/var/lib/aios-data/api-token"):
+        try:
+            if p:
+                return open(p).read().strip()
+        except OSError:
+            pass
+    return ""
+
+
+def api(method, path, body=None, timeout=10):
+    req = urllib.request.Request(URL + path, data=json.dumps(body).encode() if body is not None else None, method=method,
+                                 headers={"Content-Type": "application/json", "X-AIOS-Token": token()})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, json.load(r)
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.load(e)
+        except ValueError:
+            return e.code, {"error": f"The service answered {e.code}."}
+    except (urllib.error.URLError, OSError, ValueError):
+        return 0, {"error": "Svareon's service isn't answering. Is it running?"}
+
+
+def rec(op, **kw):
+    """Ask this terminal's recorder (aios-term). None when this shell isn't in a Svareon Terminal."""
+    path, key = os.environ.get("AIOS_TERM_SOCK"), os.environ.get("AIOS_TERM_KEY")
+    if not path or not key:
+        return None
+    try:
+        s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        s.settimeout(3)
+        s.connect(path)
+        s.sendall(json.dumps({"op": op, "key": key, **kw}).encode() + b"\n")
+        data = b""
+        while not data.endswith(b"\n"):
+            chunk = s.recv(65536)
+            if not chunk:
+                break
+            data += chunk
+        s.close()
+        r = json.loads(data or b"{}")
+        return None if "error" in r else r
+    except (OSError, ValueError):
+        return None
+
+
+# ---------------------------------------------------------------- drawing (never recorded) and keys
+def say(*parts, end="\n"):
+    sys.stdout.write(H_ON + "".join(parts) + end + H_OFF)
+    sys.stdout.flush()
+
+
+def key(prompt, allowed):
+    """One key from the terminal. Ctrl+C and Escape count as x (Stop)."""
+    say(prompt, end=" ")
+    try:
+        fd = os.open("/dev/tty", os.O_RDONLY)
+    except OSError:
+        return "x"
+    old = termios.tcgetattr(fd)
+    try:
+        tty.setcbreak(fd)
+        while True:
+            ch = os.read(fd, 8).decode("utf-8", "replace")
+            if not ch or ch[0] in ("\x03", "\x04") or ch == "\x1b":
+                ch = "x"
+            ch = ch[0].lower()
+            if ch in ("\r", "\n") and "\n" in allowed:
+                ch = "\n"
+            if ch in allowed:
+                say(ch if ch != "\n" else "")
+                return ch
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old)
+        os.close(fd)
+
+
+def edit(text):
+    """The step's text, ready to change (readline). Enter keeps it; Ctrl+C keeps the old text."""
+    try:
+        import readline
+        readline.set_pre_input_hook(lambda: (readline.insert_text(text), readline.redisplay()))
+    except ImportError:
+        readline = None
+    try:
+        sys.stdout.write(H_ON)
+        new = input("Edit: ")
+    except (EOFError, KeyboardInterrupt):
+        new = text
+    finally:
+        sys.stdout.write(H_OFF)
+        if readline:
+            readline.set_pre_input_hook(None)
+    return new.strip() or text
+
+
+def draw_step(s, total=None):
+    n = f"{s['n']}." if total is None else f"{s['n']} of {total}."
+    say(f"  {BOLD}{n} {s['shown']}{OFF}")
+    if s.get("why"):
+        say(f"     {DIM}{s['why']}{OFF}")
+    for f in s.get("flags") or []:
+        say(f"     {RED}⚠ {f['text']}{OFF}")
+    for p in s.get("policy") or []:
+        say(f"     {AMBER}Your policy “{p['name']}” asks you first.{OFF}")
+    if s.get("refused"):
+        say(f"     {RED}{s['refused']}{OFF}")
+    if s.get("always"):
+        say(f"     {DIM}On your Always allow list (this exact line).{OFF}")
+
+
+def policy_yes(asks):
+    ids = []
+    for p in asks:
+        why = f" ({p['why']})" if p.get("why") else ""
+        k = key(f"{AMBER}Your policy “{p['name']}” asks you first{why}. Go ahead this once? [y/N]{OFF}", "yn\nx")
+        if k != "y":
+            return None
+        ids.append(p["id"])
+    return ids
+
+
+def emit(*lines):
+    if OUT is not None:
+        OUT.write("\n".join(lines) + "\n")
+        OUT.flush()
+
+
+def term_id():
+    return os.path.basename(os.environ.get("AIOS_TERM_SOCK", "")).split(".")[0] or str(os.getppid())
+
+
+# ---------------------------------------------------------------- one step at a time
+def offer(plan, steps, kind, start=1):
+    """Walk the steps that wait, from step `start`. Returns after the first one to run (RUN on fd 3), a Put, or the
+    end."""
+    total = len(steps)
+    for s in steps:
+        if s["n"] < start:
+            continue
+        if s["status"] not in ("shown", "edited"):
+            if s["status"] == "refused":
+                draw_step(s, total if kind == "ask" else None)
+            continue
+        while True:
+            draw_step(s, total if kind == "ask" else None)
+            if s.get("always"):
+                say(f"  {DIM}Running it: you set Always allow for this exact command.{OFF}")
+                choice = "always"
+            else:
+                keys = "[r] Run  [e] Edit  [s] Skip" + ("  [a] Always allow" if s.get("can_always") else "") + \
+                       ("  [p] Put in my prompt" if kind == "fix" else "") + "  [x] Stop"
+                k = key(f"  {keys} ›", "resx" + ("a" if s.get("can_always") else "") + ("p" if kind == "fix" else ""))
+                if k == "x":
+                    api("POST", "/api/term/stop", {"plan": plan})
+                    say(f"  {DIM}Stopped. Nothing else runs from this plan.{OFF}")
+                    return
+                if k == "s":
+                    api("POST", "/api/term/skip", {"plan": plan, "step": s["n"]})
+                    say(f"  {DIM}Skipped.{OFF}")
+                    break
+                if k == "e":
+                    new = edit(s["shown"])
+                    if new != s["shown"]:
+                        code, r = api("POST", "/api/term/check", {"plan": plan, "step": s["n"], "command": new})
+                        if code != 200:
+                            say(f"  {RED}{r.get('error', 'Not changed.')}{OFF}")
+                        else:
+                            s = r["step"]
+                            say(f"  {DIM}Checked again. It runs only after your Run.{OFF}")
+                    continue
+                if k == "a":
+                    say(f"  {DIM}Always allow is for this exact line only. Your password box opens to save it.{OFF}")
+                    code, r = api("POST", "/api/term/always", {"command": s["shown"]}, timeout=180)
+                    if code != 200:
+                        say(f"  {RED}{r.get('error', 'Not saved.')}{OFF}")
+                        continue
+                    choice = "always"
+                else:
+                    choice = {"r": "run", "p": "put"}[k]
+            ok_ids = []
+            if s.get("policy"):
+                ok_ids = policy_yes(s["policy"])
+                if ok_ids is None:
+                    say(f"  {DIM}Not run.{OFF}")
+                    break
+            code, r = api("POST", "/api/term/approve", {"plan": plan, "step": s["n"], "command": s["shown"],
+                                                        "how": choice, "policy_ok": ok_ids})
+            if code != 200:
+                say(f"  {RED}{r.get('error', 'Not run.')}{OFF}")
+                if r.get("frozen"):
+                    return
+                if r.get("changed") or code == 403:
+                    s["always"] = False
+                    continue
+                return
+            if choice == "put":
+                rec("type", text=r["command"])
+                say(f"  {DIM}It's in your prompt. It runs only when you press Enter.{OFF}")
+                emit("PUT", r["command"])
+                return
+            m = rec("mark") or {}
+            rec("running", plan=plan)
+            emit(f"RUN {plan} {s['n']} {m.get('mark', -1)}", r["command"])
+            return
+    say(f"  {DIM}Done.{OFF}")
+
+
+def cmd_ask(text):
+    st = rec("status") or {}
+    ctx = rec("context", cmds=2, lines=40) or {}
+    if ctx.get("paused") or st.get("paused"):
+        ctx = {}
+    body = {"text": text, "cwd": os.getcwd(), "term": term_id(), "context": ctx.get("text", "")}
+    say(f"{DIM}Svareon is thinking about: {text}  (Ctrl+C to stop){OFF}")
+    try:
+        code, r = api("POST", "/api/term/ask", body, timeout=600)
+        if code == 200 and r.get("status") == "policy":
+            ok = policy_yes(r.get("policy_ask") or [])
+            if ok is None:
+                say(f"  {DIM}Not asked.{OFF}")
+                return
+            code, r = api("POST", "/api/term/ask", {**body, "policy_ok": ok}, timeout=600)
+    except KeyboardInterrupt:
+        say(f"\n  {DIM}Stopped.{OFF}")
+        return
+    if code != 200:
+        say(f"  {RED}{r.get('error', 'Something went wrong.')}{OFF}")
+        return
+    for w in r.get("warnings") or []:
+        say(f"  {AMBER}{w}{OFF}")
+    if r.get("status") == "refused":
+        say(f"  {RED}{r.get('why') or 'No step offered.'}{OFF}")
+        return
+    if not r.get("steps"):
+        say(f"  {DIM}{r.get('why') or 'No steps.'}{OFF}")
+        return
+    rd = r.get("read") or {}
+    if rd.get("lines"):
+        say(f"  {DIM}Read: your last {rd['lines']} lines, {rd.get('hidden', 0)} secret(s) hidden.{OFF}")
+    say(f"{BOLD}Svareon proposes {len(r['steps'])} step{'s' if len(r['steps']) != 1 else ''}. Each runs only after your "
+        f"key, as you, in this terminal.{OFF}")
+    offer(r["plan"], r["steps"], "ask")
+
+
+def cmd_fix(auto=False, parent=None):
+    st = rec("status")
+    if st and st.get("paused"):
+        say(f"{DIM}This terminal is paused, so Svareon can't see it. Ctrl+Shift+P resumes.{OFF}")
+        return
+    ctx = rec("context", cmds=2, lines=40)
+    if ctx is None:
+        say(f"{DIM}Svareon can only help in a Svareon Terminal window.{OFF}")
+        return
+    say(f"{DIM}Svareon is reading your last command…  (Ctrl+C to stop){OFF}")
+    try:
+        code, r = api("POST", "/api/term/fix", {"context": ctx.get("text", ""), "cwd": os.getcwd(), "term": term_id(),
+                                                "auto": auto, "plan": parent or ""}, timeout=600)
+    except KeyboardInterrupt:
+        say(f"\n  {DIM}Stopped.{OFF}")
+        return
+    if code != 200:
+        say(f"  {RED}{r.get('error', 'Something went wrong.')}{OFF}")
+        return
+    for w in r.get("warnings") or []:
+        say(f"  {AMBER}{w}{OFF}")
+    if r.get("what"):
+        say(f"{BOLD}What happened{OFF}\n  {r['what']}")
+    rd = r.get("read") or {}
+    say(f"  {DIM}Read: your last {ctx.get('commands', 0)} command(s) and {rd.get('lines', 0)} lines, "
+        f"{rd.get('hidden', 0)} secret(s) hidden.{OFF}")
+    if not r.get("steps"):
+        if r.get("why"):
+            say(f"  {DIM}{r['why']}{OFF}")
+        return
+    offer(r["plan"], r["steps"], "fix")
+
+
+def cmd_done(plan, step, code, mark, interrupted=False):
+    rec("idle")
+    out = rec("since", mark=int(mark)) if int(mark) >= 0 else None
+    c, r = api("POST", "/api/term/done", {"plan": plan, "step": int(step), "exit": int(code),
+                                          "output": (out or {}).get("text", "")})
+    if c != 200:
+        return
+    if r.get("stopped") or interrupted:
+        if interrupted and not r.get("stopped"):
+            api("POST", "/api/term/stop", {"plan": plan})
+        say(f"{DIM}Stopped. The rest of the plan won't run.{OFF}")
+        return
+    c, st = api("GET", "/api/term/plans/" + plan)
+    if c != 200:
+        return
+    if r.get("failed"):
+        k = key(f"{AMBER}Step {step} failed (exit code {code}).{OFF} [h] Help with this  [n] Next step  [x] Stop ›", "hnx")
+        if k == "x":
+            api("POST", "/api/term/stop", {"plan": plan})
+            say(f"  {DIM}Stopped.{OFF}")
+            return
+        if k == "h":
+            cmd_fix(parent=plan)
+            return
+    if r.get("next") is None:
+        say(f"{GREEN}All steps are done.{OFF}")
+        return
+    offer(plan, st.get("steps", []), st.get("kind", "ask"), start=r["next"])
+
+
+def cmd_failed(code):
+    st = rec("status")
+    if not st or st.get("paused"):
+        return
+    how = st.get("on_fail", "offer")
+    if how == "nothing":
+        return
+    if how == "auto":
+        cmd_fix(auto=True)
+        return
+    say(f"{DIM}── That command failed. Press F1 for Svareon's help. ──{OFF}")
+
+
+def cmd_ranput(command):
+    c, r = api("POST", "/api/term/ranput", {"command": command}, timeout=5)
+    if c == 409:
+        say(f"\n{RED}{r.get('error', 'Svareon is stopped.')} The fix wasn't run.{OFF}")
+        return 1
+    return 0
+
+
+def main(argv):
+    global OUT
+    try:
+        OUT = os.fdopen(3, "w")
+    except OSError:
+        OUT = None
+    if not argv:
+        print(__doc__)
+        return 2
+    op, rest = argv[0], argv[1:]
+    try:
+        if op == "ask":
+            cmd_ask(" ".join(rest).strip())
+        elif op == "fix":
+            cmd_fix(auto="--auto" in rest)
+        elif op == "failed":
+            cmd_failed(int(rest[0]) if rest else 1)
+        elif op == "done":
+            cmd_done(rest[0], rest[1], rest[2], rest[3] if len(rest) > 3 else -1, interrupted="--interrupted" in rest)
+        elif op == "ranput":
+            return cmd_ranput(" ".join(rest))
+        else:
+            print(__doc__)
+            return 2
+    except KeyboardInterrupt:
+        say(f"\n{DIM}Stopped.{OFF}")
+    finally:
+        sys.stdout.write(H_OFF)
+        sys.stdout.flush()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

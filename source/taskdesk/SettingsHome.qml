@@ -1,19 +1,22 @@
 import QtQuick
 import QtQuick.Layouts
 
-// Settings, Home (v0.7). What the circle on the Home screen shows: finished tasks from the last 1, 2, 3, 7 or 30 days,
-// and at most 8, 14 or 20 tasks at once. Running, waiting and repeating tasks always show, however old they are.
-// GET /api/settings {home_days, home_max}, POST /api/settings {home_days} or {home_max}, GET /api/homemap {window}.
+// Settings, Home (v0.7; v0.8: one choice). What the circle on the Home screen shows. v0.8 merges "Show finished tasks
+// from" into one choice, Close finished tasks after 1, 3 or 7 days, or Never (taskclose.py): a finished task with no
+// activity for that long closes and moves to History. At most 8, 14 or 20 tasks show at once. Running, waiting and
+// repeating tasks always show, however old they are.
+// GET /api/settings {close_after, home_max}, POST /api/settings {close_after} or {home_max}, GET /api/homemap {window}.
+// Licensed under the Apache License, Version 2.0.
 ColumnLayout {
     id: hs
     spacing: 14
-    property int days: 3
+    property int days: 3                  // close_after: 1, 3, 7, or 0 for Never
     property int most: 14
     property var win: null                // GET /api/homemap window: {days, max, words, left_off, always, finished}
     property bool busy: false
     function load() {
         app.api("GET", "/api/settings", null, function(o, code) {
-            if (code === 200 && o) { if (o.home_days) hs.days = o.home_days; if (o.home_max) hs.most = o.home_max }
+            if (code === 200 && o) { if (o.close_after !== undefined) hs.days = o.close_after; if (o.home_max) hs.most = o.home_max }
         })
         app.api("GET", "/api/homemap", null, function(o, code) { if (code === 200 && o && o.window) hs.win = o.window })
     }
@@ -40,12 +43,13 @@ ColumnLayout {
             ColumnLayout {
                 width: parent.width; spacing: 10
                 SectionHead { text: "The circle on Home"; block: app.th.c1 }
-                Lab { text: app.th.up("Show finished tasks from") }
-                SegPick { options: [[1, "1 day"], [2, "2 days"], [3, "3 days"], [7, "7 days"], [30, "30 days"]]; value: hs.days
-                          onPicked: function(v) { if (!hs.busy && v !== hs.days) { hs.days = v; hs.save("home_days", v) } } }
-                Sub { text: hs.days === 3 ? "3 days is how the circle has always worked."
-                          : hs.days > 3 ? "Older tasks make the circle busier. The limit below keeps it readable."
-                                        : "A shorter time keeps the circle to what you did recently." }
+                Lab { text: app.th.up("Close finished tasks after") }
+                SegPick { objectName: "closeAfter"; options: [[1, "1 day"], [3, "3 days"], [7, "7 days"], [0, "Never"]]; value: hs.days
+                          onPicked: function(v) { if (!hs.busy && v !== hs.days) { hs.days = v; hs.save("close_after", v) } } }
+                Sub { text: hs.days === 0 ? "Finished tasks stay until you close them. When the circle is full, the oldest are left off it."
+                          : "A finished task with no activity for " + (hs.days === 1 ? "a day" : hs.days + " days")
+                            + " closes by itself and moves to History, where you can reopen it. Opening it or writing in it starts the days again." }
+                Sub { text: "Never closed by itself: a task that needs you, a routine, or a task waiting on Remember this?" }
                 Lab { text: app.th.up("Most tasks at once") }
                 SegPick { options: [[8, "8"], [14, "14"], [20, "20"]]; value: hs.most
                           onPicked: function(v) { if (!hs.busy && v !== hs.most) { hs.most = v; hs.save("home_max", v) } } }

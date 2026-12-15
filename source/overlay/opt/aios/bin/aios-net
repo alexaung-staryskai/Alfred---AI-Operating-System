@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""aios-net: the network actions Settings and the Wi-Fi menu need, run as root via sudo.
+"""aios-net: the network actions Settings and the Wi-Fi menu need, run as root via pkexec.
 
 Only these fixed actions exist; names and passwords are passed as single arguments or
 on standard input, never through a shell. Prints one line of JSON.

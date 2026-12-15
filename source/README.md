@@ -1,6 +1,6 @@
 <p><img src="taskdesk/brand/svareon-horizontal-light.png" alt="Svareon" width="420"></p>
 
-# Svareon, v0.7 (test build)
+# Svareon, v0.8 (test build)
 
 *Svareon was called Agent-OS up to v0.6.*
 
@@ -10,10 +10,10 @@ key is an option. You work on the **desk**: type what you want in the box at
 the bottom, watch your tasks run side by side, and approve every file read,
 file write, command, calendar change, mail and install on a **Needs you** card.
 
-v0.7 locks the AI's own rules away from the AI: your system prompt, profile, policies,
-settings and permissions can only be changed by you, with your computer password, and an
-injection guard with no off switch stops orders hidden in web pages, mail and files. It also
-brings the Svareon look, Thunderbird for mail and one shared Firefox. It is still a test build,
+v0.8 makes the assistant smarter about how it answers (it says how it understood each ask, plans
+multi-step work first, tries a second way when the first fails, and learns from failures only with
+your OK), adds an AI helper inside the terminal, a Markdown editor and real windows for tasks, makes
+Thunderbird work on both chips, and removes the shared live password. It is still a test build,
 meant for a virtual machine.
 
 ## Download
@@ -22,14 +22,50 @@ The ISOs are split into parts of at most 95 MB so they fit on GitHub. Download
 every part of the one you need, then join them as `JOIN-THE-ISO.txt` says:
 
 ```
-cat svareon-0.7.0-ubuntu-amd64.iso.part-* > svareon-0.7.0-ubuntu-amd64.iso
-sha256sum -c svareon-0.7.0-ubuntu-amd64.iso.sha256
+cat svareon-0.8.0-ubuntu-amd64.iso.part-* > svareon-0.8.0-ubuntu-amd64.iso
+sha256sum -c svareon-0.8.0-ubuntu-amd64.iso.sha256
 ```
 
 - `amd64`: Intel and AMD PCs, Intel Macs, VirtualBox, VMware
 - `arm64`: Apple Silicon Macs in UTM (Virtualize, no emulation), ARM Linux
 
 See `docs/VM-HOWTO.md` for UTM and VirtualBox settings.
+
+## What's new in v0.8
+
+| # | Change | State |
+|---|---|---|
+| 1 | **Understood as** on every task card (News, Mail, Site, Files, System or General) with the way it will answer, and **Change** if it guessed wrong | Real, tested; the sorting uses the model, with word rules when no model is loaded |
+| 2 | **Plan B**: each kind of ask has a first way and a second way (news feeds first, then web search; a named site opens in Firefox instead of being searched), and the AI checks that it really answered before it says Done | Real, tested against stand-ins |
+| 3 | **Plan before acting**: multi-step asks show a short plan first; plans that worked are saved and reused (Settings > Storage > Saved plans). Turn it off in Settings > AI | Real, tested |
+| 4 | **What the AI learned** (Settings > AI): after a task fails and then works another way, the AI proposes a lesson; nothing is kept until you press OK | Real, tested |
+| 5 | **Right now** note: the AI knows which app is in front, what else is open, free memory and the network. Window titles can be left out (Settings > Privacy); password managers and private windows never show | Real, tested |
+| 6 | **AI in the terminal**: type `? what you want` (or Ctrl+Shift+A). Each command is a card you run, edit or skip; a failed command gets a suggested fix typed into the prompt, never run. Passwords and keys are hidden from the AI; Ctrl+Shift+P pauses it | Real, tested in a real terminal session (bash) |
+| 7 | **Thunderbird on both chips**: ESR from Flathub on amd64, from the Snap Store on Apple Silicon (Flathub has no ARM build); Firefox is the default browser so Gmail sign-in works; drafts can carry files; plain failure cards with Try again | Real; tested against stand-ins (Flathub and the Snap Store can't be reached from the build machine) |
+| 8 | **Mail folder guard**: the AI can't read Thunderbird's mail folders directly; mail only comes through the add-on | Real, tested |
+| 9 | **Task windows**: a task opens in a normal window you can move, resize and keep beside other apps. The window button lists every open app | Real, tested; title bars need a real labwc session |
+| 10 | **Markdown editor** with preview, the default app for `.md` files; copy any prompt or answer | Real, tested |
+| 11 | **Memory finds notes again**, with Settings > Storage > Memory > **Finding notes** and Try an ask | Real, tested (10 of 10 asks find their note; 10 of 10 unrelated asks get none) |
+| 12 | **Settings in one place**: the menu holds apps and one Settings row; Settings is grouped (You, AI, Safety, Look, System) with search. The Map tab is gone; tasks link by asking ("use the sales task's result"), shown as **Uses:** lines and ring arrows | Real, tested |
+| 13 | **Close finished tasks after** 1, 3 or 7 days, or never (one setting); failed tasks leave the Home ring and show as "N didn't finish" with Close all | Real, tested |
+| 14 | **New default system prompt** (the Svareon persona), with "Use the v0.8 default" in Settings | Real, tested |
+| 15 | **No shared password**: the live system has a random password and no password-free sudo; the installed system asks you to choose a computer password on first start. Always OKs moved into the locked store | Real, tested with a stand-in for the password box |
+| 16 | **Boot screen after install fixed** (bug BS-1): the logo boot menu and start-up screen now show on the installed disk, with a Safe graphics entry. Also fixed: the boot menu froze on PCs without UEFI with the virtio-vga card (BS-2), and the start-up screen showed only its dots on the standard VGA card (BS-3) | Fixed; checked in VMs on every display card (see TEST-RESULTS) |
+| 17 | **Briefings** use your home place from Settings > You, never offer installs, and group stale tasks | Real, tested |
+| 18 | **`aios-bench`**: one command measures start-up, memory, model speed, task success and the guard, and compares two runs | Real, tested with a stand-in model |
+
+## Known limits in v0.8
+
+- **Real models, Google, Flathub, the Snap Store and Gmail weren't reachable where this was built**, so the smarter-AI
+  scores, Thunderbird installs and sign-ins were tested against stand-ins. [MAC-CHECKS-v0.8](docs/MAC-CHECKS-v0.8.md)
+  lists what to check on a Mac.
+- **The mail add-on is not turned on for you.** Turning it on by itself would mean lowering a Thunderbird guard for every
+  add-on, so the Mail page shows the steps to turn it on.
+- **Programs that run as you can still read the desk's key.** Settings changes need the desk's key and, for locked
+  settings, your password; a program of the same account outside the sandbox could still read the key.
+- **The AI terminal works with bash.** Other shells get the recorder but not the command marks. Existing users from v0.7
+  get it after copying the new `foot.ini` (new users get it by default).
+- **Svareon's own Google sign-in app isn't registered yet.** Google needs your own client ID under Advanced for now.
 
 ## What's new in v0.7
 
@@ -48,7 +84,7 @@ See `docs/VM-HOWTO.md` for UTM and VirtualBox settings.
 
 ## Known limits in v0.7
 
-- **The default password.** The live system's `aios` account has the password `aios` and is in the sudo group, and
+- **The default password** (gone in v0.8). The live system's `aios` account has the password `aios` and is in the sudo group, and
   that password is what approves the password box. Change it after installing.
 - **Programs that run as you can still call the service.** Loosening a locked setting still asks for the password, but
   app permissions and "Always" grants are not yet in the locked store. See [SECURITY-v0.7](docs/SECURITY-v0.7.md).

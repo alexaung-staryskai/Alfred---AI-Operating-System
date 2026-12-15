@@ -199,7 +199,7 @@ r = call("POST", f"/api/tasks/{dst}/settings", {"pinned": True, "tile": "wide"})
 check("pin to dashboard", r["pinned"] and r["tile"] == "wide")
 
 # ---- 4. tool-call checking and repair
-tid = new("SCN badcall")
+tid = new("SCN badcall\nWhat is the weather in Yangon?")   # v0.8: the weather tool takes only a place the ask names
 req = card(tid)
 check("a sloppy call is fixed, not rejected", req and req["kind"] == "weather.read", req)
 decide(tid, "deny", req)

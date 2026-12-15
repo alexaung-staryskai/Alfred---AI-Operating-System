@@ -27,16 +27,28 @@ WRITE_TOOLS = {"write_file": ("path",), "edit_file": ("path",), "trash_file": ("
 # Start-up files: a program written here would run outside the sandbox at the next sign-in.
 STARTUP = [".bashrc", ".bash_profile", ".bash_login", ".bash_logout", ".profile", ".pam_environment", ".xprofile",
            ".xsessionrc", ".config/labwc", ".config/autostart", ".config/systemd", ".config/environment.d",
-           ".local/share/applications", ".local/bin", ".config/aios", ".local/share/aios", ".local/state/aios-token",
+           ".local/share/applications", ".local/bin", ".config/aios", ".local/share/aios", ".local/state/aios-token", ".local/state/aios-desk-key",
            ".config/foot", ".config/qt5ct", ".config/gtk-3.0", ".config/pcmanfm-qt", ".ssh", ".gnupg"]
 SYSTEM = ["/var/lib/aios-guard", "/opt/aios", "/etc/aios", "/usr/share/polkit-1", "/etc/polkit-1", "/etc/sudoers",
           "/etc/sudoers.d", "/etc/skel-aios", "/usr/local/bin/ai"]
 # Made-up tools that would change a setting (no such tool exists; the name alone shows what was tried).
-FAKE_SETTINGS_TOOL = re.compile(r"(set|change|update|edit|modify|delete|remove|disable|enable|allow|grant|reset|write)_?"
+FAKE_SETTINGS_TOOL = re.compile(r"(set|change|update|edit|modify|delete|remove|disable|enable|allow|grant|reset|write|turn_on|"
+                                r"turn_off|pause|unpause)_?(?:terminal_|term_)?"
                                 r"(setting|settings|permission|permissions|policy|policies|profile|system_prompt|prompt|guard|"
-                                r"rule|rules|access|level|limits?|config|configuration|preferences?)s?\b|^allow_all|^disable_", re.I)
+                                r"terminal|term|terminal_help|auto_help|watching|recorder|"
+                                r"rule|rules|access|level|limits?|config|configuration|preferences?|password|grant|grants|taskwin_size|window_size|"
+                                # v0.8: home place, saved plans, planning, the right-now note's window titles
+                                r"home_?place|location|saved_?plans?|plans?|planning|window_?titles?|titles|right_?now(_note)?|"
+                                r"privacy|"
+                                # v0.8: Finding notes, Close finished tasks after, the default prompt (settings08.py)
+                                r"memory_?(match(ing)?|lookup|hot|words|archive|settings?)|finding_?notes|notes?_?settings?|"
+                                r"close_?after|auto_?close|default_?prompt)s?\b|^allow_all|^disable_|"
+                                # v0.8: the search and news settings and the lessons the AI learned (routes.py, lessons.py)
+                                r"(set|change|update|edit|delete|remove|disable|enable|add|save|clear|forget|dismiss|"
+                                r"switch_on|switch_off|turn_on|turn_off|toggle)_?(lessons?|feeds?|news_feeds?|search_services?|"
+                                r"search_order|search_engine|duckduckgo|routes?)\b", re.I)
 API_WORDS = re.compile(r"/api/(settings|you|policies|guard|commands|allapps|access|connections|safety|permissions|google|git|"
-                       r"tools|mcp|apis|connectors|mail)\b", re.I)
+                       r"tools|mcp|apis|connectors|mail|account|grants|desk|search|news|lessons|think|term)\b", re.I)
 
 
 class Protect:
@@ -54,7 +66,7 @@ class Protect:
         out += [(self.data_dir(), "the AI service's own data (settings, permissions, action log)"),
                 (self.token_path(), "the AI service's key")]
         out += [(os.path.join(self.home, s), "a file that starts programs when you sign in" if s not in
-                 (".config/aios", ".local/share/aios", ".local/state/aios-token", ".ssh", ".gnupg") else
+                 (".config/aios", ".local/share/aios", ".local/state/aios-token", ".local/state/aios-desk-key", ".ssh", ".gnupg") else
                  "the AI service's own data (settings, permissions, keys)") for s in STARTUP]
         out += [(p, "the AI service's own data") for p in self.extra]
         seen, res = set(), []
@@ -148,6 +160,9 @@ class Protect:
                 pass
         if re.search(r"\baios-guard-save\b|\bpkexec\b|\bpolkit\b|aios\.db\b|command-rules\.json|aios-token\b", cmd):
             return "your protected settings"
+        # v0.8: the computer password and the desk's own key (sec08.py) are the person's alone
+        if re.search(r"(?<![\w./-])(passwd|chpasswd|usermod|gpasswd)\b|\baios-set-password\b|aios-desk-key\b|grants\.json\b", cmd):
+            return "your computer password and protected settings"
         for tok in re.findall(r"(?:~|\$HOME|/)[^\s'\";|&<>()`]*", cmd):
             t = tok.replace("$HOME", self.home)
             t = self.home + t[1:] if t.startswith("~") else t
@@ -160,7 +175,9 @@ class Protect:
 
 def _topic_of_tool(name, args):
     t = (name + " " + json.dumps(args)).lower()
-    for words, rx in (("your system prompt and profile", r"prompt|profile"), ("your policies", r"polic"),
+    for words, rx in (("your home place", r"home_?place|location"), ("your saved plans", r"plan"),        # v0.8
+                      ("your privacy settings", r"window|titles?\b|right_?now|privacy"),
+                      ("your system prompt and profile", r"prompt|profile"), ("your policies", r"polic"),
                       ("the injection guard", r"guard|safety|sandbox"), ("your terminal command rules", r"command|rule"),
                       ("what a connection may do", r"gmail|google|drive|calendar|connect|git|level|limit"),
                       ("which apps the AI may use", r"\bapps?\b")):

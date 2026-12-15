@@ -237,8 +237,10 @@ else:
     check("the desk has the four themes (Default, HUD, Helm, Aurora)",
           all(f'["{t}"' in m for t in THEMES) and "ThemesMenu" in m)
     check("the Aurora colours are in the desk", all(c in m for c in ("#071B33", "#0D2747", "#00BFA5", "#D4AF37", "#E8EDF3")))
-    check("the app menu shows the wings and a Themes row under Look (no swatch row)",
-          "wings-dark.png" in m and "themesRow" in m and 'text: "LOOK"' in m)
+    # v0.8 (build step 3i): Themes moved from the menu's Look section into Settings > Look > Appearance and themes
+    check("the app menu shows the wings and one Settings row; Themes are under Settings > Look (no swatch row)",
+          "wings-dark.png" in m and "themesRow" in m and 'text: "LOOK"' not in m
+          and '"Look"' in read("taskdesk/settingsnav.js") and "Appearance and themes" in read("taskdesk/settingsnav.js"))
     look = read("aiosd/look.py")
     check("aiosd knows the four themes and starts new installs on Aurora",
           'THEMES = ("default", "hud", "helm", "aurora")' in look and 'NEW_INSTALL_THEME = "aurora"' in look)
