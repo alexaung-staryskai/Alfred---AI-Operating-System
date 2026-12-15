@@ -57,8 +57,8 @@ ASI07 (inter-agent communication) and ASI08 (cascading failures) are covered onl
 AI runs on the computer's own processor, with no GPU and no cloud, on machines with
 8 GB of memory. Cloud mode with your own Claude or ChatGPT key is an option.
 
-> **v0.8.0 is the current test build** (ISO parts in `iso/v0.8.0`, on the `beta` branch until it is
-> merged). v0.7.0, v0.6.0 and v0.5.0 stay in their own `iso/` folders.
+> **v0.8.0 is the current test build** (ISO parts in `iso/v0.8.0`, on `main` and `beta` since 16 Dec 2026).
+> v0.7.0, v0.6.0 and v0.5.0 stay in their own `iso/` folders.
 
 You work on the **desk**: type what you want in the box at the bottom, keep each
 task going as a conversation, and approve every file read, file write, command,
