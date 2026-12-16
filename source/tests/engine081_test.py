@@ -221,5 +221,10 @@ check("E. ...its route is the model's own answer, with no web search", "an answe
 check("E. ...the route bar ends on Done with every step ticked", pol.get("mark") == "done"
       and pol.get("stage") == len(pol.get("steps") or []) - 1, pol)
 
+# ---------------------------------------------------------------- F. the version (v0.8.0 said 0.7.0 in About)
+ver = open(os.path.join(a.src, "VERSION")).read().strip()
+sv = (call("GET", "/api/settings").get("system") or {}).get("version")
+check("F. Settings > About shows the version in the VERSION file", sv == ver, sv)
+
 print(f"RESULT {sum(res)}/{len(res)} passed")
 sys.exit(0 if all(res) else 1)

@@ -113,7 +113,21 @@ import homeplace  # noqa: E402
 import taskgroups  # noqa: E402
 import thinkparts  # noqa: E402
 
-VERSION = "0.7.0"
+def _read_version():
+    """v0.8.1: the version comes from the VERSION file next to aiosd/ (/opt/aios/VERSION in the image). It was typed
+    in here and still said 0.7.0 in v0.8.0, so Settings > About and the start-up log showed the wrong version."""
+    for p in (os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "VERSION"), "/opt/aios/VERSION"):
+        try:
+            with open(p, encoding="utf-8") as f:
+                v = f.read().strip()
+            if v:
+                return v
+        except OSError:
+            pass
+    return "0.8.1"
+
+
+VERSION = _read_version()
 tbapp.ensure_snap_path()     # v0.8 (BR-1): the service sees /snap/bin, so a snap Thunderbird is found and started
 HOME = os.path.expanduser("~")
 writer.HOME[0] = HOME

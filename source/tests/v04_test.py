@@ -119,7 +119,7 @@ def p(*x):
 
 wait(lambda: call("GET", "/api/state").get("model", {}).get("status") == "ready", 60)
 st = call("GET", "/api/state")
-check("version is 0.7.0", st.get("version") == "0.7.0", st.get("version"))
+check("version matches the VERSION file", st.get("version") == open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "VERSION")).read().strip(), st.get("version"))
 check("state has task states, notices and projects", all(k in st for k in ("states", "notices", "unseen", "projects", "needs_you")))
 
 # ---- 1. a task is a conversation you continue, and it never closes by itself
