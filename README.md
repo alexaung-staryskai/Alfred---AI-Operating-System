@@ -57,9 +57,8 @@ ASI07 (inter-agent communication) and ASI08 (cascading failures) are covered onl
 AI runs on the computer's own processor, with no GPU and no cloud, on machines with
 8 GB of memory. Cloud mode with your own Claude or ChatGPT key is an option.
 
-> **v0.8.0 is the current test build** (ISO parts in `iso/v0.8.0`, on `main` and `beta` since 16 Dec 2026).
-> `main` keeps only the latest version; the `beta` branch keeps the last three. Older ISOs stay in the
-> git history.
+> **v0.8.0 is the current test build** ([download it from Releases](https://github.com/alexaung-staryskai/Alfred---AI-Operating-System/releases)).
+> `main` holds the latest version; `beta` keeps the add-on packs of the last three versions.
 
 You work on the **desk**: type what you want in the box at the bottom, keep each
 task going as a conversation, and approve every file read, file write, command,
@@ -70,25 +69,27 @@ button (or Super+Esc) freezes every AI action at once.
 
 ## Download
 
-The ISOs are in [iso/v0.8.0](iso/v0.8.0), split into parts of at most 95 MB so they
-fit GitHub's 100 MB file limit.
+Download a whole ISO from the [latest release](https://github.com/alexaung-staryskai/Alfred---AI-Operating-System/releases/latest)
+(all versions are on the [Releases page](https://github.com/alexaung-staryskai/Alfred---AI-Operating-System/releases)).
+One file per computer, no joining, and no need to clone the repo.
 
-| Your computer | ISO | Parts |
+| Your computer | File | Size |
 |---|---|---|
-| Mac with Apple Silicon (M1 to M5), in UTM **Virtualize** | `svareon-0.8.0-ubuntu-arm64.iso` | 13 parts, 1.23 GB |
-| Windows or Linux PC, Intel Mac | `svareon-0.8.0-ubuntu-amd64.iso` | 13 parts, 1.26 GB |
+| Mac with Apple Silicon (M1 to M5), in UTM **Virtualize** | `svareon-0.8.0-ubuntu-arm64.iso` | 1.23 GB |
+| Windows or Linux PC, Intel Mac | `svareon-0.8.0-ubuntu-amd64.iso` | 1.26 GB |
 
-Download every part of your ISO and its `.sha256` file into one folder, then join
-them. On a Mac or Linux:
+Check the download with its `.sha256` file from the same release. On a Mac:
 
 ```
-cat svareon-0.8.0-ubuntu-arm64.iso.part-* > svareon-0.8.0-ubuntu-arm64.iso
 shasum -a 256 -c svareon-0.8.0-ubuntu-arm64.iso.sha256
 ```
 
-Windows steps and the expected sizes are in [JOIN-THE-ISO.txt](iso/v0.8.0/JOIN-THE-ISO.txt).
-To get only this branch's files, download the parts from the [iso/v0.8.0](iso/v0.8.0)
-folder rather than cloning.
+On Linux use `sha256sum -c`, and on Windows `certutil -hashfile svareon-0.8.0-ubuntu-amd64.iso SHA256`
+(the expected value is in the `.sha256` file).
+
+The repo holds the source, docs and add-on packs only. ISOs up to v0.8.0 were also kept in the
+repo as 95 MB parts; they are still in the git history, so a plain `git clone` is large. To get
+the source without them, clone with `git clone --depth 1`.
 
 On a Mac with Apple Silicon, create the VM with **Virtualize > Linux** in UTM and leave
 the display card as UTM sets it. The [VM guide](docs/VM-HOWTO.md) has a table of every
