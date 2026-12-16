@@ -153,18 +153,18 @@ import routes  # noqa: E402
 import websearch as ws  # noqa: E402
 
 rs = json.load(open(os.path.join(a.src, "tests", "fixtures", "routing-set.json")))["asks"]
-check("routing set: 30 asks, 5 for each kind", len(rs) == 30 and all(sum(1 for x in rs if x["kind"] == k) == 5
+check("routing set: 35 asks, 5 for each of the 7 kinds (Writing since v0.8.1)", len(rs) == 35 and all(sum(1 for x in rs if x["kind"] == k) == 5
                                                                   for k in intent.KINDS))
 check("routing set: Alex's three asks of 15 Dec are in it", sum(1 for x in rs if x.get("alex")) == 3 and
       any(x["ask"] == "give me today's news about singapore" for x in rs) and
       any(x["ask"] == "use firefox and search publicly accessible RSS feeds on google.com" for x in rs))
-check("routing set: each kind's first route is the expected one (30 of 30)",
+check("routing set: each kind's first route is the expected one (35 of 35)",
       all(routes.first_route(x["kind"], x["ask"]) == x["route"] for x in rs), [x for x in rs if routes.first_route(x["kind"], x["ask"]) != x["route"]])
 site = [x for x in rs if x["kind"] == "site"]
 check("routing set: the site asks are known without a model (named site or Firefox wins, 5 of 5)",
       all(intent.sort_ask(x["ask"], None) == "site" for x in site), [x["ask"] for x in site if intent.sort_ask(x["ask"], None) != "site"])
 nm = sum(1 for x in rs if intent.guess_kind(x["ask"]) == x["kind"])
-print(f"INFO routing set with the word rules alone (no model): {nm}/30; with a model see tests/routing_bench.py")
+print(f"INFO routing set with the word rules alone (no model): {nm}/35; with a model see tests/routing_bench.py")
 news_rules = [x for x in rs if x["kind"] == "news" and intent.guess_kind(x["ask"]) == "news"]
 check("routing set: Alex's news ask is a news ask even with no model", intent.guess_kind("give me today's news about singapore") == "news")
 p = routes.plan_site("use firefox and search publicly accessible RSS feeds on google.com")

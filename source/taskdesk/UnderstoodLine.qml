@@ -11,7 +11,7 @@ ColumnLayout {
     property bool compact: false          // one line, no Change (desk rows)
     property bool open: false
     readonly property var th: t.think || ({})
-    readonly property var kinds: [["news", "News"], ["mail", "Mail"], ["site", "Site"], ["files", "Files"], ["system", "System"], ["general", "General"]]
+    readonly property var kinds: [["news", "News"], ["mail", "Mail"], ["site", "Site"], ["files", "Files"], ["system", "System"], ["write", "Writing"], ["general", "General"]]
     visible: !!th.understood
     spacing: 6
     // tests only: a snapshot whose open hooks include think-change shows the list open
@@ -34,7 +34,8 @@ ColumnLayout {
             elide: Text.ElideRight; maximumLineCount: u.compact ? 1 : 2
             readonly property var parts: String(u.th.understood || "").replace(/^Understood as: /, "").split(" · ")
             text: "Understood as: <b>" + (parts[0] || "") + "</b>" + (parts[1] ? " · " + parts[1] : "")
-                  + (u.th.kind_by === "you" ? "  <i>(you changed it)</i>" : "")
+                  + (u.th.kind_by === "you" ? "  <i>(you changed it)</i>"
+                     : u.th.kind_by === "words" ? "  <i>(guessed from the words: the AI couldn't be asked)</i>" : "")
             font.family: app.th.font; font.pixelSize: app.fs(u.compact ? 12 : 13); color: app.th.muted
         }
         Btn { visible: !u.compact; small: true; kind: u.open ? "primary" : "ghost"; text: u.open ? "Close" : "Change"

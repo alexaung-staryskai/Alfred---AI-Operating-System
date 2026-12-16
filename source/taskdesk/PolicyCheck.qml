@@ -2,8 +2,9 @@ import QtQuick
 import QtQuick.Layouts
 
 // The Policy check step on a task card (v0.7): Policy check, Injection guard, Working, Done, with what your policies and
-// the guard found. When a policy says "Ask me", the task waits here for one of two buttons that only you can press (on the
-// desk, or in the phone app as its owner); a routine waits too. The AI has no tool that answers them.
+// the guard found. v0.8.1: the whole v0.8 route (Understand, Plan, Check answer too), and a task that didn't finish
+// shows a red cross on the step where it stopped, with the steps after it left open, never green ticks to Done.
+// When a policy says "Ask me", the task waits here for one of two buttons that only you can press (on the desk, or in the phone app as its owner); a routine waits too. The AI has no tool that answers them.
 //   p: the task's "policy" object (aiosd secflow.public), req: the task's waiting request (kind policy.ask) or {}
 // Licensed under the Apache License, Version 2.0.
 ColumnLayout {
@@ -13,16 +14,16 @@ ColumnLayout {
     property string taskId: ""
     property bool compact: false         // on a small card: the stepper and the newest note only
     readonly property bool asking: req.kind === "policy.ask"
-    readonly property var steps: p.steps || ["Policy check", "Injection guard", "Working", "Done"]
+    readonly property var steps: p.steps || ["Policy check", "Injection guard", "Understand", "Plan", "Working", "Check answer", "Done"]
     spacing: 6
     function inkOf(i) {
         if (i < p.stage || (i === p.stage && p.mark === "done")) return app.th.good
-        if (i === p.stage) return p.mark === "stop" ? app.th.danger : p.mark === "wait" ? app.th.amberText : app.th.accent
+        if (i === p.stage) return p.mark === "stop" || p.mark === "fail" ? app.th.danger : p.mark === "wait" ? app.th.amberText : app.th.accent
         return app.th.muted
     }
     function markOf(i) {
         if (i < p.stage || (i === p.stage && p.mark === "done")) return "✓"
-        if (i === p.stage) return p.mark === "stop" ? "■" : p.mark === "wait" ? "!" : "●"
+        if (i === p.stage) return p.mark === "fail" ? "✕" : p.mark === "stop" ? "■" : p.mark === "wait" ? "!" : "●"
         return "○"
     }
     // the stepper

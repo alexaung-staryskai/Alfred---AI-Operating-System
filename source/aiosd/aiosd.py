@@ -81,6 +81,7 @@ import sec08  # noqa: E402   (v0.8: account password, desk-only settings, Always
 import loadstats  # noqa: E402
 import look  # noqa: E402
 import openapps  # noqa: E402  (v0.8 desk: every open window on the Open apps button)
+import engine  # noqa: E402  (v0.8.1: the AI engine stopped, said plainly and started again)
 import taskuse  # noqa: E402  (v0.8 desk: a task window's Skills, Apps and Tools tabs)
 import editor  # noqa: E402  (v0.8 desk: the built-in Markdown editor)
 safety.ACTING_TOOLS.add("open_in_editor")  # it opens a window for you, so Stop refuses it like open_app
@@ -1047,8 +1048,15 @@ def complete_once(messages, grammar=None, max_tokens=64, temperature=0.0, port=N
         body["grammar"] = grammar
     req = urllib.request.Request(f"http://127.0.0.1:{port or LLAMA_PORT}/v1/chat/completions",
                                  data=json.dumps(body).encode(), method="POST", headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=300) as r:
-        d = json.load(r)
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r:
+            d = json.load(r)
+    except (urllib.error.URLError, ConnectionError) as e:
+        if isinstance(e, urllib.error.HTTPError) or not engine.refused(e):
+            raise
+        if SVC is not None and (port is None or port == LLAMA_PORT):
+            SVC.runtime.check()          # v0.8.1: notice a stopped engine and start it again
+        raise engine.EngineDown(e) from None
     return d["choices"][0]["message"].get("content") or ""
 
 
@@ -1104,6 +1112,8 @@ class Runtime:
         self.loaded_at = 0
         self.tokens_per_sec = None
         self.log_path = os.path.join(data_dir(), "llama-server.log")
+        self.restarts = engine.RestartBudget(now)     # v0.8.1: automatic restarts after the engine stopped
+        self.stopped_at = 0
 
     def model_name(self):
         return model_display_name(self.model_path) if self.model_path else ""
@@ -1158,6 +1168,8 @@ class Runtime:
                             if proc is self.proc:
                                 self.status = "ready"
                                 self.loaded_at = now()
+                                # v0.8.1: keep watching; v0.8.0 never looked again after the first health check
+                                threading.Thread(target=self._watch, args=(proc,), daemon=True).start()
                         return
             except Exception:
                 pass
@@ -1165,6 +1177,73 @@ class Runtime:
                 self.status, self.error = "error", "The model took too long to load."
                 return
             time.sleep(0.5)
+
+    # ---- v0.8.1: the engine stopped by itself (engine.py)
+    def _watch(self, proc):
+        """After the model is ready: when llama-server exits by itself, say so and start it again (within budget)."""
+        try:
+            proc.wait()
+        except Exception:  # noqa: BLE001
+            return
+        with self.lock:
+            if proc is not self.proc:
+                return               # stopped or switched on purpose
+            self._stopped_by_itself(proc)
+
+    def _stopped_by_itself(self, proc):
+        """Called with the lock held: llama-server is gone though nobody stopped it."""
+        code = proc.poll()
+        self.proc, self.stopped_at = None, now()
+        why = tail(self.log_path, 3)
+        self.status = "error"
+        self.error = (f"The AI engine stopped by itself (exit code {code})." + (f" {why}" if why else ""))[:600]
+        print(f"aiosd: llama-server stopped by itself (exit code {code})", file=sys.stderr, flush=True)
+        if self.model_path and self.restarts.take():
+            print("aiosd: starting llama-server again", file=sys.stderr, flush=True)
+            self.start(self.model_path)
+        else:
+            self.error = engine.GAVE_UP_PLAIN + " " + self.error
+
+    def alive(self):
+        """True when the chat model is marked ready AND llama-server is really there (running, port open)."""
+        p = self.proc
+        return self.status == "ready" and p is not None and p.poll() is None and engine.port_open(LLAMA_PORT)
+
+    def check(self):
+        """Before a task uses the local model (and after a refused connection): a "ready" engine that isn't there is
+        marked stopped and started again. Returns the status after the check."""
+        with self.lock:
+            if self.status == "ready" and not self.alive():
+                p = self.proc
+                if p is not None and p.poll() is None:
+                    # running but its port refuses: stop it, so a fresh one can take the port (the watcher waits
+                    # for the lock we hold, then sees it was handled)
+                    try:
+                        os.killpg(p.pid, signal.SIGKILL)
+                        p.wait(timeout=5)
+                    except Exception:  # noqa: BLE001
+                        pass
+                    self._stopped_by_itself(p)
+                elif p is not None:
+                    self._stopped_by_itself(p)
+                else:
+                    self.status, self.error = "error", "The AI engine isn't running."
+                    if self.model_path and self.restarts.take():
+                        self.start(self.model_path)
+            elif self.status == "error" and self.model_path and self.proc is None and not self.restarts.spent() \
+                    and os.path.isfile(LLAMA_BIN) and os.path.isfile(self.model_path):
+                # it stopped earlier and the budget has room again (a new ask is a new try)
+                if self.restarts.take():
+                    self.start(self.model_path)
+            return self.status
+
+    def revive(self, wait=300, cancelled=lambda: False):
+        """check(), then wait while the engine loads. True when it is ready and really there."""
+        self.check()
+        t0 = now()
+        while self.status == "loading" and now() - t0 < wait and not cancelled():
+            time.sleep(0.25)
+        return self.alive()
 
     def stop(self):
         with self.lock:
@@ -3714,6 +3793,9 @@ class Agent:
             context = secflow.filter_context(self, task, context)     # v0.7: your data policies on what it read
             if task._policy_stop:
                 return self.finish(task, "stopped")
+            # v0.8.1: make sure the engine is really there before the ask is sorted, so the model sorts it
+            if not self.svc.cloud_provider():
+                self.engine_check(task, wait=True)
             # v0.8: news and site asks take their routes before the model (routes.py); None: the task finished there
             context = routes.before_chat(self, task, context, complete_once if self.svc.runtime.status == "ready"
                                          and not self.svc.cloud_provider() else None)
@@ -3722,7 +3804,10 @@ class Agent:
             return self.chat(task, context)
         except Exception as e:  # noqa: BLE001
             traceback.print_exc()
-            task.output += f"\n\nSomething went wrong: {e}"
+            # v0.8.1: a plain sentence and what to do; the raw error only under Details (engine.py)
+            plain, fix, raw = engine.plain_error(e)
+            task.output = ((task.output or "").rstrip() + "\n\n" if (task.output or "").strip() else "") \
+                + failplain.card(plain, fix, raw)
             self.finish(task, "failed")
 
     def _halt(self, task):
@@ -3963,12 +4048,33 @@ class Agent:
             homemap.skill_used(task, skill["name"])
         return sp
 
+    def engine_check(self, task, wait=False):
+        """v0.8.1: a chat model is chosen but its engine stopped (or never came back): start it again, say so on the
+        card, and with wait=True wait while it loads (the chat step below waits anyway)."""
+        rt = self.svc.runtime
+        if not rt.model_path or rt.status not in ("ready", "error"):
+            return
+        before = rt.status
+        if rt.check() == "loading":
+            task.step("The AI engine had stopped, so I started it again" if before == "ready"
+                      else "Starting the AI engine again")
+            if wait:
+                t0 = now()
+                task._waiting_model = True
+                try:
+                    while rt.status == "loading" and now() - t0 < 600 and not task.cancelled:
+                        time.sleep(0.25)
+                finally:
+                    task._waiting_model = False
+
     def chat(self, task, context):
         rt = self.svc.runtime
         task.cloud = self.svc.cloud_provider()
         if task.cloud:
             task.model = self.svc.cloud_label(task.cloud)
             task.step(f"Using cloud mode: {task.model}")
+        if not task.cloud:
+            self.engine_check(task)           # v0.8.1: a stopped engine is started again before the model is used
         if not task.cloud and rt.status != "ready":
             t0 = now()
             task._waiting_model = True
@@ -3980,8 +4086,14 @@ class Agent:
             finally:
                 task._waiting_model = False
             if rt.status != "ready":
-                task.output = ("No model is loaded yet. Open Models to download one "
-                               "(Qwen3.5 4B is the default) or import a .gguf file from a USB drive.")
+                if rt.model_path and rt.status == "error":
+                    # v0.8.1: a model is chosen but its engine isn't running: say so plainly, raw text under Details
+                    gave_up = rt.restarts.spent()
+                    task.output = failplain.card(engine.GAVE_UP_PLAIN if gave_up else engine.DOWN_PLAIN,
+                                                 engine.GAVE_UP_FIX if gave_up else engine.DOWN_FIX, rt.error)
+                else:
+                    task.output = ("No model is loaded yet. Open Models to download one "
+                                   "(Qwen3.5 4B is the default) or import a .gguf file from a USB drive.")
                 return self.finish(task, "failed")
         if not task.cloud:
             task.model = rt.model_name()
@@ -4227,6 +4339,19 @@ class Agent:
             if use_tools and e.code in (400, 500):
                 raise ToolsUnsupported(msg)
             raise RuntimeError(f"model runtime said {e.code}: {msg[:200]}")
+        except (urllib.error.URLError, ConnectionError) as e:
+            if not engine.refused(e):
+                raise
+            # v0.8.1: nothing listens on the engine's port. Start it again and carry on once, before any word was
+            # written; otherwise say so plainly (engine.EngineDown), never the raw urlopen text.
+            rt = self.svc.runtime
+            if not getattr(task, "_engine_retried", False):
+                task._engine_retried = True
+                task.step("The AI engine had stopped, so I'm starting it again")
+                if rt.revive(cancelled=lambda: task.cancelled):
+                    task.step("The AI engine is back; carrying on")
+                    return self.stream_local(task, messages, use_tools, grammar, max_tokens, sink)
+            raise engine.EngineDown(e, gave_up=rt.restarts.spent()) from None
         text, calls = "", {}
         t0, ntok = now(), 0
         with resp:
@@ -9651,6 +9776,7 @@ class Handler(BaseHTTPRequestHandler):
                     s.start_embedder(path)
                     s.store.log("", "model.embedder", model_display_name(path), "by you")
                     return self.send(200, {"embedder": s.embedder.status})
+                s.runtime.restarts.reset()      # v0.8.1: your own load gives the engine a fresh restart budget
                 s.runtime.start(path)
                 for t in s.tasks.values():
                     if t.status in ("running", "thinking"):

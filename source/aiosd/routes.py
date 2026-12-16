@@ -12,6 +12,7 @@ route before didn't work ("Your feeds had nothing on this, and no search service
   mail     the Thunderbird add-on only (the card says why if it isn't connected)
   files    file search -> a question to you
   system   a command in the sandbox -> how to do it by hand
+  write    the AI writes the answer itself; web search is taken out of its tools unless the ask says search (v0.8.1)
 
 News and site asks start before the model writes anything, in Svareon itself, whatever skill is picked: a skill that
 says "use web_search" can't send a news ask past your feeds, and a named site can't be swapped for a web search (those
@@ -35,6 +36,7 @@ ROUTES = {
     "mail": [("thunderbird", "the Thunderbird add-on")],
     "files": [("file_search", "file search"), ("ask_user", "a question to you")],
     "system": [("sandbox_command", "a command in the sandbox"), ("by_hand", "how to do it by hand")],
+    "write": [("model", "an answer the AI writes itself, with no web search")],
 }
 # Fixed plan-B sentences for the kinds that run inside the model's tool loop (never model text).
 PLAN_B = {
@@ -42,6 +44,8 @@ PLAN_B = {
             "(Tools and connections, Mail); there is no other way to the mail.",
     "files": "If finding the files turns up nothing, ask the user where the file is with ask_user instead of guessing.",
     "system": "If a command in the sandbox can't do it, explain how the user can do it by hand, step by step.",
+    "write": "This is a writing ask: write the answer yourself, from what you know and what the user gave you. Don't "
+             "search the web for it. If a fact you need is missing, write the rest and say which fact to add.",
 }
 ENGINES = {"google.com": "https://www.google.com/search?q={q}", "bing.com": "https://www.bing.com/search?q={q}",
            "duckduckgo.com": "https://duckduckgo.com/?q={q}"}
@@ -93,13 +97,13 @@ def kind_of(task, text, complete=None):
     k = getattr(task, "ask_kind", None)
     if k in intent.KINDS:
         return k
-    k = intent.sort_ask(text, complete)
+    k, by = intent.sort_ask_how(text, complete)
     task.ask_kind = k
     th = task.meta.get("think") if isinstance(getattr(task, "meta", None), dict) else None
-    if isinstance(getattr(task, "meta", None), dict):     # the "Understood as" line (thinkparts.py): the AI sorted it
+    if isinstance(getattr(task, "meta", None), dict):     # the "Understood as" line (thinkparts.py): who sorted it
         th = th if isinstance(th, dict) else task.meta.setdefault("think", {})
         th.setdefault("kind", k)
-        th.setdefault("kind_by", "ai")
+        th.setdefault("kind_by", by)
     return k
 
 
@@ -190,7 +194,7 @@ def tools_for(task, tools):
 
 def skill_skip(task):
     """Skills left out for this task: a named site or Firefox wins over the web search skill."""
-    return ("web-search",) if getattr(task, "ask_kind", None) == "site" else ()
+    return ("web-search",) if getattr(task, "ask_kind", None) in ("site", "write") else ()
 
 
 def plan_b_note(task):
@@ -212,6 +216,8 @@ def before_chat(agent, task, context, complete=None):
         return _news(agent, task, text, context, complete)
     if kind == "site" and site_route(text):
         return _site(agent, task, text, context)
+    if kind == "write" and not SEARCH_ASK.search(text or ""):
+        _drop(task, "web_search")       # v0.8.1: a writing ask is answered by the model, never sent to a web search
     return context
 
 

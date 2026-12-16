@@ -1,5 +1,5 @@
 {
-  "about": "Svareon v0.8 routing set (route worker): 30 asks, 5 per kind, each with the kind it should be sorted into (intent.py) and the first route it should take (routes.py). Alex's three asks of 15 Dec 2026 are marked alex. tests/route08_test.py checks the routes and the no-model rules; tests/routing_bench.py runs the asks against a real model for the lead's benchmark (target: 27 of 30).",
+  "about": "Svareon routing set (route worker): 35 asks, 5 per kind, each with the kind it should be sorted into (intent.py) and the first route it should take (routes.py). v0.8 had 30 asks in six kinds; v0.8.1 adds the Writing kind (bug RT-1, Alex's proposal ask of 16 Dec is marked alex too). Alex's three asks of 15 Dec 2026 are marked alex. tests/route08_test.py checks the routes and the no-model rules; tests/routing_bench.py runs the asks against a real model for the lead's benchmark (target: 32 of 35).",
   "asks": [
     {"ask": "give me today's news about singapore", "kind": "news", "route": "feeds", "alex": true},
     {"ask": "What's new in tech today?", "kind": "news", "route": "feeds"},
@@ -30,6 +30,11 @@
     {"ask": "What's the weather tomorrow in Singapore?", "kind": "general", "route": "web_search"},
     {"ask": "How tall is the Eiffel Tower?", "kind": "general", "route": "web_search"},
     {"ask": "When does the Botanic Gardens open on Sunday?", "kind": "general", "route": "web_search"},
-    {"ask": "How much is a kilo of rice at FairPrice?", "kind": "general", "route": "web_search"}
+    {"ask": "How much is a kilo of rice at FairPrice?", "kind": "general", "route": "web_search"},
+    {"ask": "help me write a 200 words proposal about the benefits of using svareon", "kind": "write", "route": "model", "alex16": true},
+    {"ask": "Draft a short thank-you note to my team for finishing the release", "kind": "write", "route": "model"},
+    {"ask": "Write a poem about the monsoon", "kind": "write", "route": "model"},
+    {"ask": "Rewrite this paragraph so it sounds friendlier: we cannot accept late forms", "kind": "write", "route": "model"},
+    {"ask": "Summarise the main ideas of stoicism in five bullet points", "kind": "write", "route": "model"}
   ]
 }

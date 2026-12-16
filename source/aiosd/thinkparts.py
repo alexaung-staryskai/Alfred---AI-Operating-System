@@ -89,10 +89,10 @@ def ensure_kind(agent, task):
         svc = agent.svc
         local = not task.cloud and svc.runtime.status == "ready"
         try:
-            k = intent.sort_ask(_user_text(task), _ctx["complete"] if local else None)
+            k, by = intent.sort_ask_how(_user_text(task), _ctx["complete"] if local else None)
         except Exception:  # noqa: BLE001
-            k = intent.guess_kind(_user_text(task))
-        th["kind_by"] = "ai"
+            k, by = intent.guess_kind(_user_text(task)), "words"
+        th["kind_by"] = by
     task.ask_kind = k
     th["kind"] = k
     return k
