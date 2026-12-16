@@ -58,8 +58,8 @@ AI runs on the computer's own processor, with no GPU and no cloud, on machines w
 8 GB of memory. Cloud mode with your own Claude or ChatGPT key is an option.
 
 > **v0.8.0 is the current test build** (ISO parts in `iso/v0.8.0`, on `main` and `beta` since 16 Dec 2026).
-> The `beta` branch keeps the last three versions (v0.8.0, v0.7.0 and v0.6.0); `main` keeps only the latest.
-> Older ISOs stay in the git history.
+> `main` keeps only the latest version; the `beta` branch keeps the last three. Older ISOs stay in the
+> git history.
 
 You work on the **desk**: type what you want in the box at the bottom, keep each
 task going as a conversation, and approve every file read, file write, command,
