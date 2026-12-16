@@ -57,7 +57,7 @@ ASI07 (inter-agent communication) and ASI08 (cascading failures) are covered onl
 AI runs on the computer's own processor, with no GPU and no cloud, on machines with
 8 GB of memory. Cloud mode with your own Claude or ChatGPT key is an option.
 
-> **v0.8.0 is the current test build** ([download it from Releases](https://github.com/alexaung-staryskai/Alfred---AI-Operating-System/releases)).
+> **v0.8.1 is the current test build** ([download it from Releases](https://github.com/alexaung-staryskai/Alfred---AI-Operating-System/releases)).
 > `main` holds the latest version; `beta` keeps the add-on packs of the last three versions.
 
 You work on the **desk**: type what you want in the box at the bottom, keep each
@@ -65,7 +65,7 @@ task going as a conversation, and approve every file read, file write, command,
 mail draft, calendar answer and install on a **Needs you** card. A red **Stop**
 button (or Super+Esc) freezes every AI action at once.
 
-![Svareon v0.8 desk on first start](docs/screenshots/v0.8/vm/x86-virtio-vga.png)
+![Svareon v0.8.1 desk on first start](docs/screenshots/v0.8.1/vm/x86-virtio-vga.png)
 
 ## Download
 
@@ -75,16 +75,16 @@ One file per computer, no joining, and no need to clone the repo.
 
 | Your computer | File | Size |
 |---|---|---|
-| Mac with Apple Silicon (M1 to M5), in UTM **Virtualize** | `svareon-0.8.0-ubuntu-arm64.iso` | 1.23 GB |
-| Windows or Linux PC, Intel Mac | `svareon-0.8.0-ubuntu-amd64.iso` | 1.26 GB |
+| Mac with Apple Silicon (M1 to M5), in UTM **Virtualize** | `svareon-0.8.1-ubuntu-arm64.iso` | 1.23 GB |
+| Windows or Linux PC, Intel Mac | `svareon-0.8.1-ubuntu-amd64.iso` | 1.26 GB |
 
 Check the download with its `.sha256` file from the same release. On a Mac:
 
 ```
-shasum -a 256 -c svareon-0.8.0-ubuntu-arm64.iso.sha256
+shasum -a 256 -c svareon-0.8.1-ubuntu-arm64.iso.sha256
 ```
 
-On Linux use `sha256sum -c`, and on Windows `certutil -hashfile svareon-0.8.0-ubuntu-amd64.iso SHA256`
+On Linux use `sha256sum -c`, and on Windows `certutil -hashfile svareon-0.8.1-ubuntu-amd64.iso SHA256`
 (the expected value is in the `.sha256` file).
 
 The repo holds the source, docs and add-on packs only. ISOs up to v0.8.0 were also kept in the
@@ -95,9 +95,9 @@ On a Mac with Apple Silicon, create the VM with **Virtualize > Linux** in UTM an
 the display card as UTM sets it. The [VM guide](docs/VM-HOWTO.md) has a table of every
 display card that was tested.
 
-v0.8 is signed with a new Svareon key. Voice (speech to text) and screen reading
+v0.8.1 is signed with a new Svareon key, so v0.8.0 add-ons don't install on it. Voice (speech to text) and screen reading
 aren't in the ISO, to keep it small. Get them in **Settings > AI vision and voice**;
-they download from [packs/v0.8.0](packs/v0.8.0) and are checked against the new
+they download from [packs/v0.8.1](packs/v0.8.1) and are checked against the new
 signature before they install.
 
 The live system has a random password for each start, and an installed system asks you to choose
@@ -111,6 +111,18 @@ a computer password on its first start.
 - [v0.8 checks for a Mac](docs/MAC-CHECKS-v0.8.md): what to try in UTM that the build machine couldn't
 - [Connect Google, Microsoft 365, Zoom, Thunderbird and git](docs/CONNECTORS.md)
 - [Test results](docs/TEST-RESULTS.md) and review findings ([v0.6](docs/FINDINGS-v0.6.md))
+
+## What's new in v0.8.1
+
+v0.8.1 fixes what went wrong on v0.8.0:
+
+- **The AI engine starts again by itself.** If the local engine stops, Svareon notices, starts it again and tries your task once more, instead of failing with "Connection refused" (EN-1)
+- **Writing asks are understood as Writing.** "Write a proposal for…", letters, summaries and other drafting asks now show **Understood as: Writing** and are written by the model, with no web search first (RT-1)
+- **The route shows where it failed.** The task card's route has seven steps (Policy, Injection guard, Understand, Plan, Working, Check answer, Done) and a red cross on the step that failed, instead of all ticks on a failed task (RB-1, RB-2)
+- **No Welcome flash on first start.** The Welcome window waits until the first-start password is chosen (FS-2)
+- **No "Broken pipe" lines when installing on ARM64** (IN-1)
+
+The display-card pictures are in [docs/screenshots/v0.8.1](docs/screenshots/v0.8.1).
 
 ## What's new in v0.8
 
@@ -132,14 +144,14 @@ a computer password on its first start.
 
 The display-card pictures are in [docs/screenshots/v0.8](docs/screenshots/v0.8).
 
-## Known limits in v0.8
+## Known limits in v0.8 (fixed in v0.8.1 where marked)
 
 - Real models, Google, Flathub, the Snap Store and Gmail couldn't be reached from the build machine, so the smarter-AI scores, Thunderbird installs and sign-ins were tested against stand-ins. [MAC-CHECKS-v0.8](docs/MAC-CHECKS-v0.8.md) lists what to check on a Mac.
 - The mail add-on isn't turned on for you; the Mail page shows the steps.
 - Programs that already run as you can still read the desk's key. See [SECURITY-v0.8](docs/SECURITY-v0.8.md).
 - The AI terminal works with bash.
 - On Apple Silicon (ARM64) the logo start-up screen didn't show in the build machine's emulated VMs; the logo boot menu and the desk did. Please check it on a Mac (section 2 of the Mac checks).
-- On a slow computer the Welcome window can show for a moment before the first-start password window (FS-2), and the ARM64 install output can show two harmless "Broken pipe" lines (IN-1). Both are planned fixes for the next release.
+- (Fixed in v0.8.1) On a slow computer the Welcome window can show for a moment before the first-start password window (FS-2), and the ARM64 install output can show two harmless "Broken pipe" lines (IN-1).
 - Svareon's own Google sign-in app isn't registered yet, so Google needs your own client ID under Advanced.
 
 ## What's new in v0.7

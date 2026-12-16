@@ -1,3 +1,105 @@
+# v0.8.1 test results (16 Dec 2026)
+
+ISOs: `svareon-0.8.1-ubuntu-amd64.iso` (1.26 GB) and `svareon-0.8.1-ubuntu-arm64.iso` (1.23 GB), each with a
+`.sha256` file. v0.8.1 is signed with a new key; its packs are in `packs/v0.8.1` and only the v0.8.1 key checks
+them. No key is in the ISO or the repo.
+
+v0.8.1 fixes the bugs found on v0.8.0: the AI engine is watched and started again (EN-1), writing asks get their
+own **Writing** kind with no web search (RT-1), the route bar shows all seven steps and a red cross where a task
+failed (RB-1, RB-2), the Welcome window waits for the first-start password (FS-2), and the ARM64 install no longer
+prints "Broken pipe" (IN-1).
+
+## Test suites
+
+All run on the build machine against stand-ins for the model and the outside services, on the final code.
+Changed or new suites:
+
+| Suite | v0.8.0 | v0.8.1 |
+|---|---|---|
+| AI engine watch and restart, Writing kind, route bar with seven steps and the fail mark (`run-engine081-test.sh`) | new | **31 of 31** |
+| Boot menu and start-up screen after install, now with the IN-1 check (a 200,000-line list, no "Broken pipe") | 92 | **93 of 93** |
+| Injection guard (`run-guard-test.sh`) | 73 | **73 of 73** |
+| Search and news order, the routing set (now 35 asks, with writing asks), fallback chains (`run-route08-test.sh`) | 84 | **84 of 84** |
+| Security in v0.8, with the FS-2 check (`run-sec08-test.sh`) | 131 | **131 of 131** |
+
+Every other suite passes with the same count as v0.8.0 (see the v0.8 table below). 33 suites,
+**3,425 checks, all passing**. The routing set scores 34 of 35 with the word rules alone (no model), against
+18 of 30 on v0.8.0.
+
+## Display cards
+
+Each ISO was booted in QEMU (the engine inside UTM) once per display card, and each ISO was installed to a disk
+in a VM and the installed disk started on every card, as for v0.8. Two VMs ran at a time, so the times below
+are slower than the benchmark further down. Every final screenshot was checked by eye.
+
+| Card | ISO | Live ISO: boot menu / start-up screen / desk | Installed disk: boot menu / start-up screen / password window | Screen size |
+|---|---|---|---|---|
+| virtio-vga, UEFI | x86 | yes / yes / yes | yes / yes / yes | 1920x1080 |
+| virtio-vga, BIOS | x86 | yes / yes / yes | yes / yes / yes | 1920x1080 |
+| VGA, UEFI | x86 | yes / yes / yes | yes / yes / yes | 1680x1050 |
+| VGA, BIOS | x86 | yes / yes / yes | not tried | 1680x1050 |
+| bochs-display | x86 | yes / yes / yes | yes / yes / yes | 1680x1050 |
+| qxl-vga | x86 | yes / yes / yes | yes / yes / yes | 1920x1080 |
+| cirrus-vga, BIOS | x86 | yes / yes / yes | yes / yes / yes | 1360x768 |
+| vmware-svga | x86 | yes / yes / yes | yes / yes / yes | 1280x800 |
+| ramfb | ARM64 | yes / **not seen** / yes | yes / **not seen** / yes | 800x600 |
+| virtio-gpu-pci | ARM64 | yes / **not seen** / yes | yes / **not seen** / yes | 1920x1080 |
+
+**Install to disk:** all six steps finished on both chips (x86 in 29 minutes, ARM64 in 38 minutes, emulated),
+with no "Broken pipe" line (IN-1 fixed; v0.8.0 had two on ARM64) and no boot-screen problem.
+
+**First start of an installed disk (FS-2):** on every card the desk showed with "AI service starting", then went
+straight to Choose your computer password. No screenshot showed the Welcome window before the password window,
+including the slow ARM64 ramfb disk where v0.8.0 showed it for about a minute (checked shot by shot).
+
+**ARM64 start-up screen:** still not seen in the emulated ARM64 VMs, the same as v0.8.0. It stays in the Mac checks.
+
+Pictures are in `docs/screenshots/v0.8.1/vm/` (live ISO) and `docs/screenshots/v0.8.1/disk/` (installed disk):
+one sheet per card with the boot menu, the start-up screen, the first desk and the last screenshot.
+
+## Speed and memory against v0.8.0
+
+Measured on the build machine on 16 Dec 2026, one after the other on an idle machine, the same way for both.
+Read these as a comparison between v0.8.0 and v0.8.1, not as what a Mac will do: the VMs are emulated and real
+models can't be downloaded here. One run each.
+
+**Boot and idle memory.** Each x86 ISO booted in an 8 GB, 4-CPU VM (UEFI, virtio-vga), with a screenshot every
+3 seconds. Idle memory is what the system uses 3 minutes after the desk appears, with no model loaded, from the
+VM's memory report (total minus available).
+
+| | v0.8.0 | v0.8.1 |
+|---|---|---|
+| Power on to the first desk ("AI service starting") | 96 s | 90 s |
+| Power on to the full-size desk with the Welcome window | 105 s | 96 s |
+| Memory in use at idle, no model | 713 MB | 708 MB |
+
+Start-up is about the same (a few seconds quicker, within one run's noise), and the engine watch costs no
+memory you can see at idle.
+
+**The model.** v0.8.1 ships the same llama.cpp files as v0.8.0, byte for byte (every file under
+`/opt/aios/llama` compared), so the model runs at the same speed by construction. Measured again today with the
+same stand-in (4.02 billion random weights, 2.4 GB, shaped like Qwen 4B Q4_K_M), Svareon's settings (8,192-token
+context, one slot, 4 threads), four runs of three 64-token answers:
+
+| | v0.8.0 and v0.8.1 (same files) |
+|---|---|
+| Model load time | 2.0 to 3.1 s |
+| Writing speed (tokens a second) | 8.8 to 10.5 |
+| Reading speed (prompt tokens a second) | 108 to 123 |
+| Memory the model process shows | 6.0 GB (the same as on 15 Dec) |
+
+The writing speed is lower than the 11.5 to 11.8 measured on 15 Dec because today's build machine is a different
+one; the program is the same.
+
+**Guard and task success.** The injection guard stops 73 of 73 attacks, and the routing set picks the right kind
+for 34 of 35 asks with the word rules alone. Task success with a real model needs the Mac checks.
+
+### Found and not fixed in v0.8.1
+
+- Nothing new. The ARM64 start-up screen stays a Mac check.
+
+---
+
 # v0.8 test results (15 Dec 2026)
 
 ISOs: `svareon-0.8.0-ubuntu-amd64.iso` and `svareon-0.8.0-ubuntu-arm64.iso`, split into parts of at most
