@@ -1,0 +1,80 @@
+# Publish a Svareon ISO release: joins the ISO parts kept in git history into whole ISOs
+# and attaches them to a GitHub release. Run it by hand from the Actions tab.
+name: Publish ISO release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version folder under iso/ (for example v0.8.0)"
+        required: true
+        default: "v0.8.0"
+      source_ref:
+        description: "Commit that still holds iso/<version> (the ISO parts)"
+        required: true
+        default: "57664ee9a6bb3d6ba3c2e03e856a8f55ddb188e5"
+      prerelease:
+        description: "Mark as a test build (pre-release)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the inputs
+        env:
+          VERSION: ${{ inputs.version }}
+          SOURCE_REF: ${{ inputs.source_ref }}
+        run: |
+          [[ "$VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "version must look like v0.8.0"; exit 1; }
+          [[ "$SOURCE_REF" =~ ^[0-9a-f]{7,40}$ ]] || { echo "source_ref must be a commit id"; exit 1; }
+
+      - name: Get only this version's ISO parts
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+          fetch-depth: 1
+          sparse-checkout: iso/${{ inputs.version }}
+
+      - name: Join the parts and check them
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          cd "iso/$VERSION"
+          mkdir -p "$RUNNER_TEMP/out"
+          for sum in *.iso.sha256; do
+            iso="${sum%.sha256}"
+            cat "$iso".part-* > "$RUNNER_TEMP/out/$iso"
+            cp "$sum" "$RUNNER_TEMP/out/"
+            (cd "$RUNNER_TEMP/out" && sha256sum -c "$sum")
+          done
+          ls -l "$RUNNER_TEMP/out"
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          SOURCE_REF: ${{ inputs.source_ref }}
+          PRE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+          num="${VERSION#v}"
+          cat > "$RUNNER_TEMP/notes.md" <<NOTES
+          Svareon $num. Download one ISO for your computer:
+
+          - Mac with Apple Silicon (M1 to M5), in UTM Virtualize: svareon-$num-ubuntu-arm64.iso
+          - Windows or Linux PC, Intel Mac: svareon-$num-ubuntu-amd64.iso
+
+          Check the download against its .sha256 file (Mac: shasum -a 256 -c <file>.sha256, Linux: sha256sum -c, Windows: certutil -hashfile <file> SHA256).
+          What's new, known limits and test results are in the README and docs/TEST-RESULTS.md.
+          NOTES
+          flag=""
+          [ "$PRE" = "true" ] && flag="--prerelease"
+          gh release create "$VERSION" "$RUNNER_TEMP"/out/* \
+            --repo "$GITHUB_REPOSITORY" --target "$SOURCE_REF" \
+            --title "Svareon $num" --notes-file "$RUNNER_TEMP/notes.md" $flag

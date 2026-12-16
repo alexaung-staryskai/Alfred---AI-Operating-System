@@ -12,10 +12,11 @@ There are two ISOs. Pick the one that matches the computer the VM runs on:
 | Mac with Apple Silicon (M1 to M5) | `svareon-0.8.0-ubuntu-arm64.iso` | UTM **Virtualize** (full speed, no emulation) |
 | Windows or Linux PC, Intel Mac | `svareon-0.8.0-ubuntu-amd64.iso` | VirtualBox, VMware, UTM Virtualize or QEMU |
 
-Each ISO comes in parts of at most 95 MB, because GitHub takes files of up to
-100 MB. They are in the `iso/v0.8.0` folder of the GitHub repository. Download
-every part of your ISO, then join them as `JOIN-THE-ISO.txt` shows: one command
-on Windows, Mac or Linux, then a checksum to confirm the ISO is complete.
+Download your ISO and its `.sha256` file from the GitHub Releases page:
+https://github.com/alexaung-staryskai/Alfred---AI-Operating-System/releases
+Each ISO is one file. Check it before you use it: `shasum -a 256 -c` on a Mac,
+`sha256sum -c` on Linux, or `certutil -hashfile <iso> SHA256` on Windows and
+compare with the `.sha256` file.
 
 ## What the VM needs
 
