@@ -45,7 +45,7 @@ ColumnLayout {
     }
     Component {
         id: askC
-        Text {
+        Text { textFormat: Text.PlainText;
             text: w.text || ""
             wrapMode: Text.WordWrap
             font.family: app.th.font; font.pixelSize: app.fs(17); font.weight: Font.DemiBold; color: app.th.text
@@ -55,7 +55,7 @@ ColumnLayout {
         id: pickC
         ColumnLayout {
             spacing: 6
-            Text {
+            Text { textFormat: Text.PlainText;
                 visible: !!w.label
                 text: w.label || ""
                 font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
@@ -71,7 +71,7 @@ ColumnLayout {
                         radius: app.th.helm ? 2 : app.th.hud ? 2 : 16
                         color: on ? app.th.amber : (pma.containsMouse ? app.th.hover : app.th.card)
                         border.width: 1; border.color: on ? app.th.amber : app.th.line
-                        Text {
+                        Text { textFormat: Text.PlainText;
                             id: ot; anchors.centerIn: parent
                             text: (w.multi ? (parent.on ? "✓ " : "") : "") + modelData
                             font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold
@@ -90,7 +90,7 @@ ColumnLayout {
         id: dateC
         ColumnLayout {
             spacing: 6
-            Text { text: w.label || "Date"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+            Text { textFormat: Text.PlainText; text: w.label || "Date"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
             RowLayout {
                 spacing: 6
                 Field { id: df; Layout.preferredWidth: 150; placeholder: "YYYY-MM-DD"; onEdited: function(v) { ic.setAns(wi, v) } }
@@ -106,7 +106,7 @@ ColumnLayout {
         id: timeC
         ColumnLayout {
             spacing: 6
-            Text { text: w.label || "Time"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+            Text { textFormat: Text.PlainText; text: w.label || "Time"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
             RowLayout {
                 spacing: 6
                 Field { id: tf; Layout.preferredWidth: 110; placeholder: "HH:MM"; onEdited: function(v) { ic.setAns(wi, v) } }
@@ -121,7 +121,7 @@ ColumnLayout {
         id: textC
         ColumnLayout {
             spacing: 6
-            Text { text: w.label || "Your answer"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+            Text { textFormat: Text.PlainText; text: w.label || "Your answer"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
             Field { Layout.fillWidth: true; placeholder: "Type here"; onEdited: function(v) { ic.setAns(wi, v) } }
         }
     }

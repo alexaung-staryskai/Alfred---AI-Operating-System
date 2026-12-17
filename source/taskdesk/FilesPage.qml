@@ -14,7 +14,7 @@ Item {
             spacing: 8
             Btn { text: "Up"; enabled2: fp.folder !== "/"; onClicked: fp.folder = fp.folder.substring(0, fp.folder.lastIndexOf("/")) || "/" }
             Btn { text: "Home"; onClicked: fp.folder = app.home }
-            Text {
+            Text { textFormat: Text.PlainText;
                 Layout.fillWidth: true; elide: Text.ElideMiddle
                 text: fp.folder.replace(app.home, "~")
                 font.family: app.th.mono; font.pixelSize: app.fs(14); color: app.th.text
@@ -48,17 +48,17 @@ Item {
                             border.width: fileIsDir ? 0 : 1; border.color: app.th.muted
                             opacity: 0.85
                         }
-                        Text {
+                        Text { textFormat: Text.PlainText;
                             Layout.fillWidth: true; elide: Text.ElideRight
                             text: fileName
                             font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text
                         }
-                        Text {
+                        Text { textFormat: Text.PlainText;
                             text: fileIsDir ? "folder" : app.human(fileSize)
                             font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
                             Layout.preferredWidth: 80
                         }
-                        Text {
+                        Text { textFormat: Text.PlainText;
                             text: Qt.formatDateTime(fileModified, "d MMM yyyy")
                             font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
                             Layout.preferredWidth: 100

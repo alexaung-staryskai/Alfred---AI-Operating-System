@@ -53,15 +53,15 @@ Item {
         })
     }
 
-    component Note: Text {
+    component Note: Text { textFormat: Text.PlainText;
         Layout.fillWidth: true; wrapMode: Text.WordWrap
         font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
     }
-    component Head: Text {
+    component Head: Text { textFormat: Text.PlainText;
         Layout.fillWidth: true; elide: Text.ElideRight
         font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold; color: app.th.text
     }
-    component Name: Text {
+    component Name: Text { textFormat: Text.PlainText;
         font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text
     }
     component Tag: Rectangle {
@@ -70,7 +70,7 @@ Item {
         Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
         implicitHeight: 20; implicitWidth: tgt.implicitWidth + 14; radius: app.th.helm ? 2 : 10
         color: Qt.rgba(ink.r, ink.g, ink.b, 0.14)
-        Text { id: tgt; anchors.centerIn: parent; text: app.th.up(parent.text); font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold
+        Text { textFormat: Text.PlainText; id: tgt; anchors.centerIn: parent; text: app.th.up(parent.text); font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold
                font.letterSpacing: app.th.caps ? 0.6 : 0; color: parent.ink }
     }
     component Sep: Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: app.th.line }
@@ -83,7 +83,7 @@ Item {
         Layout.fillWidth: true; implicitHeight: al.implicitHeight + 16; radius: app.th.radius
         color: app.th.amberSoft; border.width: 1; border.color: app.th.amber
         ColumnLayout { id: al; x: 10; y: 8; width: parent.width - 20; spacing: 6
-            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: parent.parent.what; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: parent.parent.what; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
             RowLayout { spacing: 6
                 Btn { small: true; kind: al.parent.yesKind; text: al.parent.yesText; onClicked: al.parent.yes() }
                 Btn { small: true; text: "Not now"; onClicked: al.parent.no() } } }
@@ -159,7 +159,7 @@ Item {
                     // v0.8: the add-on is in the profile but Thunderbird hasn't turned it on: the steps, in order
                     ColumnLayout { visible: mp.tb && mp.addon && mp.st === "addon_off"; Layout.fillWidth: true; spacing: 3
                         Repeater { model: mp.tbs.turn_on || []
-                            delegate: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: (index + 1) + ". " + modelData
+                            delegate: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: (index + 1) + ". " + modelData
                                              font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text } } }
                     Note { visible: mp.tb && mp.addon && !!mp.tbs.addon_folder; text: "Add-on folder: " + (mp.tbs.addon_folder || "") }
                 }
@@ -200,7 +200,7 @@ Item {
                     Repeater {
                         model: mp.d && mp.d.can ? mp.d.can : []
                         delegate: RowLayout { Layout.fillWidth: true; spacing: 10
-                            Text { text: modelData.on ? "✓" : "✕"; font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold
+                            Text { textFormat: Text.PlainText; text: modelData.on ? "✓" : "✕"; font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold
                                    color: modelData.on ? app.th.good : app.th.amberText }
                             ColumnLayout { Layout.fillWidth: true; spacing: 1
                                 Name { text: modelData.name }

@@ -139,12 +139,12 @@ Popup {
         })
     }
 
-    component Lbl: Text {
+    component Lbl: Text { textFormat: Text.PlainText;
         Layout.fillWidth: true
         font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.Bold; font.letterSpacing: 0.8
         color: app.th.helm ? app.th.c1 : app.th.muted
     }
-    component Hint: Text {
+    component Hint: Text { textFormat: Text.PlainText;
         Layout.fillWidth: true; wrapMode: Text.WordWrap
         font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
     }
@@ -180,7 +180,7 @@ Popup {
             Rectangle { anchors.right: parent.right; width: app.th.cardRadius; height: parent.height; color: app.th.soft }
             ColumnLayout {
                 anchors.fill: parent; anchors.margins: 12; anchors.topMargin: 16; spacing: 4
-                Text { Layout.leftMargin: 6; Layout.bottomMargin: 8; text: app.th.up("New skill"); font.family: app.th.font; font.pixelSize: app.fs(16)
+                Text { textFormat: Text.PlainText; Layout.leftMargin: 6; Layout.bottomMargin: 8; text: app.th.up("New skill"); font.family: app.th.font; font.pixelSize: app.fs(16)
                        font.weight: Font.Bold; font.letterSpacing: app.th.caps ? 1.5 : 0; color: app.th.text }
                 Repeater {
                     model: wz.stepDefs
@@ -196,11 +196,11 @@ Popup {
                                 width: 22; height: 22; radius: app.th.helm ? 3 : 11
                                 color: parent.parent.done ? app.th.primary : "transparent"
                                 border.width: 2; border.color: index <= wz.step ? app.th.primary : app.th.line
-                                Text { anchors.centerIn: parent; text: parent.parent.parent.done ? "✓" : String(index + 1)
+                                Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: parent.parent.parent.done ? "✓" : String(index + 1)
                                        font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold
                                        color: parent.parent.parent.done ? app.th.inkAccent : app.th.text }
                             }
-                            Text { anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; font.family: app.th.font; font.pixelSize: app.fs(13)
+                            Text { textFormat: Text.PlainText; anchors.verticalCenter: parent.verticalCenter; text: modelData[0]; font.family: app.th.font; font.pixelSize: app.fs(13)
                                    font.weight: parent.parent.cur ? Font.Bold : Font.Normal; color: app.th.text }
                         }
                         MouseArea { id: sma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -218,7 +218,7 @@ Popup {
             Layout.margins: 20; Layout.leftMargin: 24; Layout.rightMargin: 24
             spacing: 10
             Hint { text: "Step " + (wz.step + 1) + " of 6" }
-            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: wz.stepDefs[wz.step][1]
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: wz.stepDefs[wz.step][1]
                    font.family: app.th.font; font.pixelSize: app.fs(20); font.weight: Font.Bold; color: app.th.text }
             Hint { font.pixelSize: app.fs(13); text: wz.stepDefs[wz.step][2] }
 
@@ -246,7 +246,7 @@ Popup {
                 Rectangle {
                     Layout.fillWidth: true; implicitHeight: ovl.implicitHeight + 18; radius: app.th.radius
                     color: "transparent"; border.width: 1; border.color: app.th.line
-                    Text {
+                    Text { textFormat: Text.PlainText;
                         id: ovl; x: 10; y: 9; width: parent.width - 20; wrapMode: Text.WordWrap
                         font.family: app.th.font; font.pixelSize: app.fs(13)
                         readonly property var o: wz.overlap
@@ -292,8 +292,8 @@ Popup {
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 0
-                                    Text { text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
-                                    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: modelData[2]; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                                    Text { textFormat: Text.PlainText; text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: modelData[2]; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                                 }
                             }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -314,21 +314,21 @@ Popup {
                     visible: wz.tried; Layout.fillWidth: true; spacing: 5
                     readonly property var hits: wz.keyHits()
                     RowLayout { Layout.fillWidth: true; spacing: 8
-                        Text { Layout.preferredWidth: 16; text: parent.parent.hits.length ? "✓" : "⚠"; font.pixelSize: app.fs(13); font.weight: Font.Bold
+                        Text { textFormat: Text.PlainText; Layout.preferredWidth: 16; text: parent.parent.hits.length ? "✓" : "⚠"; font.pixelSize: app.fs(13); font.weight: Font.Bold
                                color: parent.parent.hits.length ? app.th.good : app.th.amber }
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text
                                text: parent.parent.hits.length ? "Your request uses the trigger words " + parent.parent.hits.map(function(k) { return "“" + k + "”" }).join(", ") + ", so this skill would be picked."
                                                                : "None of the trigger words are in this request, so this skill might not be picked. Add the words you would really say in step 2." } }
                     RowLayout { Layout.fillWidth: true; spacing: 8
                         visible: (wz.tryHits || []).length > 0
                         Text { Layout.preferredWidth: 16; text: "i"; font.pixelSize: app.fs(13); font.weight: Font.Bold; color: app.th.muted }
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text
                                text: "Other skills the picker would also look at: " + (wz.tryHits || []).slice(0, 4).map(function(c) { return c.name }).join(", ") + "." } }
                     Repeater {
                         model: wz.preview ? (wz.preview.warnings || []) : []
                         RowLayout { Layout.fillWidth: true; spacing: 8
                             Text { Layout.preferredWidth: 16; text: "⚠"; font.pixelSize: app.fs(13); color: app.th.amber }
-                            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: modelData; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.amberText } }
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: modelData; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.amberText } }
                     }
                     RowLayout { Layout.fillWidth: true; spacing: 8
                         Text { Layout.preferredWidth: 16; text: "i"; font.pixelSize: app.fs(13); font.weight: Font.Bold; color: app.th.muted }
@@ -344,12 +344,12 @@ Popup {
                       text: wz.preview ? wz.preview.text : (wz.busy ? "Putting the skill together…" : "") }
                 Repeater {
                     model: wz.preview ? (wz.preview.warnings || []) : []
-                    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "⚠ " + modelData; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "⚠ " + modelData; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
                 }
                 Hint { text: "“permissions” lists the tools the steps name. It only describes the skill: each use still asks you." }
             }
             Item { Layout.fillHeight: wz.step !== 2 && wz.step !== 3 && wz.step !== 5 }
-            Text { visible: wz.msg !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: wz.msg
+            Text { textFormat: Text.PlainText; visible: wz.msg !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: wz.msg
                    font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.danger }
             RowLayout {
                 Layout.fillWidth: true; spacing: 8

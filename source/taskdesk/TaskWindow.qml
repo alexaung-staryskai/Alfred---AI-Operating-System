@@ -53,7 +53,7 @@ Window {
                                 color: app.frozen ? app.th.danger : app.th.amber
                                 SequentialAnimation on opacity { running: tw.actingHere && app.motion; loops: Animation.Infinite
                                     NumberAnimation { to: 0.35; duration: 600 } NumberAnimation { to: 1; duration: 600 } } }
-                    Text {
+                    Text { textFormat: Text.PlainText;
                         Layout.fillWidth: true; elide: Text.ElideRight
                         text: app.frozen ? "All AI actions are stopped. Resume all is on the desk's top bar."
                                          : "AI is acting" + (app.acting && app.acting.what ? " · " + app.acting.what : "")

@@ -230,7 +230,7 @@ Item {
                 Rectangle { visible: pl.glyph === "done"; anchors.centerIn: parent; width: 12; height: 12; radius: 6; color: app.th.good
                             Text { anchors.centerIn: parent; text: "✓"; font.pixelSize: 8; font.weight: Font.Bold; color: app.th.inkGood } }
             }
-            Text { text: pl.text; anchors.verticalCenter: parent.verticalCenter; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
+            Text { textFormat: Text.PlainText; text: pl.text; anchors.verticalCenter: parent.verticalCenter; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
             Text { visible: pl.n !== ""; text: pl.n; anchors.verticalCenter: parent.verticalCenter; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
         }
         MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pl.clicked() }
@@ -277,7 +277,7 @@ Item {
                     delegate: RowLayout {
                         Layout.fillWidth: true; spacing: 10
                         Text { Layout.preferredWidth: 46; text: modelData.time || ""; elide: Text.ElideRight; font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.muted }
-                        Text { Layout.fillWidth: true; text: modelData.title || ""; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData.title || ""; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                     }
                 }
                 Text { visible: !(hm.today.coming || []).length; text: "Nothing on your calendar today."
@@ -326,10 +326,10 @@ Item {
                             readonly property string val: bars ? "" : String(modelData.value === undefined || modelData.value === null ? "" : modelData.value)
                             ColumnLayout {
                                 id: pcol; x: 12; y: 10; width: parent.width - 24; spacing: 2
-                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.title || ""; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
-                                Text { visible: !parent.parent.bars && parent.parent.val.length <= 8; Layout.fillWidth: true; elide: Text.ElideRight
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.title || ""; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                                Text { textFormat: Text.PlainText; visible: !parent.parent.bars && parent.parent.val.length <= 8; Layout.fillWidth: true; elide: Text.ElideRight
                                        text: parent.parent.val; font.family: app.th.mono; font.pixelSize: 24; font.weight: Font.DemiBold; color: app.th.text }
-                                Text { visible: !parent.parent.bars && parent.parent.val.length > 8; Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                                Text { textFormat: Text.PlainText; visible: !parent.parent.bars && parent.parent.val.length > 8; Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                                        text: parent.parent.val; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                                 RowLayout {
                                     visible: parent.parent.bars; Layout.fillWidth: true; Layout.preferredHeight: 30; Layout.topMargin: 4; Layout.bottomMargin: 4; spacing: 4
@@ -341,7 +341,7 @@ Item {
                                                         height: Math.max(2, parent.height * modelData / parent.parent.mx) } }
                                     }
                                 }
-                                Text { visible: !!modelData.when; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.when || ""
+                                Text { textFormat: Text.PlainText; visible: !!modelData.when; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.when || ""
                                        font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                             }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: hm.openTask(modelData.id) }
@@ -375,11 +375,11 @@ Item {
                     radius: app.th.cardRadius; color: app.th.amberSoft; border.width: 1.5; border.color: app.th.amber
                     ColumnLayout {
                         id: ncol; x: 12; y: 12; width: parent.width - 24; spacing: 2
-                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                                text: hm.needTitle(parent.parent.p); font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.amberText }
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight; visible: text !== ""; wrapMode: Text.Wrap; maximumLineCount: 3
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; visible: text !== ""; wrapMode: Text.Wrap; maximumLineCount: 3
                                text: hm.needSub(parent.parent.p); font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
-                        Text { Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.Wrap; visible: text !== ""
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.Wrap; visible: text !== ""
                                text: hm.needWarn(parent.parent.p); font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold
                                color: app.th.amberText }
                         // v0.7: a policy's Ask me: two buttons only you can press (the AI can't, and a routine waits)
@@ -424,7 +424,7 @@ Item {
                 ColumnLayout {
                     id: rcol; x: 12; y: 12; width: parent.width - 24; spacing: 8
                     Text { text: "Remember this?"; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.text }
-                    Text { Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                            text: hm.ask ? hm.ask.title + " is done. Should I keep what it learned in Memory?" : ""
                            font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                     Text { Layout.fillWidth: true; visible: !!hm.ask && hm.ask.tainted; wrapMode: Text.Wrap
@@ -434,7 +434,7 @@ Item {
                         Layout.fillWidth: true; spacing: 2; leftPadding: 4
                         Repeater {
                             model: hm.askLines || []
-                            delegate: Text { width: rcol.width - 4; wrapMode: Text.Wrap; maximumLineCount: 4; elide: Text.ElideRight; text: "• " + modelData
+                            delegate: Text { textFormat: Text.PlainText; width: rcol.width - 4; wrapMode: Text.Wrap; maximumLineCount: 4; elide: Text.ElideRight; text: "• " + modelData
                                              font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                         }
                         Text { visible: hm.askLines === null; text: "Picking what is worth keeping…"
@@ -474,7 +474,7 @@ Item {
                 RowLayout {
                     id: lrow; x: 10; width: parent.width - 20; anchors.verticalCenter: parent.verticalCenter; spacing: 8
                     Rectangle { visible: !!parent.parent.last && parent.parent.last.state === "yes"; width: 8; height: 8; radius: 4; color: ring.col.mem }
-                    Text { Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                            text: !parent.parent.last ? "" : parent.parent.last.state === "yes" ? "Saved to Memory: " + parent.parent.last.name
                                  : "Not saved. Nothing from this task went to Memory."
                            font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
@@ -492,7 +492,7 @@ Item {
                         readonly property string stt: app.frozen ? "Frozen" : String(modelData.state || "")
                         RowLayout {
                             Layout.fillWidth: true; spacing: 6
-                            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.title || ""
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.title || ""
                                    font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text
                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: hm.openTask(modelData.id) } }
                             Text { Layout.maximumWidth: 140; elide: Text.ElideRight; text: parent.parent.stt
@@ -523,7 +523,7 @@ Item {
                             Column {
                                 anchors.centerIn: parent; width: parent.width - 6; spacing: 3
                                 LineIcon { anchors.horizontalCenter: parent.horizontalCenter; name: hm.iconFor(sk); ink: app.th.primary }
-                                Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: sk.label || sk.name || ""
+                                Text { textFormat: Text.PlainText; width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: sk.label || sk.name || ""
                                        font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
                             }
                             MouseArea { id: skma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -552,10 +552,10 @@ Item {
                         Layout.fillWidth: true; spacing: 0
                         RowLayout {
                             Layout.fillWidth: true; Layout.topMargin: 5; Layout.bottomMargin: 5; spacing: 8
-                            Text { Layout.fillWidth: true; Layout.preferredWidth: 52; elide: Text.ElideRight; text: modelData.title || ""
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; Layout.preferredWidth: 52; elide: Text.ElideRight; text: modelData.title || ""
                                    font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Medium; color: app.th.text
                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: hm.openTask(modelData.id) } }
-                            Text { Layout.fillWidth: true; Layout.preferredWidth: 26; elide: Text.ElideRight; text: modelData.when || ""
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; Layout.preferredWidth: 26; elide: Text.ElideRight; text: modelData.when || ""
                                    font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                             Text { Layout.fillWidth: true; Layout.preferredWidth: 22; elide: Text.ElideRight; text: modelData.next || ""
                                    font.family: modelData.next === "Done" ? app.th.font : app.th.mono; font.pixelSize: app.fs(13)
@@ -727,7 +727,7 @@ Item {
                         height: Math.max(26, (modelData.b - modelData.a) / (tline.hi - tline.lo) * tline.plotH)
                         visible: x + width < tline.width
                         radius: app.th.radius; color: modelData.col
-                        Text { x: 8; y: 4; width: parent.width - 16; elide: Text.ElideRight; text: modelData.title
+                        Text { textFormat: Text.PlainText; x: 8; y: 4; width: parent.width - 16; elide: Text.ElideRight; text: modelData.title
                                font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.inkSeries }
                         MouseArea { anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.openDetails(modelData.id)
                                     ToolTip.visible: containsMouse; ToolTip.delay: 300; ToolTip.text: modelData.title }
@@ -791,9 +791,9 @@ Item {
                     Layout.fillWidth: true; spacing: 10
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 0
-                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: tcard.n.name || ""
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: tcard.n.name || ""
                                font.family: app.th.font; font.pixelSize: app.fs(18); font.weight: Font.Bold; color: app.th.text }
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: tcard.n.line || ""
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: tcard.n.line || ""
                                font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                     }
                     Rectangle {
@@ -811,7 +811,7 @@ Item {
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: hm.cardNode = null }
                     }
                 }
-                Text {
+                Text { textFormat: Text.PlainText;
                     Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 4; elide: Text.ElideRight; visible: text !== ""
                     text: {
                         if (tcard.n.kind === "dot") {

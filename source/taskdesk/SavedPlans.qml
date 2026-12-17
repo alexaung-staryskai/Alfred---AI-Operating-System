@@ -47,14 +47,14 @@ Panel {
                 Rectangle { Layout.fillWidth: true; height: 1; color: app.th.line; visible: index > 0 }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
-                    Text { Layout.fillWidth: true; text: modelData.title; elide: Text.ElideRight
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData.title; elide: Text.ElideRight
                            font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
                     Btn { small: true; kind: "ghost"; text: "Delete"; onClicked: sv.del({ id: modelData.id }) }
                 }
-                Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap
                        text: modelData.steps.map(function(s, i) { return (i + 1) + ". " + s.label + ": " + s.text }).join("\n")
                        font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
-                Text { Layout.fillWidth: true
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true
                        text: "Saved " + Qt.formatDate(new Date(modelData.created * 1000), "d MMM yyyy") + " · used "
                              + (modelData.used === 1 ? "once" : modelData.used + " times")
                        font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }

@@ -74,15 +74,15 @@ Item {
     }
     function levelWords(l) { return l === "edit" ? "Ask to edit" : l === "off" ? "Off" : "Read only" }
 
-    component Note: Text {
+    component Note: Text { textFormat: Text.PlainText;
         Layout.fillWidth: true; wrapMode: Text.WordWrap
         font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
     }
-    component Head: Text {
+    component Head: Text { textFormat: Text.PlainText;
         Layout.fillWidth: true; elide: Text.ElideRight
         font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold; color: app.th.text
     }
-    component Name: Text {
+    component Name: Text { textFormat: Text.PlainText;
         font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text
     }
     component Tag: Rectangle {
@@ -91,7 +91,7 @@ Item {
         Layout.alignment: Qt.AlignVCenter | Qt.AlignRight
         implicitHeight: 20; implicitWidth: tgt.implicitWidth + 14; radius: app.th.helm ? 2 : 10
         color: Qt.rgba(ink.r, ink.g, ink.b, 0.14)
-        Text { id: tgt; anchors.centerIn: parent; text: app.th.up(parent.text); font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold
+        Text { textFormat: Text.PlainText; id: tgt; anchors.centerIn: parent; text: app.th.up(parent.text); font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold
                font.letterSpacing: app.th.caps ? 0.6 : 0; color: parent.ink }
     }
     component Sep: Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: app.th.line }
@@ -140,7 +140,7 @@ Item {
                         Note { text: cs.google ? "A client ID and secret from your own Google Cloud project, of type Desktop app."
                                      : cs.sid === "microsoft" ? "An app registration from Microsoft Entra, for personal and work accounts."
                                      : "An app from the Zoom App Marketplace, with user-level access." }
-                        Text { text: cs.sid === "microsoft" ? "Application (client) ID" : "Client ID"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
+                        Text { textFormat: Text.PlainText; text: cs.sid === "microsoft" ? "Application (client) ID" : "Client ID"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
                         Field { id: cidBox; Layout.fillWidth: true
                                 placeholder: cs.own.client_id !== "" ? cs.own.client_id : cs.google ? "1234567890-abc.apps.googleusercontent.com" : "Client ID" }
                         Text { visible: !!(cs.row && cs.row.needs_secret); text: "Client secret"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
@@ -155,7 +155,7 @@ Item {
                             Btn { small: true; kind: "ghost"; text: cs.stepsOpen ? "Hide the steps" : "How to get these"; onClicked: cs.stepsOpen = !cs.stepsOpen } }
                         Repeater {
                             model: cs.stepsOpen && cs.row ? cs.row.how : []
-                            delegate: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: (index + 1) + ". " + modelData
+                            delegate: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: (index + 1) + ". " + modelData
                                              font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
                         }
                         Note { visible: cs.stepsOpen; text: "The full steps are in the Connectors guide (CONNECTORS.md in /opt/aios/docs)." }
