@@ -301,8 +301,14 @@ Details, the order of checks, how to test it and the routes that are still open:
 the names stay as they were: the `aios` account, the `aiosd` service, `/opt/aios`, `/var/lib/aios`, the ISO volume
 label `AIOS_LIVE`. The ISO is `svareon-<version>-<distro>-<arch>.iso`. The logos are in `/opt/aios/taskdesk/brand/`.
 
-**Themes.** Four: Default (light), HUD, Helm and **Aurora** (midnight blue, teal for actions, gold for Needs you
-and for the light that shows the AI is acting). Every text colour pair is at least 4.5:1. A **new** install starts
+**Themes.** Three: Default (light), Helm and **Aurora** (midnight blue, teal for actions, gold for Needs you
+and for the light that shows the AI is acting). v0.8.2 took out HUD: a computer saved on HUD opens on Default at its
+next start. Every text colour pair is at least 4.5:1 (tests/look082_test.py checks every theme's palette). Window
+frames (title bar, border and buttons of task windows, the editor and other apps) follow the theme: each theme has a
+labwc frame style in `/usr/share/themes/Svareon-<Theme>`, and changing the theme writes its name into
+`~/.config/labwc/rc.xml` and reloads labwc, so open windows recolour at once. Windows move by their title bar or with
+Super and a drag anywhere in them; new windows open where they overlap others least; Super+Home brings every window
+back on screen. A **new** install starts
 on Aurora; a computer that ran an older version keeps the theme it had (Default if none was picked; the service
 writes that once at its first v0.7 start). People change it in the menu (Look > Themes) or Settings > Appearance.
 The theme, the Deck wallpaper and "Don't show this again" on the welcome screen are plain screen preferences: they
@@ -310,7 +316,7 @@ never ask for the password, and the AI can't change them (they are settings, whi
 
 | Setting | Where it's kept | Default |
 |---|---|---|
-| Theme (`theme`: `default`, `hud`, `helm`, `aurora`) | settings in `aios.db` | Aurora on a new install |
+| Theme (`theme`: `default`, `helm`, `aurora`; a saved `hud` reads as `default`) | settings in `aios.db` | Aurora on a new install |
 | Welcome screen hidden (`welcome_hidden`) | settings in `aios.db` | off; Help in the menu has **Show welcome screen** |
 | Deck wallpaper (`wall`) | `deck.json` in the data folder | Wave glow |
 | Change the Deck picture every morning (`daily`) | `deck.json` | off |
