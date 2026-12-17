@@ -68,7 +68,7 @@ PKGS="systemd-sysv udev dbus dbus-user-session sudo locales tzdata ca-certificat
   network-manager iproute2 iputils-ping wpasupplicant
   python3 sqlite3 parted e2fsprogs dosfstools rsync
   plymouth polkitd pkexec lxqt-policykit
-  bubblewrap libvulkan1 grub2-common $GRUB_PKGS iw wireless-regdb swaylock
+  bubblewrap passt systemd-zram-generator libvulkan1 grub2-common $GRUB_PKGS iw wireless-regdb swaylock
   labwc swaybg foot xwayland wlr-randr grim xdg-utils xdg-desktop-portal xdg-desktop-portal-gtk
   pcmanfm-qt qtwayland5 qt5ct qt6-wayland qml-qt6 qml6-module-qtquick qml6-module-qtquick-controls
   qml6-module-qtquick-layouts qml6-module-qtquick-window qml6-module-qtquick-templates
