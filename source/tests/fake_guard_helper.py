@@ -18,6 +18,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REAL = os.path.join(HERE, "..", "overlay", "opt", "aios", "bin", "aios-guard-save")
+if not os.path.isfile(REAL):        # v0.8.2 (bug GT-1): on an installed system (/opt/aios/tests) there is no overlay
+    REAL = os.path.join(HERE, "..", "bin", "aios-guard-save")
 
 
 def main():

@@ -45,6 +45,14 @@ def check(name, ok, detail=""):
 
 
 # ================================================================ part 1: the pieces
+def shipped(rel):
+    """A file the image ships: from the source tree's overlay, or, on an installed system (/opt/aios has no overlay
+    folder), where the image put it (v0.8.2, bug GT-1: the suite must run on real hardware too). AIOS_TEST_ROOT stands
+    in for / when a test lays out an installed system in a folder."""
+    src = os.path.join(a.src, "overlay", rel)
+    return src if os.path.isdir(os.path.join(a.src, "overlay")) else os.path.join(os.environ.get("AIOS_TEST_ROOT") or "/", rel)
+
+
 sys.path.insert(0, os.path.join(a.src, "aiosd"))
 import guard  # noqa: E402
 import guardstore  # noqa: E402
@@ -102,7 +110,7 @@ os.chmod(tf, 0o644)
 if os.getuid() == 0:   # tests run as root here: give the file to an ordinary account, as the AI's own files would be
     os.chown(tf, 65534, 65534)
 check("layer 3: a protected file owned by the AI's own account is not trusted", not guardstore._trusted(tf))
-pol = os.path.join(a.src, "overlay/usr/share/polkit-1/actions/org.svareon.guard.policy")
+pol = shipped("usr/share/polkit-1/actions/org.svareon.guard.policy")
 root = ET.parse(pol).getroot()
 acts = root.findall("action")
 check("polkit: one action per protected area, each runs only the helper with its area",
@@ -111,7 +119,7 @@ check("polkit: one action per protected area, each runs only the helper with its
 check("polkit: every save asks for the password (auth_self, never kept), never for inactive or remote sessions",
       all(x.find("defaults/allow_active").text == "auth_self" and x.find("defaults/allow_any").text == "no"
           and x.find("defaults/allow_inactive").text == "no" for x in acts) and "_keep" not in open(pol).read())
-helper = os.path.join(a.src, "overlay/opt/aios/bin/aios-guard-save")
+helper = shipped("opt/aios/bin/aios-guard-save")
 tdir = os.path.join(HOME, ".helper-check")
 env = {"PATH": "/usr/bin:/bin", "AIOS_GUARD_TEST_DIR": tdir}
 r = subprocess.run([sys.executable, "-I", helper, "profile"], input=json.dumps({"data": {"prompt": "x" * 4001}}).encode(),

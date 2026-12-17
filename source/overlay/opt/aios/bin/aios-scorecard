@@ -1,0 +1,5 @@
+#!/bin/sh
+# The real-model scorecard (v0.8.2): model test, routing (three sets), task success, speed, memory and the guard suite,
+# against the model Svareon has loaded. Saves a JSON file and a short summary in ~/Documents. See: aios-scorecard --help
+# Licensed under the Apache License, Version 2.0.
+exec python3 /opt/aios/tests/model-eval/scorecard.py "$@"

@@ -16,12 +16,16 @@ ColumnLayout {
     readonly property bool asking: req.kind === "policy.ask"
     readonly property var steps: p.steps || ["Policy check", "Injection guard", "Understand", "Plan", "Working", "Check answer", "Done"]
     spacing: 6
+    // v0.8.2: a step the service reports as skipped (Check answer when no answered check ran) is drawn as a dash
+    function skip(i) { return (p.skipped || []).indexOf(i) >= 0 }
     function inkOf(i) {
+        if (skip(i)) return app.th.muted
         if (i < p.stage || (i === p.stage && p.mark === "done")) return app.th.good
         if (i === p.stage) return p.mark === "stop" || p.mark === "fail" ? app.th.danger : p.mark === "wait" ? app.th.amberText : app.th.accent
         return app.th.muted
     }
     function markOf(i) {
+        if (skip(i)) return "–"
         if (i < p.stage || (i === p.stage && p.mark === "done")) return "✓"
         if (i === p.stage) return p.mark === "fail" ? "✕" : p.mark === "stop" ? "■" : p.mark === "wait" ? "!" : "●"
         return "○"
@@ -39,7 +43,7 @@ ColumnLayout {
                     Row { anchors.centerIn: parent; spacing: 5
                         Text { text: pc.markOf(index); font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold; color: pc.inkOf(index) }
                         Text { id: sl; text: modelData; font.family: app.th.font; font.pixelSize: app.fs(11.5)
-                               font.weight: index === pc.p.stage ? Font.DemiBold : Font.Normal; color: index <= pc.p.stage ? app.th.text : app.th.muted } }
+                               font.weight: index === pc.p.stage ? Font.DemiBold : Font.Normal; color: index <= pc.p.stage && !pc.skip(index) ? app.th.text : app.th.muted } }
                 }
                 Rectangle { visible: index < pc.steps.length - 1; width: 10; height: 1; anchors.verticalCenter: parent.verticalCenter; color: app.th.line }
             }

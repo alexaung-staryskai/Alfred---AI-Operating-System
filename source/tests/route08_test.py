@@ -154,7 +154,7 @@ import websearch as ws  # noqa: E402
 
 rs = json.load(open(os.path.join(a.src, "tests", "fixtures", "routing-set.json")))["asks"]
 check("routing set: 35 asks, 5 for each of the 7 kinds (Writing since v0.8.1)", len(rs) == 35 and all(sum(1 for x in rs if x["kind"] == k) == 5
-                                                                  for k in intent.KINDS))
+                                                                  for k in ("news", "mail", "site", "files", "system", "write", "general")))
 check("routing set: Alex's three asks of 15 Dec are in it", sum(1 for x in rs if x.get("alex")) == 3 and
       any(x["ask"] == "give me today's news about singapore" for x in rs) and
       any(x["ask"] == "use firefox and search publicly accessible RSS feeds on google.com" for x in rs))
@@ -368,6 +368,10 @@ check("...the card shows the routes and that the feeds answered",
       "Read your news feeds (CNA · Latest news)" in st, st[:800])
 check("...and only the feed was asked for", {x["path"] for x in flog()} == {"/api/v1/rss-outbound-feed"}, flog())
 check("...and the card says what the AI could use", "What the AI could use: no web search · 1 news feed · no Firefox" in st, st[:900])
+pol = (d or {}).get("policy") or {}
+check("v0.8.2 (RB-3): ...the route bar's Check answer step lit when the answered check ran, with its note",
+      pol.get("answer_check") == "yes" and pol.get("skipped") == [] and pol.get("mark") == "done"
+      and any(n.get("who") == "Check answer:" for n in pol.get("notes", [])), pol)
 
 order(["tavily"])
 call("POST", "/api/search/key", {"service": "tavily", "key": KEY_T})
