@@ -202,7 +202,7 @@ class PhoneServer:
             t = str(self.a.theme() or "default")
         except Exception:  # noqa: BLE001
             t = "default"
-        return "helm" if t in ("helm", "hud") else "aurora" if t == "aurora" else "default"
+        return t if t in ("helm", "aurora") else "default"     # v0.8.2: three themes; HUD is now Default
 
     def _guard(self):
         try:

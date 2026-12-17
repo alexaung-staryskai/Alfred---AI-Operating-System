@@ -12,7 +12,7 @@ fresh   a new data folder: the theme starts on Aurora; every theme saves without
         your own picture alone and does nothing when the switch is off. Ends on Helm with the box ticked.
 again   the same data folder after a restart: Helm and welcome_hidden are kept, so is the daily switch.
 older   a data folder from an older version (its settings have no theme): the theme is Default, and saved.
-static  the files: the photos (JPEG, 1920x1080, 150 to 600 KB) and their credits, the logos, the four themes
+static  the files: the photos (JPEG, 1920x1080, 150 to 600 KB) and their credits, the logos, the three themes
         in the desk and in aiosd, no "Agent-OS" left on screens, the boot menu theme and start-up screen.
 Prints "RESULT n/m passed" and exits non-zero when anything fails.
 
@@ -43,7 +43,7 @@ res = []
 SCALE = max(1.0, float(os.environ.get("AIOS_TEST_TIMEOUT_SCALE") or 1))
 TOKEN = os.environ.get("AIOS_TOKEN", "")
 PHOTOS = ["wave-glow", "swirl", "ribbon", "constellation", "star-arc", "orbit", "northern-lights", "glass-panes"]
-THEMES = ["default", "hud", "helm", "aurora"]
+THEMES = ["default", "helm", "aurora"]     # v0.8.2: HUD removed (tests/look082_test.py checks a saved HUD)
 
 
 def call(method, path, body=None):
@@ -234,16 +234,16 @@ else:
     for n in ("wings-dark.png", "wings-light.png", "svareon-horizontal-dark.png", "svareon-stacked-dark.png"):
         check(f"the logo {n} is in taskdesk/brand", png_size(os.path.join(a.src, "taskdesk", "brand", n)) is not None)
     m = read("taskdesk/main.qml")
-    check("the desk has the four themes (Default, HUD, Helm, Aurora)",
-          all(f'["{t}"' in m for t in THEMES) and "ThemesMenu" in m)
+    check("the desk has the three themes (Default, Helm, Aurora; v0.8.2 took HUD out)",
+          all(f'["{t}"' in m for t in THEMES) and '["hud"' not in m and "ThemesMenu" in m)
     check("the Aurora colours are in the desk", all(c in m for c in ("#071B33", "#0D2747", "#00BFA5", "#D4AF37", "#E8EDF3")))
     # v0.8 (build step 3i): Themes moved from the menu's Look section into Settings > Look > Appearance and themes
     check("the app menu shows the wings and one Settings row; Themes are under Settings > Look (no swatch row)",
           "wings-dark.png" in m and "themesRow" in m and 'text: "LOOK"' not in m
           and '"Look"' in read("taskdesk/settingsnav.js") and "Appearance and themes" in read("taskdesk/settingsnav.js"))
     look = read("aiosd/look.py")
-    check("aiosd knows the four themes and starts new installs on Aurora",
-          'THEMES = ("default", "hud", "helm", "aurora")' in look and 'NEW_INSTALL_THEME = "aurora"' in look)
+    check("aiosd knows the three themes and starts new installs on Aurora",
+          'THEMES = ("default", "helm", "aurora")' in look and 'NEW_INSTALL_THEME = "aurora"' in look)
     check("the phone page has Aurora too", ".th-aurora" in read("aiosd/web/phone/style.css"))
 
     left = []

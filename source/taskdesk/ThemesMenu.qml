@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 
-// v0.7: the Themes side menu (app menu > Look > Themes). The four themes, each with a small
+// v0.7: the Themes side menu (app menu > Look > Themes). The themes (v0.8.2: three), each with a small
 // preview (background, card, action and needs-you colours) and a tick on the one in use,
 // then a row to Settings, Appearance for the wallpaper and the rest.
 // Licensed under the Apache License, Version 2.0. See LICENSE.
