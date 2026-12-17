@@ -53,6 +53,7 @@ import homemap  # noqa: E402
 import memfind  # noqa: E402
 import settings08  # noqa: E402
 import safewrite  # noqa: E402
+import enginelife  # noqa: E402
 import taskclose  # noqa: E402
 import tasklinks  # noqa: E402
 import addons as addonmod  # noqa: E402
@@ -1153,13 +1154,14 @@ class Runtime:
             self.gpu = bool(gpu.driver_version()) and self.svc.store.setting("use_gpu", True)
             args = llama_args(path, LLAMA_PORT, self.ctx(), self.threads(), self.draft_path, self.gpu)
             extra = os.environ.get("AIOS_LLAMA_ARGS", "").split()
+            enginelife.prepare(self.log_path, LLAMA_PORT, LLAMA_BIN)   # v0.8.2: no engine left from before (EN-2), log capped (LOG-1)
             try:
                 log_off = os.path.getsize(self.log_path)
             except OSError:
                 log_off = 0
             logf = open(self.log_path, "ab")
-            self.proc = subprocess.Popen(args + extra, stdout=logf, stderr=subprocess.STDOUT,
-                                         start_new_session=True)
+            self.proc = enginelife.popen(args + extra, LLAMA_PORT, self.log_path, stdout=logf, stderr=subprocess.STDOUT,
+                                         start_new_session=True)     # v0.8.2 (EN-2): stops when the service does
             # v0.5: how far the load has got, for the progress card
             self.tracker = loadprogress.Tracker(self.proc.pid, path, self.log_path)
             self.tracker.log_off = log_off
