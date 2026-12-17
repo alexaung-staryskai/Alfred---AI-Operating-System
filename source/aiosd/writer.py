@@ -160,7 +160,8 @@ class Bridge:
         if self.proc and self.proc.poll() is None:
             return
         py = os.environ.get("AIOS_UNO_PYTHON") or "python3"
-        self.proc = subprocess.Popen([py, os.path.join(HERE, "writer_uno.py")], stdin=subprocess.PIPE,
+        # v0.8.2: -s: the user's own site folder (.pth files) never loads into the helper
+        self.proc = subprocess.Popen([py, "-s", os.path.join(HERE, "writer_uno.py")], stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
 
     def call(self, op, **kw):

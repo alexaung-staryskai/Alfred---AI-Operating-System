@@ -53,7 +53,9 @@ DESK_ONLY = re.compile(
     r"connections(/.*)?|connectors/.*|git/.*|mail/accounts(/.*)?|cloud/(key|model)|"
     r"phone(/.*)?|telegram(/.*)?|totp/.*|install|storage/setup|network/.*|timezone|gpu/install|power|"
     r"models/(use|use_small|speedcheck)|skills/(?!wizard$|try$)[a-z0-9-]+|system|display(/.*)?|addons(/.*)?|"
-    r"account/password|grants(/.*)?|desk/hello)$")
+    r"account/password|grants(/.*)?|desk/hello|"
+    # v0.8.2: memory notes: which are always given to the AI, and pinning, are set only from the desk
+    r"memory(/\d+|/consolidate)?|notes/(note|rename))$")
 # GET calls that only the desk may make too
 DESK_ONLY_GET = re.compile(r"^/api/desk/hello$")
 DECIDE = re.compile(r"^/api/tasks/[0-9a-f]+/decide$")

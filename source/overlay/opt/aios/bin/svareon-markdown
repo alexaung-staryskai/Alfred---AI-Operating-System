@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3 -I
 """svareon-markdown: open Markdown files in Svareon's built-in editor (v0.8). It is the default app for .md files
 (svareon-markdown.desktop), so Files, xdg-open and a double-click all come here. The editor is a window of the desk:
 this only asks the AI service, with the desk's key, to open each file; the service checks the place first (Svareon's

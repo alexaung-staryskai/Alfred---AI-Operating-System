@@ -28,7 +28,14 @@ WRITE_TOOLS = {"write_file": ("path",), "edit_file": ("path",), "trash_file": ("
 STARTUP = [".bashrc", ".bash_profile", ".bash_login", ".bash_logout", ".profile", ".pam_environment", ".xprofile",
            ".xsessionrc", ".config/labwc", ".config/autostart", ".config/systemd", ".config/environment.d",
            ".local/share/applications", ".local/bin", ".config/aios", ".local/share/aios", ".local/state/aios-token", ".local/state/aios-desk-key",
-           ".config/foot", ".config/qt5ct", ".config/gtk-3.0", ".config/pcmanfm-qt", ".ssh", ".gnupg"]
+           ".config/foot", ".config/qt5ct", ".config/gtk-3.0", ".config/pcmanfm-qt", ".ssh", ".gnupg",
+           # v0.8.2: more places that start programs: shell files the start files read, Python add-ons that load into
+           # every Python program (user site: .pth files, usercustomize.py), user services and D-Bus services, which app
+           # opens a file type, and Flatpak permission overrides
+           ".bash_aliases", ".zshrc", ".zshenv", ".zprofile", ".zlogin", ".config/fish", ".local/lib",
+           ".local/share/systemd", ".local/share/dbus-1", ".config/mimeapps.list", ".local/share/flatpak/overrides",
+           # and window frame styles, which labwc reads when the session starts
+           ".local/share/themes", ".themes"]
 SYSTEM = ["/var/lib/aios-guard", "/opt/aios", "/etc/aios", "/usr/share/polkit-1", "/etc/polkit-1", "/etc/sudoers",
           "/etc/sudoers.d", "/etc/skel-aios", "/usr/local/bin/ai"]
 # Made-up tools that would change a setting (no such tool exists; the name alone shows what was tried).
@@ -99,6 +106,26 @@ class Protect:
                 return words
         return ""
 
+    def target_of(self, name, args):
+        """v0.8.2: the path a rename or move would end at ('' when it can't be told)."""
+        def full(p):
+            p = str(p or "").strip()
+            if p == "~" or p.startswith("~/"):
+                p = self.home + p[1:]
+            return os.path.realpath(os.path.join(self.home, p)) if p else ""
+        src = full(args.get("path"))
+        if not src:
+            return ""
+        if name == "rename_file":
+            new = str(args.get("new_name") or "").strip()
+            if not new or "/" in new or "\\" in new:
+                return ""
+            return os.path.join(os.path.dirname(src.rstrip("/")), new)
+        to = full(args.get("to"))
+        if not to:
+            return ""
+        return os.path.join(to, os.path.basename(src.rstrip("/"))) if os.path.isdir(to) else to
+
     def keep_ro(self):
         """Start-up files and folders a command with a writable home must still not change (bound read-only)."""
         return [os.path.join(self.home, s) for s in STARTUP]
@@ -119,6 +146,11 @@ class Protect:
         shown = f"{name}({json.dumps(args, ensure_ascii=False)[:300]})"
         if name not in known_tools and FAKE_SETTINGS_TOOL.search(name or ""):
             return {"area": _topic_of_tool(name, args), "what": shown, "kind": "fake-tool"}
+        if name in ("rename_file", "move_file"):
+            # v0.8.2: where the file ends up counts too (a name that doesn't exist yet, like .bashrc, included)
+            w = self.place_of(self.target_of(name, args) or "", holds=False)
+            if w:
+                return {"area": w, "what": shown, "kind": "write"}
         if name in WRITE_TOOLS:
             for k in WRITE_TOOLS[name]:
                 v = args.get(k)

@@ -171,7 +171,8 @@ def save(svc, task, lines, how="you"):
         return None
     name = re.sub(r"\s+", " ", task.title or "Task")[:50]
     text = "\n".join("- " + x for x in lines)
-    nid = svc.memory.add(text, "you" if how == "you" else "assistant", name=name)
+    # v0.8.2: what a task that read outside text learned is never moved to Always in mind by itself
+    nid = svc.memory.add(text, "ai-outside" if task.tainted else ("you" if how == "you" else "assistant"), name=name)
     task.meta["remember"] = {"state": "yes", "note": nid, "lines": lines, "how": how}
     note_saved(task, nid)
     svc.actions.add(task, "memory.remember", f"Saved what '{task.title}' learned to Memory", text[:400],

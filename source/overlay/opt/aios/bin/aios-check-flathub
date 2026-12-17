@@ -1,4 +1,4 @@
-#!/usr/bin/python3
+#!/usr/bin/python3 -I
 """aios-check-flathub: is every app Svareon offers still on Flathub, under the name Svareon uses, for this chip?
 
 Run it in a Svareon VM (the build container can't reach Flathub):

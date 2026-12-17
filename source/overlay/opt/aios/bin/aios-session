@@ -17,7 +17,7 @@ if grep -qw aios.selftest /proc/cmdline; then
   /opt/aios/bin/aios-selftest >>"$LOG/selftest.log" 2>&1 &
 fi
 # Screen: the saved resolution and scale, or the largest mode up to 1920x1080.
-python3 /opt/aios/aiosd/display.py auto >>"$LOG/display.log" 2>&1
+python3 -I /opt/aios/aiosd/display.py auto >>"$LOG/display.log" 2>&1
 # Keep the desk running. If it keeps crashing within seconds, try the safe drawing mode,
 # and if that fails too, open a terminal that says what happened instead of a blank screen.
 quick=0

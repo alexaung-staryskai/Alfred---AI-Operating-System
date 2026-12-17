@@ -41,6 +41,12 @@ Item {
     }
     readonly property var cur: idx[sel.toLowerCase()] || null
     function note(name) { return idx[String(name || "").toLowerCase()] || null }
+    // v0.8.2: who a note came from (a file's own settings lines are never taken)
+    function srcWords(s) {
+        return s === "you" ? "you wrote it" : s === "merged" ? "merged by the tidy-up" : s === "file" ? "from a file in your Memory folder"
+             : s === "ai-outside" ? "the AI learned it after reading outside text" : "the AI learned it"
+    }
+    function srcChip(s) { return s === "you" ? "You wrote" : s === "file" ? "From a file" : s === "ai-outside" ? "AI learned · outside text" : "AI learned" }
     function tierRank(t) { return t === "hot" ? 0 : t === "cold" ? 2 : 1 }
     function tierDot(t) { return t === "hot" ? (app.th.helm ? app.th.c1 : app.th.amber) : t === "cold" ? app.th.muted : app.th.accent }
     function tierName(t) { return t === "hot" ? "Always in mind" : t === "cold" ? "Archive" : "Looked up when needed" }
@@ -632,7 +638,7 @@ Item {
                         readonly property bool you: !mp.cur || mp.cur.source === "you"
                         implicitHeight: 22; implicitWidth: srct.implicitWidth + 16; radius: app.th.caps ? app.th.radius : 11
                         color: you ? app.th.soft : app.th.amberSoft
-                        Text { id: srct; anchors.centerIn: parent; text: parent.you ? "You wrote" : "AI learned"; font.family: app.th.font; font.pixelSize: app.fs(11)
+                        Text { id: srct; anchors.centerIn: parent; text: mp.srcChip(mp.cur ? mp.cur.source : "you"); font.family: app.th.font; font.pixelSize: app.fs(11)
                                font.weight: Font.Bold; color: parent.you ? app.th.text : app.th.amberText }
                     }
                     Small { Layout.fillWidth: true; elide: Text.ElideRight; wrapMode: Text.NoWrap
@@ -890,7 +896,7 @@ Item {
                                            text: mp.bare(fr2.modelData.text); font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                                     Small { Layout.fillWidth: true
                                             text: mp.tierName(fr2.modelData.tier || "warm") + (fr2.modelData.pinned ? " · pinned" : "") +
-                                                  " · " + (fr2.modelData.source === "you" ? "you wrote it" : fr2.modelData.source === "merged" ? "merged by the tidy-up" : "the AI learned it") +
+                                                  " · " + mp.srcWords(fr2.modelData.source) +
                                                   " · " + (fr2.modelData.uses ? "used " + fr2.modelData.uses + (fr2.modelData.uses === 1 ? " time" : " times") : "not used yet") }
                                 }
                                 Btn { small: true; kind: "ghost"; text: fr2.modelData.file ? "Open" : ""; visible: !!fr2.modelData.file
@@ -931,7 +937,7 @@ Item {
                         RowLayout { spacing: 7; Layout.fillWidth: true
                             Dot { c: mp.tierDot(mp.cur ? mp.cur.tier : "warm") }
                             Text { Layout.fillWidth: true; text: mp.cur ? mp.cur.name : ""; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(16); font.weight: Font.Bold; color: app.th.text } }
-                        Small { Layout.fillWidth: true; text: mp.cur ? mp.tierName(mp.cur.tier) + (mp.cur.pinned ? " · pinned" : "") + " · " + (mp.cur.source === "you" ? "you wrote it" : "the AI learned it") : "" }
+                        Small { Layout.fillWidth: true; text: mp.cur ? mp.tierName(mp.cur.tier) + (mp.cur.pinned ? " · pinned" : "") + " · " + mp.srcWords(mp.cur.source) : "" }
                         Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 7; elide: Text.ElideRight
                                text: mp.cur ? mp.bare(mp.cur.body) || "Empty note." : ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                         Flow { spacing: 6; Layout.topMargin: 4; Layout.fillWidth: true

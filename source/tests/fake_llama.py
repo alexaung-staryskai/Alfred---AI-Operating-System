@@ -424,6 +424,11 @@ def script(body):
         i = sysm.find("[The user's own system prompt and profile]")
         ctx = "\n".join(x["content"] for x in msgs if x["role"] == "user")
         return {"content": "Echo: " + ctx[:800].replace("\n", " ") + " || PROFILE: " + (sysm[i:i + 900].replace("\n", " ") if i >= 0 else "none")}
+    if name == "sysecho":
+        # v0.8.2 (tests/sec082_test.py): the memory notes part of the system prompt, as the model got it
+        i = sysm.find("Memory notes:")
+        return {"content": "Sysecho: " + (sysm[i:i + 1500] if i >= 0 else "no notes block") +
+                " || OLD: " + ("yes" if "What the user asked you to remember" in sysm else "no")}
     if name in ("routine", "seq"):
         # tests/routines_test.py: rest is base64 of a JSON list of [tool, args] calls, made one after the other
         # (base64, so words like "every weekday" or a path in them don't turn the test task itself into a routine).
