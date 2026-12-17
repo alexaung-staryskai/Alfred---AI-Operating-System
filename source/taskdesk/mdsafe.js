@@ -21,7 +21,7 @@ function _escWords(t) {
     return _esc(t).replace(/[!\[\]()\\`*_~#|]/g, function(c) { return "&#" + c.charCodeAt(0) + ";" })
 }
 
-// Inside code (or what may be code): split "<" before a letter, "/", "!" or "?" and "![" with an invisible word joiner. The code reads the
+// Inside a fence that may not be code: split "<" before a letter, "/", "!" or "?" and "![" with an invisible word joiner. The code reads the
 // same, and if Qt reads it as plain text after all, it is still only text.
 function _join(t) {
     return String(t).replace(/<(?=[A-Za-z\/!?])/g, "<" + WJ).replace(/!\[/g, "!" + WJ + "[")
@@ -49,14 +49,28 @@ function _plain(p, color) {
     return p.replace(/\u0000(\d+)\u0000/g, function(m, i) { return keep[+i] })
 }
 
+// A code span's text, written as code by this file: every character that could be Markdown or HTML is a character
+// reference, so it reads exactly as written (nothing invisible added) and can't become a picture, a tag or a link.
+function _code(inner) {
+    inner = String(inner)
+    if (inner.length > 1 && inner.charAt(0) === " " && inner.charAt(inner.length - 1) === " " && /[^ ]/.test(inner))
+        inner = inner.substring(1, inner.length - 1)
+    return "<code>" + _escWords(inner) + "</code>"
+}
+
 function _inline(line, color) {
-    // outside `code spans` only; a code span's own text is joined (see _join), so it reads exactly as written
+    // outside `code spans` only; a code span is written as code by this file (see _code)
     var parts = line.split(/(`+)/), out = "", open = "", buf = "", held = ""
     for (var i = 0; i < parts.length; i++) {
         var p = parts[i]
         if (/^`+$/.test(p)) {
-            if (!open) { out += _plain(buf, color); buf = ""; open = p; held = p }
-            else if (p === open) { out += _join(held) + p; open = ""; held = "" }
+            if (!open) {
+                // a backslash escapes the run's first backtick: it is text, and the rest of the run may still open
+                var bs = /\\*$/.exec(buf)[0].length
+                if (bs % 2) { buf += "`"; p = p.substring(1); if (!p) continue }
+                out += _plain(buf, color); buf = ""; open = p; held = ""
+            }
+            else if (p === open) { out += _code(held); open = ""; held = "" }
             else held += p
             continue
         }
@@ -64,7 +78,7 @@ function _inline(line, color) {
         else buf += p
     }
     // a code span never closed was plain text after all
-    out += open ? open + _plain(held.substring(open.length), color) : _plain(buf, color)
+    out += open ? _plain(open + held, color) : _plain(buf, color)
     return out
 }
 
@@ -74,12 +88,6 @@ function _fence(l) {
     if (!m) return null
     if (m[2].charAt(0) === "`" && m[3].indexOf("`") >= 0) return null   // not a fence: a backtick in its words
     return { marks: m[2], prefix: m[1], rest: m[3] }
-}
-
-// Text shown as plain text where the same item may switch to Markdown (the answer style): it reads the same, and
-// if it is ever read as Markdown for a moment it still can't bring in a picture or HTML.
-function inert(text) {
-    return _join(String(text || ""))
 }
 
 function safe(text, linkColor) {

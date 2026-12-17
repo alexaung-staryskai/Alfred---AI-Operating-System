@@ -4,7 +4,6 @@ import QtQuick.Controls.Basic
 import "taskwords.js" as Words
 import "askwords.js" as AskWords
 import "copytext.js" as CopyText
-import "mdsafe.js" as MdSafe
 import "esc.js" as Esc
 
 // The task window (v0.4). A task is a conversation you continue: your messages, the AI's
@@ -333,14 +332,8 @@ Rectangle {
             }
         }
     }
-    component Answer: TextEdit {        // an answer, drawn as Markdown (or plain in the plain style)
-        property string src: ""
+    component Answer: SafeAnswer {      // an answer, drawn as Markdown (or plain in the plain style); v0.8.2: SafeAnswer.qml
         Layout.fillWidth: true
-        readOnly: true; selectByMouse: true
-        textFormat: app.st.style === "plain" ? TextEdit.PlainText : TextEdit.MarkdownText
-        text: app.st.style === "plain" ? MdSafe.inert(src.trim())     // v0.8.2: through the shared filter, no pictures or raw HTML
-                                       : MdSafe.safe(src.trim(), String(app.th.dark ? app.th.primary : app.th.accent))
-        wrapMode: Text.Wrap
         font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text
         selectionColor: app.th.accent; selectedTextColor: app.th.inkAccent
     }

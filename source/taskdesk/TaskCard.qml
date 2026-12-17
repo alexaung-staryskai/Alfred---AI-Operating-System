@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import "mdsafe.js" as MdSafe
 import "esc.js" as Esc
 
 // One task: what you asked, its steps, the streamed answer, and any OK it waits for.
@@ -85,14 +84,10 @@ Panel {
             color: "transparent"
             Layout.preferredHeight: Math.min(out.contentHeight, tc.expanded ? 100000 : 190)
             clip: true
-            TextEdit {
+            SafeAnswer {          // v0.8.2: through the shared card text filter (SafeAnswer.qml, mdsafe.js)
                 id: out
                 width: col.width      // the column's width, not the box's: avoids a layout loop
-                readOnly: true; selectByMouse: true
-                textFormat: app.st.style === "plain" ? TextEdit.PlainText : TextEdit.MarkdownText
-                text: app.st.style === "plain" ? MdSafe.inert((tc.t.output || "").trim())
-                                                  : MdSafe.safe((tc.t.output || "").trim(), String(app.th.dark ? app.th.primary : app.th.accent))
-                wrapMode: Text.Wrap
+                src: tc.t.output || ""
                 font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text
                 selectionColor: app.th.accent; selectedTextColor: app.th.inkAccent
             }
