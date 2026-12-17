@@ -1,0 +1,20 @@
+# Svareon Aurora: window frames for labwc (made from aiosd/frames.py; Apache-2.0)
+border.width: 2
+padding.height: 4
+window.active.border.color: #00BFA5
+window.inactive.border.color: #2A4B72
+window.active.title.bg.color: #0D2747
+window.inactive.title.bg.color: #071B33
+window.active.label.text.color: #E8EDF3
+window.inactive.label.text.color: #A9B8CB
+window.label.text.justify: center
+window.active.button.unpressed.image.color: #D4AF37
+window.inactive.button.unpressed.image.color: #A9B8CB
+menu.items.bg.color: #0D2747
+menu.items.text.color: #E8EDF3
+menu.items.active.bg.color: #00BFA5
+menu.items.active.text.color: #071B33
+menu.separator.color: #2A4B72
+osd.bg.color: #0D2747
+osd.border.color: #00BFA5
+osd.label.text.color: #E8EDF3

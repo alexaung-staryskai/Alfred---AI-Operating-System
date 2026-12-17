@@ -1,0 +1,20 @@
+# Svareon Helm: window frames for labwc (made from aiosd/frames.py; Apache-2.0)
+border.width: 2
+padding.height: 4
+window.active.border.color: #D4A84B
+window.inactive.border.color: #2A241D
+window.active.title.bg.color: #1C1814
+window.inactive.title.bg.color: #0F0D0B
+window.active.label.text.color: #F3E8D8
+window.inactive.label.text.color: #B4A58F
+window.label.text.justify: center
+window.active.button.unpressed.image.color: #D4A84B
+window.inactive.button.unpressed.image.color: #B4A58F
+menu.items.bg.color: #15120F
+menu.items.text.color: #F3E8D8
+menu.items.active.bg.color: #D4A84B
+menu.items.active.text.color: #120E0A
+menu.separator.color: #3A3229
+osd.bg.color: #15120F
+osd.border.color: #D4A84B
+osd.label.text.color: #F3E8D8

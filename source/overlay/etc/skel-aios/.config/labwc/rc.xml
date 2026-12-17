@@ -1,7 +1,10 @@
 <?xml version="1.0"?>
 <labwc_config>
   <core><gap>0</gap></core>
-  <theme><cornerRadius>8</cornerRadius><font name="Ubuntu Sans" size="11" /></theme>
+  <!-- v0.8.2: window frames in the theme's colours (aiosd/frames.py switches the name when you change the theme) -->
+  <theme><name>Svareon-Aurora</name><cornerRadius>8</cornerRadius><font name="Ubuntu Sans" size="11" /></theme>
+  <!-- v0.8.2: new windows open where they overlap others least, so two task windows never sit on top of each other -->
+  <placement><policy>automatic</policy></placement>
   <focus><followMouse>no</followMouse></focus>
   <keyboard>
     <default />
@@ -9,7 +12,25 @@
     <keybind key="W-e"><action name="Execute" command="pcmanfm-qt" /></keybind>
     <!-- Stop: freezes every AI action at once (the same as the Stop button on the desk). -->
     <keybind key="W-Escape"><action name="Execute" command="/opt/aios/bin/aios-stop" /></keybind>
+    <!-- v0.8.2: Super+Home brings every window back on screen (all but the desk, which always fills the screen) -->
+    <keybind key="W-Home">
+      <action name="ForEach">
+        <query title="Svareon" />
+        <else><action name="FitToOutput" /><action name="AutoPlace" /></else>
+      </action>
+    </keybind>
   </keyboard>
+  <!-- v0.8.2: move a window by its title bar (labwc's own binds), or hold Super and drag anywhere in it.
+       The desk ("Svareon") is left where it is: it always fills the screen. -->
+  <mouse>
+    <default />
+    <context name="Frame">
+      <mousebind button="W-Left" action="Press"><action name="Focus" /><action name="Raise" /></mousebind>
+      <mousebind button="W-Left" action="Drag">
+        <action name="If"><query title="Svareon" /><else><action name="Move" /></else></action>
+      </mousebind>
+    </context>
+  </mouse>
   <windowRules>
     <windowRule title="Svareon" serverDecoration="no">
       <action name="Maximize" />
