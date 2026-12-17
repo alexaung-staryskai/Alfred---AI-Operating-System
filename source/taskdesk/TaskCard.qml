@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
+import "mdsafe.js" as MdSafe
+import "esc.js" as Esc
 
 // One task: what you asked, its steps, the streamed answer, and any OK it waits for.
 Panel {
@@ -12,13 +14,8 @@ Panel {
           : (t.status === "stopped" || t.status === "failed") ? app.th.c3 : app.th.c2
     glow: active
 
-    // The answer is Markdown. Pictures and raw HTML are not shown, so an answer can't
-    // make Svareon fetch anything from the network.
-    function md(s) {
-        s = (s || "").trim()
-        s = s.replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-        return s.replace(/</g, "&lt;")
-    }
+    // The answer is Markdown, drawn through the shared filter (mdsafe.js): pictures become links and raw HTML is
+    // shown as text, so an answer can't make Svareon fetch anything from the network.
 
     function statusText(s) {
         return ({queued: "Queued", thinking: "Thinking", running: "Working", needs_you: "Needs you",
@@ -38,7 +35,7 @@ Panel {
         RowLayout {
             Layout.fillWidth: true
             spacing: 10
-            Text {
+            Text { textFormat: Text.PlainText;
                 Layout.fillWidth: true
                 text: tc.t.title || ""
                 font.family: app.th.font; font.pixelSize: app.fs(16); font.weight: Font.DemiBold
@@ -49,7 +46,7 @@ Panel {
                 color: Qt.rgba(tc.statusColor(tc.t.status).r, tc.statusColor(tc.t.status).g, tc.statusColor(tc.t.status).b, 0.16)
                 border.width: app.th.hud ? 1 : 0
                 border.color: tc.statusColor(tc.t.status)
-                Text {
+                Text { textFormat: Text.PlainText;
                     id: st; anchors.centerIn: parent
                     text: app.th.up(tc.statusText(tc.t.status))
                     font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold
@@ -58,7 +55,7 @@ Panel {
             }
         }
         // v0.8: when it closes by itself (Settings > Home > Close finished tasks after)
-        Text { visible: !!tc.t.closes_words && !tc.t.closed; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: tc.t.closes_words || ""
+        Text { textFormat: Text.PlainText; visible: !!tc.t.closes_words && !tc.t.closed; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: tc.t.closes_words || ""
                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
         // v0.7: the Policy check step (and, when a policy says Ask me, the AccessCard below shows its buttons)
         PolicyCheck {
@@ -67,7 +64,7 @@ Panel {
             p: tc.t.policy || ({}); taskId: tc.t.id || ""; compact: true
         }
         // Steps (newest four). One Text, so the layout always knows its height.
-        Text {
+        Text { textFormat: Text.PlainText;
             Layout.fillWidth: true
             visible: (tc.t.steps || []).length > 0
             text: (tc.t.steps || []).slice(-4).map(function(s) { return "• " + s.text }).join("\n")
@@ -93,7 +90,8 @@ Panel {
                 width: col.width      // the column's width, not the box's: avoids a layout loop
                 readOnly: true; selectByMouse: true
                 textFormat: app.st.style === "plain" ? TextEdit.PlainText : TextEdit.MarkdownText
-                text: app.st.style === "plain" ? (tc.t.output || "").trim() : tc.md(tc.t.output)
+                text: app.st.style === "plain" ? MdSafe.inert((tc.t.output || "").trim())
+                                                  : MdSafe.safe((tc.t.output || "").trim(), String(app.th.dark ? app.th.primary : app.th.accent))
                 wrapMode: Text.Wrap
                 font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text
                 selectionColor: app.th.accent; selectedTextColor: app.th.inkAccent
@@ -105,7 +103,7 @@ Panel {
             delegate: ChartView { c: modelData }
         }
         // Web pages the AI's own reader opened for this task
-        Text {
+        Text { textFormat: Text.PlainText;
             Layout.fillWidth: true
             visible: (tc.t.pages || []).length > 0
             text: "Pages read: " + (tc.t.pages || []).map(function(p) { return p.title }).join(" · ")
@@ -114,7 +112,7 @@ Panel {
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
-            Text {
+            Text { textFormat: Text.PlainText;
                 Layout.fillWidth: true
                 text: {
                     var parts = []

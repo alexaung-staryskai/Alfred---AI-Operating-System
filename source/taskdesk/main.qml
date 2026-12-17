@@ -6,6 +6,7 @@ import QtQuick.Templates as T
 import "taskwords.js" as Words
 import "askwords.js" as AskWords
 import "settingsnav.js" as SettingsNavList
+import "esc.js" as Esc
 
 // Svareon desk: the shell. Talks to aiosd on 127.0.0.1:7700.
 ApplicationWindow {
@@ -249,7 +250,9 @@ ApplicationWindow {
             return l.replace(/^\s*(#+|[-*+]|\d+[.)])\s+/, "").replace(/\*\*|__|`/g, "").replace(/^\s*::\w+.*$/, "").trim()
         }).filter(function(l) { return l.length > 0 })
     }
-    function firstLine(md) { var l = plain(md); return l.length ? l[0] : "" }
+    // v0.8.2: an answer's first line is shown in many places as plain text; a "<" is followed by an invisible word
+    // joiner, so a Text that would read markup in it (Text.AutoText) shows it as written and never loads a picture.
+    function firstLine(md) { var l = plain(md); return l.length ? l[0].replace(/</g, "<\u2060") : "" }
     // A notice's text as one clean line: no Markdown, no "Needs you:" (the dot and the heading say it), ~ for home
     function noticeLine(n) {
         var l = firstLine(String(n.text || "")).replace(/^Needs you:\s*/i, "").split(home).join("~").replace(/\s+/g, " ").trim()
@@ -671,6 +674,7 @@ ApplicationWindow {
             else if (o === "help") helpPop.open()
             else if (o === "wizard") skillsPage.openWizard()
             else if (o.indexOf("wizard-") === 0) skillsPage.openWizard(parseInt(o.substring(7)))
+            else if (o === "skills-yours") skillsPage.showYours()
             else if (o === "add-mcp") toolsPage.openAdd("mcp")
             else if (o === "sandbox-ask") settingsPage.askSandboxOff()
             else if (o.indexOf("type-") === 0) app.fillBox(o.substring(5).replace(/_/g, " "))   // type-<words, _ for space>: text in the request box
@@ -1220,7 +1224,7 @@ ApplicationWindow {
                 Text {
                     Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.StyledText
                     text: "<b>All AI actions are frozen.</b> <font color='" + app.th.muted + "'>" +
-                          String(app.safety.frozen_summary || "Running tasks are paused and nothing more is sent.").replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</font>"
+                          Esc.esc(app.safety.frozen_summary || "Running tasks are paused and nothing more is sent.") + "</font>"
                     font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text
                 }
                 Btn { text: "Review what happened"; onClicked: app.page = "safety" }
