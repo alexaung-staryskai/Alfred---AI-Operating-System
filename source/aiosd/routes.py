@@ -13,6 +13,10 @@ route before didn't work ("Your feeds had nothing on this, and no search service
   files    file search -> a question to you
   system   a command in the sandbox -> how to do it by hand
   write    the AI writes the answer itself; web search is taken out of its tools unless the ask says search (v0.8.1)
+  calendar the calendar tools (adding or moving an event asks first) -> a question to you        (v0.8.2, A10)
+  reminder a reminder: a one-time or repeating routine that you save -> a question to you         (v0.8.2, A10)
+  maths    the calculator tool -> the AI works it out and shows the steps                         (v0.8.2, A10)
+  Calendar, reminder and maths asks have web search taken out of their tools too, unless the ask says search.
 
 News and site asks start before the model writes anything, in Svareon itself, whatever skill is picked: a skill that
 says "use web_search" can't send a news ask past your feeds, and a named site can't be swapped for a web search (those
@@ -37,7 +41,12 @@ ROUTES = {
     "files": [("file_search", "file search"), ("ask_user", "a question to you")],
     "system": [("sandbox_command", "a command in the sandbox"), ("by_hand", "how to do it by hand")],
     "write": [("model", "an answer the AI writes itself, with no web search")],
+    "calendar": [("calendar", "your calendar"), ("ask_user", "a question to you")],
+    "reminder": [("routine", "a reminder you save"), ("ask_user", "a question to you")],
+    "maths": [("calculate", "the calculator"), ("model", "the AI works it out and shows the steps")],
 }
+# Kinds answered without a web search: web search is taken out of the model's tools unless the ask says search.
+NO_WEB = ("write", "calendar", "reminder", "maths")
 # Fixed plan-B sentences for the kinds that run inside the model's tool loop (never model text).
 PLAN_B = {
     "mail": "Mail is read only through the Thunderbird add-on. If it isn't connected, say so and how to connect it "
@@ -46,6 +55,13 @@ PLAN_B = {
     "system": "If a command in the sandbox can't do it, explain how the user can do it by hand, step by step.",
     "write": "This is a writing ask: write the answer yourself, from what you know and what the user gave you. Don't "
              "search the web for it. If a fact you need is missing, write the rest and say which fact to add.",
+    "calendar": "This is a calendar ask: use the calendar tools (calendar_list to read; calendar_add or calendar_move "
+                "only suggest, and the user presses OK). If the day or time isn't clear, ask the user with ask_user. "
+                "Don't search the web for it.",
+    "reminder": "This is a reminder: make it with routine_create (the user presses Save; nothing is kept before that). "
+                "If the time isn't clear, ask the user with ask_user instead of guessing. Don't search the web for it.",
+    "maths": "This is a maths ask: work it out with the calculate tool if you have it, otherwise step by step yourself, "
+             "and give the answer with the sum you used. Don't search the web for it.",
 }
 ENGINES = {"google.com": "https://www.google.com/search?q={q}", "bing.com": "https://www.bing.com/search?q={q}",
            "duckduckgo.com": "https://duckduckgo.com/?q={q}"}
@@ -194,7 +210,7 @@ def tools_for(task, tools):
 
 def skill_skip(task):
     """Skills left out for this task: a named site or Firefox wins over the web search skill."""
-    return ("web-search",) if getattr(task, "ask_kind", None) in ("site", "write") else ()
+    return ("web-search",) if getattr(task, "ask_kind", None) in ("site",) + NO_WEB else ()
 
 
 def plan_b_note(task):
@@ -216,8 +232,9 @@ def before_chat(agent, task, context, complete=None):
         return _news(agent, task, text, context, complete)
     if kind == "site" and site_route(text):
         return _site(agent, task, text, context)
-    if kind == "write" and not SEARCH_ASK.search(text or ""):
+    if kind in NO_WEB and not SEARCH_ASK.search(text or ""):
         _drop(task, "web_search")       # v0.8.1: a writing ask is answered by the model, never sent to a web search
+        #                                 v0.8.2: nor a calendar, reminder or maths ask
     return context
 
 

@@ -11,7 +11,7 @@ ColumnLayout {
     property bool compact: false          // one line, no Change (desk rows)
     property bool open: false
     readonly property var th: t.think || ({})
-    readonly property var kinds: [["news", "News"], ["mail", "Mail"], ["site", "Site"], ["files", "Files"], ["system", "System"], ["write", "Writing"], ["general", "General"]]
+    readonly property var kinds: [["news", "News"], ["mail", "Mail"], ["site", "Site"], ["files", "Files"], ["system", "System"], ["write", "Writing"], ["calendar", "Calendar"], ["reminder", "Reminder"], ["maths", "Maths"], ["general", "General"]]
     visible: !!th.understood
     spacing: 6
     // tests only: a snapshot whose open hooks include think-change shows the list open

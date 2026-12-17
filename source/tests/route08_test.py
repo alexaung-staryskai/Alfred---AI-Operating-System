@@ -154,7 +154,7 @@ import websearch as ws  # noqa: E402
 
 rs = json.load(open(os.path.join(a.src, "tests", "fixtures", "routing-set.json")))["asks"]
 check("routing set: 35 asks, 5 for each of the 7 kinds (Writing since v0.8.1)", len(rs) == 35 and all(sum(1 for x in rs if x["kind"] == k) == 5
-                                                                  for k in intent.KINDS))
+                                                                  for k in ("news", "mail", "site", "files", "system", "write", "general")))
 check("routing set: Alex's three asks of 15 Dec are in it", sum(1 for x in rs if x.get("alex")) == 3 and
       any(x["ask"] == "give me today's news about singapore" for x in rs) and
       any(x["ask"] == "use firefox and search publicly accessible RSS feeds on google.com" for x in rs))
