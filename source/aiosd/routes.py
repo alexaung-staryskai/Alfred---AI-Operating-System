@@ -123,9 +123,10 @@ def kind_of(task, text, complete=None):
     return k
 
 
-def answered(complete, ask, found):
+def answered(complete, ask, found, task=None):
     """The answered check: does what a route found answer the ask? Locked to yes/no by a grammar; when the model
-    can't be asked or answers something else, a route that found something counts as answered."""
+    can't be asked or answers something else, a route that found something counts as answered. With the task, the
+    route bar's "Check answer" step lights and says what the check found (v0.8.2, bug RB-3)."""
     if not (found or "").strip():
         return False
     if complete is not None:
@@ -135,10 +136,22 @@ def answered(complete, ask, found):
                            grammar=YESNO, max_tokens=2)
             w = (out or "").strip().lower()
             if w in ("yes", "no"):
+                _checked(task, w == "yes", "ai")
                 return w == "yes"
         except Exception:  # noqa: BLE001 - no answer: fall back below
             pass
+    _checked(task, True, "rule")
     return True
+
+
+def _checked(task, result, by):
+    if task is None:
+        return
+    try:
+        import secflow
+        secflow.answer_checked(task, result, by)
+    except Exception:  # noqa: BLE001 - the route bar must never stop a task
+        pass
 
 
 def plan_site(text):
@@ -303,7 +316,7 @@ def _news(agent, task, text, context, complete):
                             "\n".join(r["failed"])[:600], how="your news feeds (Settings)")
             if r["picked"]:
                 body = websearch.headlines_text(agent, task, r, topic)
-                if answered(complete, text, body):
+                if answered(complete, text, body, task):
                     task._answered_ok = True       # read by thinkparts.may_save (saved plans)
                     _drop(task, "web_search", "news_headlines")
                     task._route = "feeds"

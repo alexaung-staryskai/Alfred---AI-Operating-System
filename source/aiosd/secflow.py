@@ -1018,7 +1018,23 @@ def _reached(task, p):
         return 2                                  # Understand: the ask isn't sorted yet
     if not th.get("planned"):
         return 3                                  # Plan: sorted, not planned (or skipped as simple) yet
+    if p.get("answer_check"):
+        return 5                                  # Check answer: the answered check ran (v0.8.2, bug RB-3)
     return 4                                      # Working
+
+
+def answer_checked(task, result, by="ai"):
+    """v0.8.2 (bug RB-3): the answered check ran on what a route found (routes.answered). result: True or False;
+    by: "ai" (the model was asked) or "rule" (no model, so what was found counts). Lights "Check answer"."""
+    p = _pol(task)
+    p["answer_check"] = "yes" if result else "no"
+    p["answer_check_by"] = by
+    if by != "ai":
+        _note(task, "Check answer:", "the AI couldn't be asked, so what was found counts as the answer.", "muted")
+    elif result:
+        _note(task, "Check answer:", "what was found answers the ask.", "good")
+    else:
+        _note(task, "Check answer:", "what was found didn't answer the ask, so the next route is tried.", "warn")
 
 
 def public(task):
@@ -1044,8 +1060,11 @@ def public(task):
     if mark == "fail":
         notes.append({"who": ROUTE_STEPS[stage] + ":", "text": "this is where it stopped, so it didn't finish.",
                       "tone": "bad"})
+    # "Check answer" lights only when the answered check ran; a finished task that needed none shows it as skipped.
+    skipped = [ROUTE_STEPS.index("Check answer")] if mark == "done" and not p.get("answer_check") else []
     return {"stage": stage, "mark": mark, "state": st, "notes": notes[-6:], "checked": p.get("checked", 0),
-            "hidden": p.get("hidden", 0), "local": bool(p.get("local")), "steps": list(ROUTE_STEPS)}
+            "hidden": p.get("hidden", 0), "local": bool(p.get("local")), "steps": list(ROUTE_STEPS),
+            "answer_check": p.get("answer_check", ""), "skipped": skipped}
 
 
 def phone_answer(task, answer):
