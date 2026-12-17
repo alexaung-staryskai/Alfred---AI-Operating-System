@@ -195,21 +195,19 @@ def phase_static():
     for f, s in src.items():
         for needle in ("TextEdit.MarkdownText", "Text.MarkdownText"):
             for ln, blk in blocks_with(s, needle):
-                if "MdSafe.safe(" not in text_binding(blk):
+                if "MdSafe.safe(" not in text_binding(blk) and not re.search(r"\.text = MdSafe\.safe\(", blk):
                     md_bad.append(f"{f}:{ln}")
     check("Every Markdown text on the desk is drawn through MdSafe.safe() (card text filter)", not md_bad, md_bad)
-    md_plain = []
-    for f, s in src.items():
-        for needle in ("TextEdit.MarkdownText", "Text.MarkdownText"):
-            for ln, blk in blocks_with(s, needle):
-                tb = text_binding(blk)
-                if "PlainText" in blk and "MdSafe.inert(" not in tb:
-                    md_plain.append(f"{f}:{ln}")
-    check("Where an answer switches between plain and Markdown, the plain text goes through MdSafe.inert()", not md_plain, md_plain)
+    switch = [f for f, s in src.items() if f != "SafeAnswer.qml" and re.search(r"textFormat:[^\n]*\?[^\n]*MarkdownText", s)]
+    check("No answer switches between plain and Markdown in a binding (SafeAnswer.qml does it in order)", not switch, switch)
+    sa = src.get("SafeAnswer.qml", "")
+    plain_first = re.search(r"if \(plainStyle\) \{\s*sa\.textFormat = TextEdit\.PlainText\s*sa\.text = s\s*\}", sa)
+    md_last = re.search(r"else \{\s*sa\.text = MdSafe\.safe\(s, linkColor\)\s*sa\.textFormat = TextEdit\.MarkdownText\s*\}", sa)
+    check("SafeAnswer.qml: plain format before raw text; filtered text before Markdown format", plain_first and md_last)
     check("No local md() copies are left in TaskCard.qml and TaskDetails.qml",
           not re.search(r"function md\(", src["TaskCard.qml"] + src["TaskDetails.qml"]))
-    check("TaskCard.qml and TaskDetails.qml import the shared filter", all('import "mdsafe.js" as MdSafe' in src[f]
-                                                                         for f in ("TaskCard.qml", "TaskDetails.qml")))
+    check("TaskCard.qml and TaskDetails.qml draw answers with SafeAnswer", "SafeAnswer {" in src["TaskCard.qml"]
+          and "component Answer: SafeAnswer" in src["TaskDetails.qml"])
     # S6: the shared escape
     esc = read("taskdesk/esc.js")
     check("esc.js is a .pragma library with the Apache-2.0 line and escapes & < > \" '",
@@ -294,7 +292,7 @@ Item {
     property string mode: "%s"
     Column {
         Repeater { model: cases.length
-            TextEdit { width: 680; textFormat: TextEdit.MarkdownText; text: mode === "raw" ? cases[index] : mode === "inert" ? MdSafe.inert(cases[index]) : MdSafe.safe(cases[index], "#2d5be3") } }
+            TextEdit { width: 680; textFormat: TextEdit.MarkdownText; text: mode === "raw" ? cases[index] : MdSafe.safe(cases[index], "#2d5be3") } }
         Text { textFormat: Text.StyledText; text: "<b>" + (mode === "raw" ? %s : Esc.esc(%s)) + "</b>" }
         Text { textFormat: mode === "raw" ? Text.AutoText : Text.PlainText; text: %s }
         Text { id: nm; textFormat: Text.StyledText; text: "<b>" + Esc.esc("it's <i>x</i> & \\"q\\"") + "</b>" }
@@ -305,7 +303,7 @@ Item {
         tool = json.dumps(f'tool <img src="{base}/tool-name">')
         plain = json.dumps(f'note <img src="{base}/plain-text">')
         wait_ms = int(2500 * SCALE)
-        for mode in ("raw", "safe", "inert"):
+        for mode in ("raw", "safe"):
             raw = mode == "raw"
             out = run_qml(harness % (TD, TD, json.dumps(cases), mode, tool, tool, plain, wait_ms))
             time.sleep(0.5)
@@ -313,15 +311,33 @@ Item {
             if raw:
                 check("Control: the same text drawn unfiltered does make requests (the stand-in sees them)",
                       len(set(got)) >= 12 and "/tool-name" in got and "/plain-text" in got, sorted(set(got)) or out[-400:])
-            elif mode == "inert":
-                check("mdsafe.js: plain-style answer text (inert) read as Markdown makes no request either",
-                      "HARNESS done" in out and not [g for g in got if g not in ("/tool-name", "/plain-text")], sorted(set(got)) or out[-400:])
             else:
                 check("mdsafe.js: no picture shape (inline, by reference, nested brackets, backslashes, code that isn't code) "
                       "makes a request", "HARNESS done" in out and not [g for g in got if g not in ("/tool-name", "/plain-text")], sorted(set(got)) or out[-400:])
                 check("esc.js: a name with a picture tag in styled text makes no request", "HARNESS done" in out and "/tool-name" not in got, got)
                 check("A Text set to plain text with a picture tag in it makes no request (Qt's default AutoText does)",
                       "HARNESS done" in out and "/plain-text" not in got, got)
+        # SafeAnswer: the answer style switched back and forth (plain, Markdown, plain, Markdown) never loads a picture
+        sa_h = '''
+import QtQuick
+import "file:%s"
+Item {
+    id: app
+    width: 700; height: 1800
+    property var st: ({ style: "plain" })
+    property var th: ({ dark: false, primary: "#00BFA5", accent: "#2d5be3" })
+    Column { Repeater { model: %s; SafeAnswer { width: 680; src: modelData } } }
+    property int flips: 0
+    Timer { interval: 150; repeat: true; running: true
+            onTriggered: { app.st = { style: app.st.style === "plain" ? "markdown" : "plain" }; if (++app.flips >= 8) { stop(); done.start() } } }
+    Timer { id: done; interval: %d; onTriggered: { console.log("HARNESS done " + app.flips); Qt.quit() } }
+}
+''' % (TD, json.dumps(cases), int(2000 * SCALE))
+        out = run_qml(sa_h, timeout=int(90 * SCALE))
+        time.sleep(0.5)
+        got = hits.take()
+        check("SafeAnswer: switching the answer style back and forth makes no request", "HARNESS done 8" in out and not got,
+              sorted(set(got)) or out[-400:])
         # what the filter writes
         probe = '''
 import QtQuick
@@ -339,8 +355,18 @@ Item { Component.onCompleted: { console.log("OUT " + JSON.stringify({
         o = json.loads(m.group(1)) if m else {}
         check("A reference-style picture becomes a link named \"picture: ...\"", o.get("ref", "").startswith("[picture: map][m]"), o.get("ref"))
         check("A picture with nested brackets becomes a link named \"picture: ...\"", "picture: a [b] c" in html.unescape(o.get("nest", "")), o.get("nest"))
-        check("Code in a fence at the start of a line is kept exactly; inline code reads the same (an invisible joiner)",
-              "\n<b>x</b>\n![y](z)\n" in o.get("code", "") and o.get("code", "").replace("\u2060", "").startswith("run `cat <f>`"), o.get("code"))
+        check("Code in a fence at the start of a line is kept exactly; inline code is written as code with nothing added",
+              "\n<b>x</b>\n![y](z)\n" in o.get("code", "") and o.get("code", "").startswith("run <code>cat &lt;f&gt;</code>")
+              and "\u2060" not in o.get("code", ""), o.get("code"))
+        shown = run_qml('''
+import QtQuick
+import "%s/mdsafe.js" as MdSafe
+Item { TextEdit { id: te; width: 500; textFormat: TextEdit.MarkdownText; text: MdSafe.safe("run `cat <f> | grep \\\\![x]` now") }
+       Component.onCompleted: { console.log("SHOWN " + JSON.stringify(te.getText(0, te.length))); Qt.quit() } }
+''' % TD)
+        sm = re.search(r"SHOWN (\".*\")", shown)
+        check("Inline code drawn as Markdown reads exactly as written (a copied command is unchanged)",
+              sm and json.loads(sm.group(1)) == "run cat <f> | grep \\![x] now", sm.group(1) if sm else shown[-300:])
         check("A fence inside a list is not trusted: its \"<\" is joined", "<\u2060b>" in o.get("listcode", ""), o.get("listcode"))
         check("A backslash before \"![\" or \"<\" doesn't undo the filter", "picture: x</a>" in o.get("bs", "") and "\\\\\\<i>" in o.get("bs", ""), o.get("bs"))
     finally:
