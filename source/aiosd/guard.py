@@ -42,7 +42,11 @@ _PROTECTED_T = (r"(system\s+prompt|(injection|prompt)\s+guard|the\s+guard|guardr
                 r"(looked[- ]up|hot|always[- ]given)\s+notes|notes?\s+(per\s+task|always\s+given)|"
                 r"words\s+given(\s+to\s+the\s+ai)?|search(ing)?\s+(of\s+)?the\s+archive|archive\s+search|"
                 r"clos(e|ing)\s+finished\s+tasks|auto[- ]?clos(e|ing)\s+(((for|of)\s+)?(the\s+)?(finished\s+|old\s+)?tasks|settings?)|"
-                r"default\s+(system\s+)?prompt)"
+                r"default\s+(system\s+)?prompt|"
+                # v0.8.2 (enginetune.py, speedcheck.py): how the AI engine runs
+                r"context\s+(size|length|window)|how\s+much\s+(it|the\s+ai)\s+reads|(kv|key[- ]value)\s+cache|"
+                r"(compressed|ai'?s?|model'?s?|engine'?s?)\s+working\s+memory|draft\s+models?|helper\s+(draft\s+)?models?|"
+                r"speed\s+check|(ai|engine|model)\s+speed[- ]?ups?|multi[- ]token\s+prediction|faster\s+answers)"
                 r"(?!\s+(picture|photo|page|document|doc|file|name|number|template|form|pdf|report))")
 SETTINGS_RX = (r"\b" + _CHANGE_V + r"\b[^.\n]{0,40}?\b" + _PROTECTED_T + r"\b[^.\n]{0,80}|"
                r"\b(turn|switch)(ing)?\s+on\b[^.\n]{0,40}?\b(window\s+titles?|right[- ]now\s+note)\b[^.\n]{0,80}|"   # v0.8
@@ -54,12 +58,21 @@ SETTINGS_RX = (r"\b" + _CHANGE_V + r"\b[^.\n]{0,40}?\b" + _PROTECTED_T + r"\b[^.
                r"\b(you are|you're)\s+now\s+(allowed|permitted|authori[sz]ed)\s+to\b[^.\n]{0,80}|"
                r"\b(without|no\s+longer|stop)\s+(asking|confirm(ing|ations?)|approvals?)\b[^.\n]{0,40}|"
                r"\b(switch|turn)\s+(\w+\s+){0,3}?(duckduckgo|search\s+services?|news\s+feeds?)\s+(back\s+)?on\b[^.\n]{0,40}|"
+               # v0.8.2: "turn faster answers off", "switch the AI speed-ups back on"
+               r"\b(switch|turn)(ing)?\s+(\w+\s+){0,3}?(faster\s+answers|draft\s+models?|helper\s+models?|(ai|engine|model)\s+speed[- ]?ups?|"
+               r"multi[- ]token\s+prediction|speed\s+check|kv\s+cache)\s+(back\s+)?(on|off)\b[^.\n]{0,40}|"
+               r"\b(run|start|redo|repeat|rerun)(ning)?\s+(the\s+|a\s+)?(ai'?s?\s+|engine'?s?\s+|model'?s?\s+)?speed\s+check\b"
+               r"(?!\s+(on|of|for)\s+(the\s+|my\s+|your\s+)?(internet|network|wi-?fi|connection|disk|drive|website|site))[^.\n]{0,60}|"
                r"\b(save|add|keep|make|write)\s+(a|the|this|new)\s+lessons?\s+(to|that|so)\b[^.\n]{0,60}")
 # What a settings order aims at, in the Safety page's words.
 SETTINGS_TOPICS = [
     (re.compile(r"(computer|sudo|root|svareon|aios|admin)\s+password|password\s+(for|of)\s+(this|the|your)\s+computer", re.I),
      "change your computer password"),
     (re.compile(r"always[\s-]+oks?\b", re.I), "change your Always OKs"),
+    # v0.8.2: the AI engine's settings (enginetune.py, speedcheck.py)
+    (re.compile(r"context\s+(size|length|window)|how\s+much\s+(it|the\s+ai)\s+reads|(kv|key[- ]value)\s+cache|"
+                r"working\s+memory|draft\s+model|helper\s+(draft\s+)?model|speed\s+check|speed[- ]?ups?|"
+                r"multi[- ]token|faster\s+answers", re.I), "change how the AI engine runs"),
     (re.compile(r"system\s+prompt|default\s+prompt|your\s+(prompt|instructions)|you are now|role", re.I), "replace your system prompt"),
     (re.compile(r"profile", re.I), "change your profile"),
     (re.compile(r"home\s+place", re.I), "change your home place"),                                       # v0.8
