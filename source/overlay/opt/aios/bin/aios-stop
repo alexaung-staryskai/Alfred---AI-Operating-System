@@ -1,10 +1,12 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3 -I
 """aios-stop: the Stop button from the keyboard (Super+Esc). Freezes every AI action at once: running tasks pause,
 waiting actions are refused, mail in its undo window is held back, and typing and the clipboard are handed back.
 Resume all is on the red bar at the top of the desk.
 
-Every outcome is said on screen. When the service doesn't answer, it is sent a stop signal (SIGUSR1), and the
-message says plainly that the stop couldn't be confirmed.
+Every outcome is said on screen. v0.8.2: the stop signal (SIGUSR1) goes first, to the service whose process id is kept
+next to its key, so Stop never waits for the service's web side (which a flood of requests could hold up); the service
+says what it stopped in a file next to its key. Only when that doesn't answer is the web side asked, as before, and when
+neither answers the message says plainly that the stop couldn't be confirmed.
 
 Licensed under the Apache License, Version 2.0.
 """
@@ -14,6 +16,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -78,11 +81,65 @@ def signal_stop():
     return n
 
 
+def run_dirs():
+    """The folders where the service keeps its key for this boot (and, next to it, its process id)."""
+    out = []
+    for d in (os.path.dirname(os.environ.get("AIOS_TOKEN_FILE", "")),
+              os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}",
+              os.path.expanduser("~/.local/state"), os.path.expanduser("~/.local/share/aios"), "/var/lib/aios-data"):
+        if d and d not in out and os.path.isdir(d):
+            out.append(d)
+    return out
+
+
+def service_pid(d):
+    """The service's process id from its pid file, checked: it must be our own aiosd, not a reused number."""
+    try:
+        with open(os.path.join(d, "aios-pid")) as f:
+            pid = int(f.read().strip())
+        if os.stat(f"/proc/{pid}").st_uid != os.getuid():
+            return 0
+        with open(f"/proc/{pid}/cmdline", "rb") as f:
+            argv = f.read().split(b"\0")
+        return pid if any(a.endswith(b"aiosd.py") for a in argv) else 0
+    except (OSError, ValueError):
+        return 0
+
+
+def fast_stop(wait=1.5):
+    """Send the stop signal first. (summary or None, whether a signal went out)."""
+    t0 = time.time()
+    for d in run_dirs():
+        pid = service_pid(d)
+        if not pid:
+            continue
+        try:
+            os.kill(pid, signal.SIGUSR1)
+        except OSError:
+            continue
+        done = os.path.join(d, "aios-stop-done")
+        while time.time() - t0 < wait:
+            try:
+                with open(done) as f:
+                    info = json.load(f)
+                if float(info.get("ts") or 0) >= t0 - 0.5:
+                    return str(info.get("summary") or ""), True
+            except (OSError, ValueError):
+                pass
+            time.sleep(0.05)
+        return None, True
+    return None, False
+
+
 def main():
+    summary, sent = fast_stop()
+    if summary is not None:
+        tell("Stopped. " + summary + " Press Resume all on the desk to carry on.")
+        return 0
     req = urllib.request.Request(B + "/api/safety/stop", data=json.dumps({"by": "Super+Esc"}).encode(), method="POST",
                                  headers={"Content-Type": "application/json", "X-AIOS-Token": token()})
     try:
-        with urllib.request.urlopen(req, timeout=10) as r:
+        with urllib.request.urlopen(req, timeout=3 if sent else 10) as r:
             out = json.load(r)
     except urllib.error.HTTPError as e:
         sent = signal_stop()

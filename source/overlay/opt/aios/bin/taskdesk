@@ -13,6 +13,8 @@ fi
 # The desk reads the AI service's key for this boot from a file only this user can read
 # (its name goes on the command line, never the key itself).
 export QML_XHR_ALLOW_FILE_READ=1
+# v0.8.2: and one write: Stop puts a stop request next to the service's key, so Stop never waits for the web side
+export QML_XHR_ALLOW_FILE_WRITE=1
 TOKEN_FILE="${AIOS_TOKEN_FILE:-${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/aios-token}"
 # v0.8: and the desk's own key, which only the desk sends (settings and permissions answer no other program)
 exec /usr/lib/qt6/bin/qml /opt/aios/taskdesk/main.qml -- --maximize --token-file="$TOKEN_FILE" --desk-key-file="$(dirname "$TOKEN_FILE")/aios-desk-key" "$@"

@@ -142,8 +142,9 @@ ApplicationWindow {
     property string histRes: ""         // v0.8: History: the result filter set from elsewhere (failed)
     function showInHistory(id, q, w) { histSel = id || ""; histQ = q || ""; histWhen = w || ""; setView("history") }
     function stopAll() {
+        fastStop.send()         // v0.8.2: the fast route first (FastStop.qml); it doesn't wait for the web side
         api("POST", "/api/safety/stop", {}, function(o, code) {
-            if (code === 200 && o && o.summary) say(o.summary)
+            if (code === 200 && o && o.summary && !fastStop.confirmed) say(o.summary)
             else if (code === 404) {      // an older service: pause every running task instead
                 var run = (st.tasks || []).filter(function(t) { return (t.state === "working" || t.state === "queued") && !t.paused })
                 run.forEach(function(t) { api("POST", "/api/tasks/" + t.id + "/pause", {}) })
@@ -516,7 +517,7 @@ ApplicationWindow {
         return ({ "file.read": "read", "file.list": "open folder", "file.write": "write", "command.run": "run",
                   "app.install": "install", "disk.format": "erase disk", "web.read": "read web", "web.search": "search web", "skill.save": "save skill", "weather.read": "weather", "calendar.read": "calendar",
                   "calendar.add": "add event", "calendar.move": "move event", "connector.read": "read service",
-                  "routine.save": "save routine", "routine.change": "change routine",
+                  "routine.save": "save routine", "routine.change": "change routine", "memory.save": "save note",
                   "gpu.install": "install driver", "disk.install": "install OS", "cloud.send": "send to cloud" })[k] || k
     }
     function askLine(p) { return AskWords.line(p, home) }
@@ -2123,6 +2124,7 @@ ApplicationWindow {
 
     // ------------------------------------------------------------------ Stop: Super + Esc (the window manager calls the service too)
     Shortcut { sequences: ["Meta+Escape", "Meta+Esc"]; context: Qt.ApplicationShortcut; onActivated: app.stopAll() }
+    FastStop { id: fastStop; keyFile: app.tokenFile; onStopped: function(summary) { if (summary) app.say(summary); app.refresh() } }
 
     // ------------------------------------------------------------------ the model is loading
     Popup {
