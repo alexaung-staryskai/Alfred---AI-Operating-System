@@ -18,6 +18,8 @@ import threading
 import time
 import urllib.request
 
+import enginelife
+
 VEC_EXT = os.environ.get("AIOS_SQLITE_VEC", "/opt/aios/lib/vec0")
 EMBED_HINTS = ("embed", "minilm", "bge-", "e5-", "gte-", "nomic")
 
@@ -76,8 +78,10 @@ class Embedder:
             self.model, self.status, self.error = path, "loading", ""
             args = [self.bin, "-m", path, "--embedding", "--host", "127.0.0.1", "--port", str(self.port),
                     "-c", "2048", "-b", "2048", "-ub", "2048", "-t", str(self.threads), "--no-webui", "-np", "1"]
+            enginelife.prepare(self.log_path, self.port, self.bin)     # v0.8.2: none left from before (EN-2), log capped
             logf = open(self.log_path, "ab")
-            self.proc = subprocess.Popen(args, stdout=logf, stderr=subprocess.STDOUT, start_new_session=True)
+            self.proc = enginelife.popen(args, self.port, self.log_path, stdout=logf, stderr=subprocess.STDOUT,
+                                         start_new_session=True)
             threading.Thread(target=self._wait, args=(self.proc,), daemon=True).start()
             return True
 

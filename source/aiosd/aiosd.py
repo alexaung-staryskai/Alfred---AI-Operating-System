@@ -52,6 +52,9 @@ import writer  # noqa: E402
 import homemap  # noqa: E402
 import memfind  # noqa: E402
 import settings08  # noqa: E402
+import safewrite  # noqa: E402
+import enginelife  # noqa: E402
+import syswatch  # noqa: E402
 import taskclose  # noqa: E402
 import tasklinks  # noqa: E402
 import addons as addonmod  # noqa: E402
@@ -1153,13 +1156,14 @@ class Runtime:
             self.gpu = bool(gpu.driver_version()) and self.svc.store.setting("use_gpu", True)
             args = llama_args(path, LLAMA_PORT, self.ctx(), self.threads(), self.draft_path, self.gpu)
             extra = os.environ.get("AIOS_LLAMA_ARGS", "").split()
+            enginelife.prepare(self.log_path, LLAMA_PORT, LLAMA_BIN)   # v0.8.2: no engine left from before (EN-2), log capped (LOG-1)
             try:
                 log_off = os.path.getsize(self.log_path)
             except OSError:
                 log_off = 0
             logf = open(self.log_path, "ab")
-            self.proc = subprocess.Popen(args + extra, stdout=logf, stderr=subprocess.STDOUT,
-                                         start_new_session=True)
+            self.proc = enginelife.popen(args + extra, LLAMA_PORT, self.log_path, stdout=logf, stderr=subprocess.STDOUT,
+                                         start_new_session=True)     # v0.8.2 (EN-2): stops when the service does
             # v0.5: how far the load has got, for the progress card
             self.tracker = loadprogress.Tracker(self.proc.pid, path, self.log_path)
             self.tracker.log_off = log_off
@@ -4609,8 +4613,7 @@ class Agent:
                 existed = os.path.exists(path)
                 undo = self.svc.actions.snapshot(path)
                 os.makedirs(os.path.dirname(path), exist_ok=True)
-                with open(path, "w", encoding="utf-8") as f:
-                    f.write(content)
+                safewrite.replace_text(path, content)     # v0.8.2 (FS-3): old or new file, never half
                 task.write_ok.add(os.path.dirname(path))
                 self.svc.actions.add(task, "file.write", f"{'Replaced' if existed else 'Created'} {path}",
                                      content[:400], asked=task._asked, undo=undo)
@@ -5618,8 +5621,7 @@ class Agent:
                 task.step(f"Didn't change {os.path.basename(path)}: it changed while you were looking at the request")
                 return "The file changed while the user was deciding, so nothing was written. Read it again and redo the edit."
             undo = log.snapshot(path)
-            with open(path, "w", encoding="utf-8", newline="") as f:     # keep the file's own line endings
-                f.write(new)
+            safewrite.replace_text(path, new)     # keeps the file's own line endings; v0.8.2 (FS-3): never half written
             log.add(task, "file.write", f"Changed {path}", diff, asked=task._asked, undo=undo)
             task.step(f"Changed {os.path.basename(path)} (+{diff.count(chr(10) + '+')} −{diff.count(chr(10) + '-')} lines)")
             return "Changed."
@@ -6722,6 +6724,11 @@ class Service:
         self.model_gate = Gate(lambda: 1)
         self.sampler = loadstats.Sampler(self)
         self.sampler.start()
+        # v0.8.2 (MEM-1, LOG-1): low-memory warning, apps stopped before the engine, logs capped (syswatch.py)
+        st = os.path.join(HOME, ".local/state")
+        self.syswatch = syswatch.Watcher([self.runtime.log_path, os.path.join(data_dir(), "embedder.log")]
+                                         + [os.path.join(st, n + ".log") for n in ("aiosd", "taskdesk", "display", "selftest")])
+        self.syswatch.start()
         self.keys = cloud.Keys(os.path.join(os.environ.get("AIOS_KEYS", os.path.join(HOME, ".local/share/aios")), "keys.json"))
         self.gitconn = gitconn.GitConn(os.path.join(data_dir(), "secrets"), self.keys, self.open_url, API_PORT)
         # v0.7: search services in your order, saved results, news feeds (websearch.py)
@@ -7838,7 +7845,8 @@ class Service:
                 "voice": self.state_voice(), "vision": self.state_vision(), "ocr": self.state_ocr(),
                 "addons": self.addons.state(), "hostname": socket.gethostname() or "this computer",
                 "spoken_answers": bool(self.voice is not None and self.voice.settings.get("speak")),
-                "tz": timezones.brief(self.store), "translate": self.translate_state()}
+                "tz": timezones.brief(self.store), "translate": self.translate_state(),
+                "memory_warning": self.syswatch.public()}
 
     # ---- v0.5: what the desk sees of each, with safe defaults when a module didn't set up
     def state_phone(self):
@@ -9635,10 +9643,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_raw(200, s.calendar.export_ics(), "text/calendar; charset=utf-8",
                                      {"Content-Disposition": 'attachment; filename="calendar.ics"'})
             if p == "/api/calendar/export" and method == "POST":
-                path = Broker.norm(self.body().get("path") or os.path.join(HOME, "calendar.ics"))
-                with open(path, "w", encoding="utf-8") as f:
-                    f.write(s.calendar.export_ics())
-                return self.send(200, {"path": path})
+                want = Broker.norm(self.body().get("path") or os.path.join(HOME, "calendar.ics"))
+                # v0.8.2 (CAL-1): never replaces a file; a taken name becomes "calendar (2).ics"
+                if os.path.isdir(want):
+                    want = os.path.join(want, "calendar.ics")
+                path = safewrite.create_new(want, s.calendar.export_ics().encode("utf-8"))
+                return self.send(200, {"path": path, "renamed": path != want})
             if p == "/api/calendar/import" and method == "POST":
                 b = self.body()
                 text = b.get("text")

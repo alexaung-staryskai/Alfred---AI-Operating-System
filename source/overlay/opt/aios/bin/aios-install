@@ -153,12 +153,16 @@ arch="$(dpkg --print-architecture)"
 for m in dev dev/pts proc sys run; do mount --bind "/$m" "$T/$m"; done
 chroot "$T" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C /bin/sh -e -c "
   update-initramfs -c -k '$kver' >/dev/null 2>&1 || update-initramfs -u -k '$kver' >/dev/null
-  if [ '$arch' = arm64 ]; then
-    grub-install --target=arm64-efi --efi-directory=/boot/efi --bootloader-id=aios --removable --no-nvram 2>&1 | tail -1
-  else
-    grub-install --target=i386-pc '$dev' 2>&1 | tail -1
-    grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=aios --removable --no-nvram 2>&1 | tail -1
-  fi
+" || die "the start-up files (initramfs) could not be written. Start from the stick and try again."
+# v0.8.2 (bug IS-1): each grub-install's exit code is kept (it was lost in a pipe through tail) and a failure is said
+# plainly. The boot loader this computer starts with must go in; the other kind only gets a note at the end.
+loader_rc=0
+/opt/aios/bin/aios-install-boot loader "$T" "$dev" "$arch" || loader_rc=$?
+case "$loader_rc" in
+  0|3) ;;
+  *) die "the boot loader could not be installed, so this disk would not start. The Boot loader line above says why. Start from the stick and try again." ;;
+esac
+chroot "$T" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C /bin/sh -c "
   if command -v update-grub >/dev/null 2>&1; then update-grub 2>/dev/null; else grub-mkconfig -o /boot/grub/grub.cfg 2>/dev/null; fi
 "
 [ -f "$T/boot/grub/grub.cfg" ] || die "the boot menu was not written"
@@ -177,4 +181,5 @@ cleanup
 trap - EXIT
 prog 100 6 "done"
 say "Done. Svareon is installed on $dev. Shut down, remove the USB stick (or the ISO from the VM), and start the computer again."
+[ "$loader_rc" = 3 ] && say "Note: one of the two boot loaders could not be installed (see the Boot loader line above). This disk starts on this computer, but may not start on a computer that uses the other kind of start-up (BIOS or UEFI)."
 [ "$bootscreen_ok" = 1 ] || say "Note: Svareon will start, but its boot screen may not show (see the Boot screen lines above). If the screen stays black, pick Safe graphics in the boot menu."
