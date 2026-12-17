@@ -18,7 +18,7 @@ Item {
     }
     function timeOf(t) {
         var k = app.stateKey(t)
-        if (k === "working") return shortDur(t.elapsed)
+        if (k === "working") return shortDur(app.el(t))
         if (k === "queued") return t.ahead ? t.ahead + " ahead" : "next"
         if (k === "later") return t.next_run ? app.when(t.next_run) : ""
         if (k === "needs") return t.request && t.request.asked ? app.hm(t.request.asked) : ""

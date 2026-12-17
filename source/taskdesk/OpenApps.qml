@@ -2,6 +2,8 @@
 // v0.8 Open apps: the desk's window button counts every open window (real labwc windows, from aiosd's /api/windows,
 // which reads them with wlrctl) and lists them, open ones first and minimized ones after. Press a row to bring that
 // window to the front (a minimized one is restored first); Minimize and Close act on it. The desk itself isn't listed.
+// v0.8.2 strip: on Home and History the button is a strip right of the ask box with one mark per window (dim and
+// dashed when minimized, a line under the one in front); a click opens the same list.
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
@@ -12,10 +14,13 @@ Rectangle {
     readonly property var openOnes: all.filter(function(w) { return !w.minimized })
     readonly property var minOnes: all.filter(function(w) { return !!w.minimized })
     property bool barStrip: false
-    width: barStrip ? 52 : 56; height: width
-    radius: app.th.hud ? 2 : app.th.helm ? 4 : width / 2
-    color: app.fanOpen ? app.th.hover : app.th.card
-    border.width: 2; border.color: app.fanOpen || ma.activeFocus ? app.th.accent : app.th.line
+    property bool strip: false          // v0.8.2: the windows strip in the bottom bar
+    readonly property var shown: openOnes.concat(minOnes).slice(0, 6)
+    width: strip ? (shown.length ? Math.min(248, 50 + 35 * shown.length) : noWin.implicitWidth + 54) : barStrip ? 52 : 56
+    height: strip ? 48 : width
+    radius: app.th.hud ? 2 : app.th.helm ? 4 : height / 2
+    color: app.fanOpen ? app.th.hover : strip ? app.th.button : app.th.card
+    border.width: strip ? (activeFocus ? 2 : 1) : 2; border.color: app.fanOpen || activeFocus ? app.th.accent : app.th.line
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: tip()
@@ -41,8 +46,35 @@ Rectangle {
     }
 
     // the button: a quiet stack of up to three marks and the count of every window
+    Row {           // v0.8.2 strip: a mark for each window
+        visible: ob.strip
+        x: 9; anchors.verticalCenter: parent.verticalCenter; spacing: 5
+        Repeater {
+            model: ob.shown.length
+            delegate: Rectangle {
+                readonly property var w: ob.shown[index] || ({})
+                width: 30; height: 30; radius: app.th.helm ? 4 : 8
+                color: w.minimized ? "transparent" : app.th.soft
+                border.width: 1; border.color: w.minimized ? app.th.muted : app.th.line
+                opacity: w.minimized ? 0.75 : 1
+                Text { anchors.centerIn: parent; text: ob.letter(parent.w); font.family: app.th.font
+                       font.pixelSize: app.fs(12); font.weight: Font.Bold; color: app.th.text }
+                Rectangle { visible: !!parent.w.focused; anchors.horizontalCenter: parent.horizontalCenter; y: parent.height + 2
+                            width: 12; height: 3; radius: 1.5; color: app.th.accent }
+            }
+        }
+        Text { id: noWin; visible: ob.all.length === 0; anchors.verticalCenter: parent.verticalCenter; leftPadding: 4
+               text: "No windows"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+    }
+    Text {
+        visible: ob.strip && ob.all.length > ob.shown.length
+        anchors.right: chev.left; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter
+        text: "+" + (ob.all.length - ob.shown.length); font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.Bold; color: app.th.text
+    }
+    PathIcon { id: chev; visible: ob.strip; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
+               width: 14; height: 14; d: app.fanOpen ? "M6 9l6 6 6-6" : "M6 15l6-6 6 6"; line: 2 }
     Repeater {
-        model: Math.min(3, ob.all.length)
+        model: ob.strip ? 0 : Math.min(3, ob.all.length)
         delegate: Rectangle {
             readonly property var w: ob.all[Math.min(3, ob.all.length) - 1 - index] || null
             x: 11 + index * 5; y: 17 - index * 5; width: 26; height: 26; radius: app.th.hud ? 2 : 7
@@ -53,13 +85,13 @@ Rectangle {
         }
     }
     Item {
-        visible: ob.all.length === 0
+        visible: ob.all.length === 0 && !ob.strip
         anchors.centerIn: parent; width: 26; height: 24; opacity: 0.6
         Rectangle { x: 6; y: 0; width: 20; height: 16; radius: 4; color: "transparent"; border.width: 2; border.color: app.th.muted }
         Rectangle { x: 0; y: 6; width: 20; height: 16; radius: 4; color: app.th.card; border.width: 2; border.color: app.th.muted }
     }
     Rectangle {
-        visible: ob.all.length > 0
+        visible: ob.all.length > 0 && !ob.strip
         x: parent.width - 13; y: -5; width: Math.max(18, bc.implicitWidth + 8); height: 18; radius: 9; color: app.th.accent
         Text { id: bc; anchors.centerIn: parent; text: ob.all.length; font.pixelSize: app.fs(11); font.weight: Font.Bold; color: app.th.inkAccent }
     }
@@ -68,8 +100,8 @@ Rectangle {
 
     Popup {
         id: pop
-        visible: app.fanOpen
-        onClosed: app.fanOpen = false
+        visible: app.fanOpen && ob.visible        // v0.8.2: two buttons share the list; only the one on screen opens it
+        onClosed: if (ob.visible) app.fanOpen = false
         width: 400
         x: ob.width - width; y: -height - 10
         padding: 12

@@ -114,9 +114,9 @@ Item {
         if (t) {
             var k = app.stateKey(t), rout = app.repeats(t)
             var meta = k === "needs" ? (t.request ? (t.request.kind === "card" ? "Asks you a question" : app.askLine(t.request)) : "Waiting for you")
-                     : k === "working" ? (t.paused ? "Paused · " + app.dur(t.elapsed) + " so far"
+                     : k === "working" ? (t.paused ? "Paused · " + app.dur(app.el(t)) + " so far"
                                           : t.waiting === "model" ? "Waiting for the model"
-                                          : ((t.steps || []).length ? String(t.steps[t.steps.length - 1].text).replace(/^─+\s*|\s*─+$/g, "") : "Starting") + " · " + app.dur(t.elapsed))
+                                          : ((t.steps || []).length ? String(t.steps[t.steps.length - 1].text).replace(/^─+\s*|\s*─+$/g, "") : "Starting") + " · " + app.dur(app.el(t)))
                      : k === "queued" ? (t.ahead ? "Starts when " + t.ahead + (t.ahead === 1 ? " task finishes" : " tasks finish") : "Starts when a task finishes")
                      : k === "later" ? app.schedText(t) + (t.next_run ? " · next " + app.when(t.next_run) : "")
                      : app.firstLine(t.last_result || t.output) || app.stateName(t)

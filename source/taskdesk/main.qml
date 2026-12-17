@@ -11,9 +11,18 @@ import "settingsnav.js" as SettingsNavList
 ApplicationWindow {
     id: app
     title: "Svareon"
-    width: 1280; height: 800
-    visible: true
+    // v0.8.2 DK-2: started by the session (--maximize), the desk stays hidden until it is built and then shows
+    // maximized at once, so its first frame already has the screen's size (no jump from 1280x800).
+    readonly property bool startMax: Qt.application.arguments.indexOf("--maximize") >= 0
+    width: startMax && Screen.desktopAvailableWidth >= 640 ? Screen.desktopAvailableWidth : 1280
+    height: startMax && Screen.desktopAvailableHeight >= 480 ? Screen.desktopAvailableHeight : 800
+    visible: !startMax
     color: th.bg
+    // v0.8.2 DK-2: the desk is the desktop itself, so a close request (Alt+F4, a window list) never closes it.
+    // Log out, restart and shut down are in the Power menu.
+    property bool allowClose: false
+    property int closeRefused: 0        // tests
+    onClosing: function(close) { if (!app.allowClose) { close.accepted = false; closeRefused++ } }
 
     property string base: "http://127.0.0.1:7700"
     property var st: ({ tasks: [], pending: [], grants: [], downloads: [], model: {}, models: [], load: {}, net: {}, cloud: { providers: [] } })
@@ -182,7 +191,8 @@ ApplicationWindow {
     function openApprovals() { if (richPending.length) apprPop.open(); else needMenu.open() }
     readonly property var richPending: (st.pending || []).filter(function(p) {
         return !!p.card && ["mail", "invite", "system", "routine", "link"].indexOf(p.card.type) >= 0 })
-    property string mapPick: ""         // the task picked on the map
+    property string mapPick: ""         // the task picked on the map (v0.8.2: on Home, and from the Deck tray)
+    property bool homeFocus: false      // v0.8.2: Focus (Super+D) hides Home's side panels, this session only
     property bool dashEdit: false       // the dashboard's Arrange mode
     property string dashDemo: ""        // snapshot hook for the dashboard's move states
     property bool deckClean: false      // the Deck shows the Clean layout (its own request box)
@@ -343,8 +353,15 @@ ApplicationWindow {
     }
     // v0.8: the computer password (GET /api/account): the first start of an installed computer asks you to choose one
     property var acct: ({})
-    function loadAcct() { api("GET", "/api/account", null, function(o, code) { if (code === 200 && o) app.acct = o }) }
-    Timer { interval: 3000; running: app.online && app.acct.live === undefined; repeat: true; triggeredOnStart: true; onTriggered: app.loadAcct() }
+    // v0.8.2 DK-2: read once the service answers, tried again after 1, 2, 4... s (at most 8 tries); then the start
+    // screen (DeskStart.qml) says so and offers Try again, instead of trying forever.
+    property int acctTries: 0
+    readonly property bool acctFailed: acctTries >= 8 && acct.live === undefined
+    function loadAcct() { acctTries++; api("GET", "/api/account", null, function(o, code) { if (code === 200 && o) app.acct = o; else acctTimer.restart() }) }
+    function retryAcct() { acctTries = 0; loadAcct() }
+    onOnlineChanged: if (online && acct.live === undefined && !acctFailed && !acctTimer.running) loadAcct()
+    Timer { id: acctTimer; interval: Math.min(8000, 1000 * Math.pow(2, Math.max(0, app.acctTries - 1)))
+            running: false; onTriggered: if (app.online && app.acct.live === undefined && !app.acctFailed) app.loadAcct() }
     // Tests only: --fixture=<dir>[,<dir>] answers calls from <dir><path>.json (GET) or <dir>/POST<path>.json,
     // so the desk can be pictured before the service has a field. Live answers are used for everything else.
     property var fixtureDirs: []
@@ -385,18 +402,64 @@ ApplicationWindow {
         if (deskKey) x.setRequestHeader("X-AIOS-Desk", deskKey)
         x.send(body === undefined || body === null ? null : JSON.stringify(body))
     }
+    // v0.8.2 DK-1: the state comes as changes only (aiosd/statediff.py). An answer with nothing new but the clock and
+    // the load is folded in without reassigning st, so nothing that reads st is rebuilt while the desk is idle.
+    property string stRev: ""
+    property int stApplies: 0           // how often st was replaced (tests: none while idle)
+    property int stPolls: 0
+    property real stAt: 0               // when the tasks in st were read (s); a running task's time counts on from here
+    property real clock: 0              // whole seconds, moved by every answer, for whatever shows a running time
+    function el(t) {                    // a task's elapsed seconds, counted on while it runs
+        if (!t) return 0
+        if (!t.started || t.finished || t.paused) return t.elapsed || 0
+        return (t.elapsed || 0) + Math.max(0, clock - stAt)
+    }
+    property var taskLoad: ({})         // each running task's load figures, refreshed at most every 3 s (Task details)
+    property real taskLoadAt: 0
+    property var liveLoad: ({})         // the load figures, refreshed at most every 3 s for whatever shows them
+    property real liveLoadAt: 0
+    function foldVolatile(c) {
+        clock = Math.floor(Date.now() / 1000)
+        if (c.task_load !== undefined && Date.now() - taskLoadAt > 3000) { taskLoad = c.task_load; taskLoadAt = Date.now() }
+        if (c.time !== undefined) st.time = c.time
+        if (c.load !== undefined) {
+            st.load = c.load
+            if (Date.now() - liveLoadAt > 3000) { liveLoad = c.load; liveLoadAt = Date.now() }
+        }
+    }
     function refresh() {
-        api("GET", "/api/state", null, function(o, code) {
+        stPolls++
+        var diffOk = !app.fixtureDirs.length && !app.stExtra
+        var freshTasks = true
+        api("GET", "/api/state" + (diffOk ? "?since=" + (app.online && app.stRev ? app.stRev : "0") : ""), null, function(o, code) {
+            if (diffOk && code === 200 && o && o.rev !== undefined) {
+                if (o.full === undefined && o.rev === app.stRev && app.stRev !== "") { app.foldVolatile(o.changed || {}); return }   // an answer to an earlier, overlapping ask
+                if (o.full === undefined) {
+                    var ch = o.changed || {}, gone = o.gone || [], real = gone.length > 0, k0
+                    freshTasks = ch.tasks !== undefined
+                    for (k0 in ch) if (k0 !== "time" && k0 !== "load" && k0 !== "task_load") { real = true; break }
+                    if (!real && app.stRev === o.since) { app.stRev = o.rev; app.foldVolatile(ch); return }
+                    if (app.stRev !== o.since) { app.stRev = ""; return }      // not the revision this desk holds: ask for all next time
+                    var m = {}
+                    for (k0 in app.st) m[k0] = app.st[k0]
+                    for (k0 in ch) m[k0] = ch[k0]
+                    gone.forEach(function(g) { delete m[g] })
+                    if (ch.task_load !== undefined) { delete m.task_load; app.foldVolatile({ task_load: ch.task_load }) }
+                    app.stRev = o.rev
+                    o = m
+                } else { app.stRev = o.rev; o = o.full }
+            }
             var live = (code === 200 && o !== null)
             var fx = app.fixtureDirs.length ? app.fixtureRead("GET", "/api/state") : undefined
-            if (!live && fx === undefined) { app.online = false; return }
+            if (!live && fx === undefined) { app.online = false; app.stRev = ""; return }
             var s = live ? o : {}, k
             if (fx !== undefined) for (k in fx) s[k] = fx[k]
             if (app.stExtra) for (k in app.stExtra) s[k] = app.stExtra[k]
             ;["tasks", "pending", "grants", "downloads", "models"].forEach(function(n) { if (!s[n]) s[n] = [] })
             ;["model", "load", "net"].forEach(function(n) { if (!s[n]) s[n] = {} })
             if (!s.cloud) s.cloud = { providers: [] }
-            app.online = true; app.st = s; app.checkNotices()
+            if (freshTasks) { app.stAt = Date.now() / 1000; app.clock = Math.floor(app.stAt); app.taskLoad = ({}); app.taskLoadAt = 0 }
+            app.online = true; app.st = s; app.stApplies++; app.liveLoad = s.load; app.liveLoadAt = Date.now(); app.checkNotices()
         })
     }
     // Notices: a small card at the top right for each new one; the bell keeps the list.
@@ -505,8 +568,8 @@ ApplicationWindow {
         var s = t.status
         if (s === "queued") return "Queued at " + hm(t.created) + (t.ahead ? " · " + t.ahead + " ahead" : " · next")
         if (["done", "failed", "stopped"].indexOf(s) >= 0)
-            return (t.started ? "Took " + dur(t.elapsed) + " · " : "") + (s === "done" ? "finished " : "ended ") + hm(t.finished)
-        var line = "Started " + hm(t.started) + " · " + dur(t.elapsed)
+            return (t.started ? "Took " + dur(el(t)) + " · " : "") + (s === "done" ? "finished " : "ended ") + hm(t.finished)
+        var line = "Started " + hm(t.started) + " · " + dur(el(t))
         if (t.paused) return line + " so far, paused"
         if (s === "needs_you") return line + " · waiting for you"
         if (t.waiting === "model") return line + " · waiting for the model" + (t.ahead ? " (" + t.ahead + " ahead)" : "")
@@ -575,6 +638,8 @@ ApplicationWindow {
             if (a[i].indexOf("--api=") === 0) app.base = a[i].substring(6)   // tests: another service port
             if (a[i].indexOf("--token-file=") === 0) { app.tokenFile = a[i].substring(13); app.loadToken() }
             if (a[i].indexOf("--desk-key-file=") === 0) { app.deskKeyFile = a[i].substring(16); app.loadDeskKey() }
+            // v0.8.2 tests (DK-1): every <ms>, log how many times the whole state was applied and how often it was asked for
+            if (a[i].indexOf("--report-idle=") === 0) { idleRep.interval = parseInt(a[i].substring(14)) || 10000; idleRep.start() }
         }
     }
     // Tests only: merge <fixture dir>/states/<name>.json over the state (several names: a+b)
@@ -626,7 +691,15 @@ ApplicationWindow {
             else if (o === "voice-settings") app.openSettings("voice")
             else if (o === "phone-pair") { app.openSettings("phone"); settingsPage.hook("phone-pair") }
             else if (o === "empty") { snapState("empty"); homeHook.what = "empty"; homeHook.start() }
-            else if (o === "card" || o === "tip" || o === "rings-timeline" || o.indexOf("map-") === 0) { homeHook.what = o; homeHook.start() }
+            else if (o === "card" || o === "tip" || o === "rings-timeline" || o.indexOf("map-") === 0 || o.indexOf("home-") === 0) { homeHook.what = o; homeHook.start() }
+            // v0.8.2 tests: deck-tray (the Deck's cards open) | ask-open (the ask box has the keyboard) | search-open |
+            //   try-close (Alt+F4's close: logs CLOSE refused=n visible=b) | desk-start (the start screen) | contrast (logs CONTRAST pairs)
+            else if (o === "deck-tray") deckTray.forceOpen = true
+            else if (o === "ask-open") quick.forceActiveFocus(Qt.TabFocusReason)
+            else if (o === "search-open") growSearch.forceOpen = true
+            else if (o === "try-close") { app.close(); closeLog.start() }
+            else if (o === "desk-start") { deskStart.skip = false; deskStart.waiting = true }
+            else if (o === "contrast") console.log("CONTRAST " + JSON.stringify(app.contrastPairs()))
             else if (o.indexOf("state-") === 0) snapState(o.substring(6))
             else if (o === "first-password" || o === "first-password-typed") { app.acct = { needs_password: true, live: false, installed: true }
                                                                                if (o === "first-password-typed") firstPw.fill("Blue-harbour7", "Blue-harbour7") }
@@ -642,6 +715,19 @@ ApplicationWindow {
             else app.oldHook(o)
     }
     Timer { id: loadTimer; interval: 300; onTriggered: if (app.loading) loadPop.open() }
+    Timer { id: idleRep; repeat: true; onTriggered: console.log("IDLE applies=" + app.stApplies + " polls=" + app.stPolls + " t=" + Date.now()) }
+    Timer { id: closeLog; interval: 300; onTriggered: console.log("CLOSE refused=" + app.closeRefused + " visible=" + app.visible) }
+    // v0.8.2 tests: the text and background colours the new Home and bars use, for the contrast check
+    function contrastPairs() {
+        var t = th, w = "#ffffff", ink = t.dark ? t.inkAccent : w
+        function c(x) { return String(x) }
+        return [["stop pill", c(ink), c(t.danger)], ["nav on", c(t.inkAccent), c(t.primary)], ["text on card", c(t.text), c(t.card)],
+                ["muted on card", c(t.muted), c(t.card)], ["text on button", c(t.text), c(t.button)], ["muted on button", c(t.muted), c(t.button)],
+                ["text on hover", c(t.text), c(t.hover)], ["muted on soft", c(t.muted), c(t.soft)], ["text on soft", c(t.text), c(t.soft)],
+                ["needs on amber soft", c(t.amberText), c(t.amberSoft)], ["needs on card", c(t.amberText), c(t.card)],
+                ["badge on amber", c(t.inkAmber), c(t.amber)], ["sparkle", c(t.inkAccent), c(t.accent)], ["chip on", c(t.inkAccent), c(t.primary)],
+                ["badge on danger", c(t.inkDanger), c(t.danger)], ["text on bar", c(t.text), c(t.topBar)], ["muted on bar", c(t.muted), c(t.topBar)]]
+    }
     Timer { id: welcomeHook; interval: 500; onTriggered: welcomeBox.step = "tz" }
     Timer { id: apprTimer; interval: 300; onTriggered: apprPop.open() }
     Timer { id: pressHook; property string what: ""; interval: 700
@@ -653,7 +739,7 @@ ApplicationWindow {
             else if (o === "menu-themes") { agentMenu.open(); app.menuThemesOpen = true }
             else if (o.indexOf("menu-find-") === 0) { app.menuQ = o.substring(10); agentMenu.open() }
             else if (o === "power") powerMenu.open()
-            else if (o === "model") modelMenu.open()
+            else if (o === "model") statusPill.openMenuNow()     // v0.8.2: the model button's menu
             else if (o === "wifi") wifiMenu.open()
             else if (o === "fan") app.fanOpen = true
             else if (o === "wins-none") { app.winsDemo = true; app.wins = []; app.fanOpen = true }
@@ -701,7 +787,7 @@ ApplicationWindow {
                 if (o === "use" && done) app.useResult(done.id)
             }
     }
-    Timer { id: maximizer; property bool wanted: false; interval: 400; onTriggered: { wanted = true; app.visibility = Window.Maximized } }
+    Timer { id: maximizer; property bool wanted: false; interval: 400; onTriggered: { wanted = true; app.showMaximized() } }
     // When the screen changes size after the desk opened (a slow VM switching to its full
     // resolution, or a new size picked in Settings), fill the new size: the compositor keeps the
     // old maximized size otherwise and the desk sits in a corner (seen on ARM64 virtio-gpu).
@@ -772,7 +858,7 @@ ApplicationWindow {
         property string open: ""
         property var target: null       // v0.8: a task or editor window's drawing instead of the desk's
         property bool windows: false    // v0.8: openDetails opens task windows even in a test picture
-        onTriggered: { var ok = (snap.target || app.contentItem.parent || app.contentItem).grabToImage(function(r) { console.log("snapshot saved", r.saveToFile(snap.path)); Qt.quit() }); console.log("grab requested", ok) }
+        onTriggered: { var ok = (snap.target || app.contentItem.parent || app.contentItem).grabToImage(function(r) { console.log("snapshot saved", r.saveToFile(snap.path)); app.allowClose = true; Qt.quit() }); console.log("grab requested", ok) }
     }
 
     // ------------------------------------------------------------------ small parts
@@ -1033,118 +1119,14 @@ ApplicationWindow {
                     }
                     MouseArea { id: mbma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: agentMenu.open() }
                 }
-                // Home | Dashboard | Deck | History, next to the menu (v0.8: no Map)
-                Rectangle {
-                    id: viewSwitch
-                    Layout.leftMargin: 4
-                    implicitWidth: vrow.implicitWidth + 8; implicitHeight: 40
-                    radius: app.th.hud ? 2 : app.th.helm ? 4 : 20
-                    color: app.th.card; border.width: 1; border.color: app.th.line
-                    Row {
-                        id: vrow; anchors.centerIn: parent; spacing: 2
-                        Repeater {
-                            model: [["home", "Home"], ["dashboard", "Dashboard"], ["deck", "Deck"], ["history", "History"]]
-                            delegate: Rectangle {
-                                readonly property bool on: app.page === "desk" && app.deskView === modelData[0]
-                                readonly property bool badge: modelData[0] === "deck" && app.needCount > 0 && !on && app.deskView !== "home"
-                                width: vl.implicitWidth + (badge ? vb.width + 6 : 0) + (topbar.tiny ? 12 : app.width < 1400 ? 22 : 28); height: 32
-                                radius: app.th.hud ? 2 : app.th.helm ? 3 : 16
-                                color: on ? app.th.primary : (vma.containsMouse ? app.th.hover : "transparent")
-                                Text { id: vl; x: topbar.tiny ? 6 : app.width < 1400 ? 11 : 14; anchors.verticalCenter: parent.verticalCenter
-                                       text: app.th.up(modelData[1]); font.family: app.th.font; font.pixelSize: app.fs(topbar.tiny ? 11 : app.width < 1400 ? 12 : 13); font.weight: Font.DemiBold
-                                       font.letterSpacing: app.th.caps ? (topbar.tiny ? 0 : app.width < 1400 ? 0.5 : 1) : 0; color: parent.on ? app.th.inkAccent : app.th.text }
-                                Rectangle {
-                                    id: vb; visible: parent.badge
-                                    anchors.left: vl.right; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter
-                                    width: Math.max(18, vbt.implicitWidth + 10); height: 18; radius: app.th.helm ? 2 : 9; color: app.th.amber
-                                    Text { id: vbt; anchors.centerIn: parent; text: app.needCount; font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold; color: app.th.inkAmber }
-                                }
-                                MouseArea { id: vma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.setView(modelData[0]) }
-                            }
-                        }
-                    }
-                }
+                // v0.8.2: Home, Dashboard and History as icons, and the search that grows when you point at it
+                NavIcons { id: viewSwitch; Layout.leftMargin: 4 }
+                GrowSearch { id: growSearch; Layout.leftMargin: 4; Layout.maximumWidth: Math.max(36, topbar.width * 0.3) }
                 Item { Layout.fillWidth: true; Layout.minimumWidth: 4; Layout.preferredWidth: 4 }
-                // The model chip: model, speed and load, or the loading progress. Opens the status panel
-                // (or, while the model loads, the loading card).
-                Rectangle {
-                    id: statusPill
-                    readonly property int working: (app.st.tasks || []).filter(function(t) { return t.state === "working" && !t.paused }).length
-                    readonly property string info: {
-                        var p = [working ? working + " working" : "Ready"]
-                        if (app.st.model.tokens_per_sec && !(app.st.cloud || {}).active) p.push("about " + app.wordsPerSec(app.st.model.tokens_per_sec) + " words/s")
-                        if ((app.st.grants || []).length) p.push((app.st.grants || []).length + " access open")
-                        p.push("CPU " + Math.round((app.st.load || {}).cpu || 0) + "%")
-                        return p.join(" · ")
-                    }
-                    readonly property real natural: 14 + 8 + 8 + pmodel.implicitWidth + 10 + (app.loading ? 70 + 8 + ppct.implicitWidth : pinfo.visible ? pinfo.implicitWidth : -8) + 10 + 12 + 14
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 38
-                    Layout.preferredWidth: topbar.tiny ? 44 : Math.min(470, natural)
-                    Layout.maximumWidth: topbar.tiny ? 44 : Math.min(470, natural)
-                    Layout.minimumWidth: topbar.tiny ? 40 : 120
-                    radius: app.th.hud ? 2 : app.th.helm ? 4 : 19
-                    color: (modelMenu.visible || loadPop.visible) ? app.th.soft : (spma.containsMouse ? app.th.hover : app.th.card)
-                    border.width: 1; border.color: app.th.line
-                    RowLayout {
-                        anchors.fill: parent; anchors.leftMargin: topbar.tiny ? 10 : 14; anchors.rightMargin: topbar.tiny ? 10 : 14; spacing: 8
-                        Rectangle { id: pdot; Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: app.th.helm ? 0 : 4
-                                    color: !app.online ? app.th.muted : app.loading ? app.th.amber : app.needCount ? app.th.amber : (app.st.model.status === "ready" || (app.st.cloud || {}).active) ? app.th.good : app.st.model.status === "loading" ? app.th.amber : app.th.muted }
-                        Text { id: pmodel; visible: !topbar.tiny; Layout.fillWidth: true; Layout.maximumWidth: implicitWidth; Layout.minimumWidth: 40
-                               text: app.modelLabel(); elide: Text.ElideRight
-                               font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
-                        Rectangle { visible: !!app.loading; Layout.preferredWidth: 70; Layout.preferredHeight: 6; radius: 3; color: app.th.soft; clip: true
-                                    Rectangle { height: parent.height; radius: 3; color: app.th.primary; width: parent.width * Math.min(100, app.loading ? (app.loading.pct || 0) : 0) / 100 } }
-                        Text { id: ppct; visible: !!app.loading; text: app.loading ? Math.round(app.loading.pct || 0) + "%" : ""
-                               font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.muted }
-                        Text { id: pinfo; visible: !app.loading && !(app.acting && app.width < 1400) && !(topbar.compactClock && app.width < 1400); Layout.fillWidth: true; elide: Text.ElideRight
-                               text: statusPill.info; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
-                        Text { id: parr; text: "▾"; font.pixelSize: app.fs(11); color: app.th.muted }
-                    }
-                    MouseArea { id: spma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: if (app.loading) loadPop.open(); else modelMenu.open() }
-                }
-                // AI is acting: whenever the AI uses the mouse and keyboard, changes a setting, sends mail or reads the screen
-                Rectangle {
-                    id: actPill
-                    visible: !!app.acting
-                    readonly property real natural: actRow.implicitWidth + 28
-                    Layout.fillWidth: true; Layout.preferredHeight: 36
-                    Layout.preferredWidth: natural; Layout.maximumWidth: natural; Layout.minimumWidth: 150
-                    radius: app.th.hud ? 2 : app.th.helm ? 4 : 18
-                    color: app.th.amberSoft; border.width: 1; border.color: app.th.amber
-                    RowLayout {
-                        id: actRow; anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 14; spacing: 8
-                        Rectangle { Layout.preferredWidth: 10; Layout.preferredHeight: 10; radius: app.th.helm ? 0 : 5; color: app.th.amber
-                                    SequentialAnimation on opacity { running: actPill.visible && app.motion; loops: Animation.Infinite
-                                        NumberAnimation { to: 0.35; duration: 600 } NumberAnimation { to: 1; duration: 600 } } }
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight
-                               text: "AI is acting" + (app.acting && app.acting.what ? " · " + app.acting.what : "")
-                               font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.amberText }
-                    }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; hoverEnabled: true
-                                onClicked: if (app.acting && app.acting.task) app.openDetails(app.acting.task)
-                                ToolTip.visible: containsMouse; ToolTip.delay: 500
-                                ToolTip.text: app.acting ? (app.acting.title ? app.acting.title + ": " : "") + (app.acting.what || "") : "" }
-                }
-                Item { Layout.fillWidth: true; Layout.minimumWidth: 4; Layout.preferredWidth: 4 }
-                // Stop: freezes every AI action at once (also Super + Esc)
-                Rectangle {
-                    id: stopBtn
-                    Layout.preferredHeight: 36; Layout.preferredWidth: stopRow.implicitWidth + 28
-                    radius: app.th.hud ? 2 : app.th.helm ? 4 : 18
-                    color: app.frozen ? app.th.danger : (stma.containsMouse ? Qt.rgba(app.th.danger.r, app.th.danger.g, app.th.danger.b, 0.1) : "transparent")
-                    border.width: 2; border.color: app.th.danger
-                    Row {
-                        id: stopRow; anchors.centerIn: parent; spacing: 7
-                        Rectangle { width: 11; height: 11; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: app.frozen ? app.th.inkDanger : app.th.danger }
-                        Text { text: app.th.up(app.frozen ? "Stopped" : "Stop"); anchors.verticalCenter: parent.verticalCenter
-                               font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Bold; font.letterSpacing: app.th.caps ? 1 : 0
-                               color: app.frozen ? app.th.inkDanger : app.th.danger }
-                    }
-                    MouseArea { id: stma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.stopAll()
-                                ToolTip.visible: containsMouse; ToolTip.delay: 500; ToolTip.text: "Stop all AI actions (Super + Esc)" }
-                }
+                // v0.8.2: the model as one round icon with a status dot; a click opens Reload and Change model
+                ModelButton { id: statusPill; onShowLoading: loadPop.open() }
+                // Stop: a quiet icon while the AI is idle, a red "AI acting · Stop" pill while it acts (also Super + Esc)
+                StopControl { id: stopBtn }
                 // Needs you: only when something waits for you
                 Rectangle {
                     id: needPill
@@ -1235,13 +1217,13 @@ ApplicationWindow {
             visible: app.page !== "settings" && app.settingsFamily.indexOf(app.page) >= 0
             anchors.top: topbar.bottom; anchors.topMargin: (app.th.helm ? 5 : 0) + frozenBar.height
             anchors.left: parent.left; anchors.bottom: parent.bottom
-            anchors.bottomMargin: shell.barStrip ? 84 : app.page === "safety" ? 0 : 92
+            anchors.bottomMargin: shell.barStrip ? 64 : app.page === "safety" ? 0 : 92
             width: visible ? (parent.width >= 1600 ? 240 : parent.width < 760 ? 190 : 220) : 0
         }
         Item {
             anchors.top: topbar.bottom; anchors.topMargin: (app.th.helm ? 5 : 0) + frozenBar.height
             anchors.left: familyNav.visible ? familyNav.right : parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-            anchors.bottomMargin: shell.barStrip ? 84 : app.page === "desk" || app.page === "safety" ? 0 : 92
+            anchors.bottomMargin: shell.barStrip ? 64 : app.page === "desk" || app.page === "safety" ? 0 : 92
             DeskPage { id: deskPage; anchors.fill: parent; visible: app.page === "desk" }
             SafetyPage { id: safetyPage; anchors.fill: parent; visible: app.page === "safety" }
             RoutinesPage { anchors.fill: parent; visible: app.page === "routines" }
@@ -1270,9 +1252,14 @@ ApplicationWindow {
         readonly property bool barStrip: app.page === "desk" && (app.deskView === "home" || app.deskView === "history")
         // The Deck has its own wallpaper, so no fade under the box; the Clean layout has its own box.
         readonly property bool onDeck: app.page === "desk" && app.deskView === "deck"
+        // v0.8.2: in the bottom bar the ask box is only the AI's sparkle until you point at it, give it the keyboard
+        // (Tab or a click), type, speak or pick a result to use
+        readonly property int askFull: Math.max(320, Math.min(600, width - 720))
+        readonly property bool askOpen: !barStrip || askHov.hovered || quick.text !== "" || app.listening || app.useFrom !== "" || quickList.visible
+                                        || (quick.activeFocus && [Qt.TabFocusReason, Qt.BacktabFocusReason, Qt.MouseFocusReason, Qt.ShortcutFocusReason].indexOf(quick.focusReason) >= 0)
         Rectangle {
             visible: shell.barStrip; z: 1
-            anchors.bottom: parent.bottom; width: parent.width; height: 84; color: app.th.topBar
+            anchors.bottom: parent.bottom; width: parent.width; height: 64; color: app.th.topBar
             Rectangle { width: parent.width; height: 1; color: app.th.line }
         }
         Rectangle {
@@ -1289,7 +1276,7 @@ ApplicationWindow {
             // Asked of the service a moment after typing stops, so the hint is the same reading the task will get.
             property string hint: ""
             visible: hint !== "" && quick.text.trim() !== "" && bottomBar.visible; z: 2
-            anchors.top: bottomBar.bottom; anchors.topMargin: 2
+            y: shell.barStrip ? bottomBar.y - height - 6 : bottomBar.y + bottomBar.height + 2
             x: bottomBar.x + 22; width: bottomBar.width - 44
             text: hint; elide: Text.ElideRight; maximumLineCount: 1
             font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
@@ -1366,16 +1353,20 @@ ApplicationWindow {
             id: bottomBar
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.horizontalCenterOffset: (shell.boxPadL - shell.boxPadR) / 2
-            anchors.bottom: parent.bottom; anchors.bottomMargin: shell.barStrip ? 16 : 20
-            width: Math.min(784, parent.width - 40 - shell.boxPadL - shell.boxPadR)
+            anchors.bottom: parent.bottom; anchors.bottomMargin: shell.barStrip ? 6 : 20
+            width: shell.barStrip ? (shell.askOpen ? shell.askFull : 52) : Math.min(784, parent.width - 40 - shell.boxPadL - shell.boxPadR)
+            Behavior on width { enabled: app.motion && shell.barStrip; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
             spacing: 10; z: 2
             visible: app.page !== "safety" && !(shell.onDeck && app.deckClean)
             RowLayout {
                 Layout.fillWidth: true; spacing: 8
                 Rectangle {
+                    objectName: "askBox"
                     Layout.fillWidth: true; Layout.preferredHeight: shell.barStrip ? 52 : 56
                     radius: app.th.hud ? 2 : app.th.helm ? 4 : 28
+                    clip: shell.barStrip
                     color: app.th.card; border.width: 2; border.color: app.listening ? app.th.primary : app.th.accent
+                    HoverHandler { id: askHov }
                     // Listening: the spoken words as they come, with Cancel and Send
                     RowLayout {
                         visible: app.listening
@@ -1407,7 +1398,17 @@ ApplicationWindow {
                     }
                     RowLayout {
                         visible: !app.listening
-                        anchors.fill: parent; anchors.leftMargin: app.useFrom ? 8 : 20; anchors.rightMargin: 6; spacing: 6
+                        anchors.fill: parent; anchors.leftMargin: shell.barStrip ? 4 : app.useFrom ? 8 : 20; spacing: 6
+                        anchors.rightMargin: shell.barStrip ? 6 - Math.max(0, shell.askFull - parent.width) : 6
+                        // v0.8.2: the AI's sparkle, all the box shows until you point at it
+                        Rectangle {
+                            visible: shell.barStrip
+                            Layout.preferredWidth: 40; Layout.preferredHeight: 40; radius: app.th.helm ? 4 : 20; color: app.th.accent
+                            Accessible.ignored: true
+                            PathIcon { anchors.centerIn: parent; width: 20; height: 20; d: "M11 2l2.2 6.3L19.5 10.5l-6.3 2.2L11 19l-2.2-6.3L2.5 10.5l6.3-2.2z M19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"
+                                       filled: true; ink: app.th.inkAccent }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: quick.forceActiveFocus(Qt.MouseFocusReason) }
+                        }
                         // "Uses: <task>": the new task gets that task's result
                         Rectangle {
                             visible: app.useFrom !== ""
@@ -1462,8 +1463,33 @@ ApplicationWindow {
                     }
                 }
                 // v0.8 Open apps: every open window, open ones first (OpenApps.qml)
-                OpenApps { id: stackBtn; barStrip: shell.barStrip; Layout.preferredWidth: width; Layout.preferredHeight: height }
+                OpenApps { id: stackBtn; visible: !shell.barStrip; barStrip: shell.barStrip; Layout.preferredWidth: width; Layout.preferredHeight: height }
             }
+        }
+        // v0.8.2 bottom bar (Home and History): the Deck at the left, the windows strip right of the ask box, Focus
+        DeckTray {
+            id: deckTray
+            visible: shell.barStrip; z: 3
+            x: 24; y: shell.height - 64 + 8
+        }
+        OpenApps {
+            id: winStrip
+            visible: shell.barStrip; strip: true; z: 3
+            x: shell.width - width - (app.deskView === "home" ? 84 : 24); y: shell.height - 64 + 8
+        }
+        Rectangle {
+            id: focusBtn
+            visible: shell.barStrip && app.deskView === "home"; z: 3
+            x: shell.width - 72; y: shell.height - 64 + 8; width: 48; height: 48; radius: app.th.helm ? 4 : 24
+            color: app.homeFocus ? app.th.soft : (fbma.containsMouse || activeFocus ? app.th.hover : app.th.button)
+            border.width: activeFocus ? 2 : 1; border.color: app.homeFocus || activeFocus ? app.th.primary : app.th.line
+            activeFocusOnTab: true
+            Accessible.role: Accessible.CheckBox; Accessible.name: "Focus: hide the panels (Super+D)"; Accessible.checked: app.homeFocus
+            Keys.onReturnPressed: app.homeFocus = !app.homeFocus
+            Keys.onSpacePressed: app.homeFocus = !app.homeFocus
+            PathIcon { anchors.centerIn: parent; width: 20; height: 20; d: "M3 5h18v14H3z M8 5v14 M16 5v14"; ink: app.homeFocus ? app.th.primary : app.th.text }
+            MouseArea { id: fbma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.homeFocus = !app.homeFocus }
+            ToolTip.visible: fbma.containsMouse; ToolTip.delay: 400; ToolTip.text: app.homeFocus ? "Show the panels again (Super+D)" : "Focus: hide the panels (Super+D)"
         }
 
         // ---------------------------------------------------------------- AI is acting: an amber edge round the screen
@@ -1568,6 +1594,14 @@ ApplicationWindow {
             MouseArea { anchors.fill: parent }
             FirstPassword { id: firstPw; anchors.centerIn: parent; width: Math.min(560, parent.width - 40)
                             onSaved: app.loadAcct() }
+        }
+        // v0.8.2 DK-2: the start screen until the service answers and the account is read (DeskStart.qml)
+        DeskStart {
+            id: deskStart
+            anchors.fill: parent; z: 13
+            waiting: !(app.online && app.acct.live !== undefined)
+            skip: snap.path !== "" || app.fixtureDirs.length > 0
+            onPower: powerMenu.open()
         }
 
         // New notices: small cards at the top right
@@ -1787,68 +1821,6 @@ ApplicationWindow {
             Text { visible: app.liveCount > 0; Layout.fillWidth: true; leftPadding: 10; rightPadding: 10; topPadding: 6; bottomPadding: 4; wrapMode: Text.WordWrap
                    text: app.liveCount + (app.liveCount === 1 ? " task is" : " tasks are") + " not finished. You'll be asked before they stop."
                    font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
-        }
-    }
-    MenuBox {
-        id: modelMenu          // the status panel: model, speed, access and load
-        y: 54; width: 360
-        onAboutToShow: x = Math.max(10, Math.min(app.width - width - 10, statusPill.mapToItem(shell, 0, 0).x + statusPill.width / 2 - width / 2))
-        ColumnLayout {
-            width: parent.width; spacing: 0
-            MenuHead { text: "ON THIS COMPUTER" }
-            Text { visible: (app.st.models || []).length === 0; Layout.fillWidth: true; leftPadding: 10; topPadding: 4; bottomPadding: 4
-                   text: "No model downloaded yet."; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
-            Repeater {
-                model: app.st.models || []
-                delegate: MenuRow {
-                    text: modelData.name
-                    checked: !(app.st.cloud || {}).active && app.st.model.path === modelData.path
-                    hint: app.st.model.path === modelData.path ? (app.st.model.status === "loading" ? "loading" : app.st.model.status === "ready" ? "loaded" : "") : ""
-                    onClicked: {
-                        modelMenu.close()
-                        if ((app.st.cloud || {}).mode === "cloud") app.api("POST", "/api/settings", { ai_mode: "local" }, app.refresh)
-                        if (app.st.model.path !== modelData.path) app.api("POST", "/api/models/use", { path: modelData.path }, app.refresh)
-                    }
-                }
-            }
-            MenuSep {}
-            MenuHead { text: "IN THE CLOUD (YOUR OWN KEY)" }
-            Repeater {
-                model: ((app.st.cloud || {}).providers || []).filter(function(p) { return p.has_key && p.model })
-                delegate: MenuRow {
-                    text: modelData.name.split(" (")[0] + " · " + modelData.model
-                    checked: (app.st.cloud || {}).active === modelData.id
-                    hint: "paid"
-                    onClicked: { modelMenu.close(); app.api("POST", "/api/settings", { ai_mode: "cloud", cloud_provider: modelData.id }, app.refresh) }
-                }
-            }
-            MenuRow { visible: !((app.st.cloud || {}).providers || []).some(function(p) { return p.has_key })
-                      text: "Set up cloud mode…"; onClicked: { modelMenu.close(); app.openSettings("ai") } }
-            MenuSep {}
-            MenuRow { text: "Get more models…"; onClicked: { modelMenu.close(); app.page = "models" } }
-            MenuSep {}
-            GridLayout {
-                Layout.fillWidth: true; Layout.leftMargin: 10; Layout.rightMargin: 10; Layout.topMargin: 4; Layout.bottomMargin: 4
-                columns: 2; columnSpacing: 14; rowSpacing: 6
-                Repeater {
-                    model: {
-                        var c = app.st.cloud || {}, l = app.st.load || {}, k = app.st.counts || {}, g = (app.st.grants || []).length
-                        var p = c.active ? app.cloudProvider(c.active) : null
-                        return [["Speed", c.active ? "Set by the cloud service" : app.st.model.tokens_per_sec ? "About " + app.wordsPerSec(app.st.model.tokens_per_sec) + " words a second" : "Not measured yet"],
-                                ["Runs on", c.active ? "The cloud: " + (p ? p.name.split(" (")[0] : c.active) : "This computer, offline-first"],
-                                ["Access open", g ? g + (g === 1 ? " permission" : " permissions") : "None"],
-                                ["Computer load", "CPU " + Math.round(l.cpu || 0) + "% · " + (l.mem_total ? (l.mem_used / 1073741824).toFixed(1) + " of " + (l.mem_total / 1073741824).toFixed(0) + " GB" : "")],
-                                ["Tasks", (k.running || 0) + " working · " + (k.queued || 0) + " queued"]].reduce(function(a, r) { return a.concat(r) }, [])
-                    }
-                    delegate: Text {
-                        Layout.fillWidth: index % 2 === 1; elide: Text.ElideRight
-                        text: modelData; font.family: app.th.font; font.pixelSize: app.fs(13); color: index % 2 ? app.th.text : app.th.muted
-                    }
-                }
-            }
-            MenuSep {}
-            MenuRow { text: "Access you gave…"; hint: (app.st.grants || []).length ? (app.st.grants || []).length + " open" : ""; onClicked: { modelMenu.close(); app.page = "access" } }
-            MenuRow { text: "AI settings…"; onClicked: { modelMenu.close(); app.openSettings("ai") } }
         }
     }
     MenuBox {

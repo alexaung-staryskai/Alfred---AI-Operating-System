@@ -18,7 +18,8 @@ Panel {
     property string step: ""             // "" | "tz"
     property string tzBusy: ""
     glow: true
-    function load() { app.api("GET", "/api/models", null, function(o) { if (o) w.cat = o.catalogue }) }
+    // v0.8.2 DK-1: the list is replaced only when the catalogue changed (it was rebuilt every second)
+    function load() { app.api("GET", "/api/models", null, function(o) { if (o && JSON.stringify(o.catalogue) !== JSON.stringify(w.cat)) w.cat = o.catalogue }) }
     function loadTz() { app.api("GET", "/api/timezone", null, function(o, code) { if (code === 200 && o && o.zone) w.tz = o }) }
     onVisibleChanged: if (visible) loadTz()
     Component.onCompleted: loadTz()
@@ -32,7 +33,8 @@ Panel {
     readonly property var tzShown: !w.tz ? null : (w.tz.chosen ? { zone: w.tz.zone, label: w.tz.label, offset_words: w.tz.offset_words }
                                                                 : w.tz.guess)
     readonly property bool tzIsUtc: !!w.tzShown && w.tzShown.label === "UTC"
-    Timer { interval: 1000; running: w.visible; repeat: true; triggeredOnStart: true; onTriggered: w.load() }
+    // every second only while a download runs (its progress), else every 5 s
+    Timer { interval: (app.st.downloads || []).length ? 1000 : 5000; running: w.visible; repeat: true; triggeredOnStart: true; onTriggered: w.load() }
     pad: app.height < 700 ? 18 : 26
     // On a short screen (800x600) the list scrolls inside the window, so the window never runs off the screen.
     Column {
