@@ -54,6 +54,7 @@ import memfind  # noqa: E402
 import settings08  # noqa: E402
 import safewrite  # noqa: E402
 import enginelife  # noqa: E402
+import syswatch  # noqa: E402
 import taskclose  # noqa: E402
 import tasklinks  # noqa: E402
 import addons as addonmod  # noqa: E402
@@ -6701,6 +6702,11 @@ class Service:
         self.model_gate = Gate(lambda: 1)
         self.sampler = loadstats.Sampler(self)
         self.sampler.start()
+        # v0.8.2 (MEM-1, LOG-1): low-memory warning, apps stopped before the engine, logs capped (syswatch.py)
+        st = os.path.join(HOME, ".local/state")
+        self.syswatch = syswatch.Watcher([self.runtime.log_path, os.path.join(data_dir(), "embedder.log")]
+                                         + [os.path.join(st, n + ".log") for n in ("aiosd", "taskdesk", "display", "selftest")])
+        self.syswatch.start()
         self.keys = cloud.Keys(os.path.join(os.environ.get("AIOS_KEYS", os.path.join(HOME, ".local/share/aios")), "keys.json"))
         self.gitconn = gitconn.GitConn(os.path.join(data_dir(), "secrets"), self.keys, self.open_url, API_PORT)
         # v0.7: search services in your order, saved results, news feeds (websearch.py)
@@ -7817,7 +7823,8 @@ class Service:
                 "voice": self.state_voice(), "vision": self.state_vision(), "ocr": self.state_ocr(),
                 "addons": self.addons.state(), "hostname": socket.gethostname() or "this computer",
                 "spoken_answers": bool(self.voice is not None and self.voice.settings.get("speak")),
-                "tz": timezones.brief(self.store), "translate": self.translate_state()}
+                "tz": timezones.brief(self.store), "translate": self.translate_state(),
+                "memory_warning": self.syswatch.public()}
 
     # ---- v0.5: what the desk sees of each, with safe defaults when a module didn't set up
     def state_phone(self):

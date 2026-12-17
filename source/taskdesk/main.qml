@@ -1573,6 +1573,7 @@ ApplicationWindow {
         // New notices: small cards at the top right
         Column {
             anchors.right: parent.right; anchors.rightMargin: 12; y: 66; z: 11; spacing: 8
+            MemoryWarning {}        // v0.8.2 (MEM-1): memory is running low
             Repeater {
                 model: app.noteToasts
                 delegate: Rectangle {
