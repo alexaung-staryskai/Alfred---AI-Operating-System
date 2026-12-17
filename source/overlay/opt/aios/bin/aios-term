@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3 -I
 """aios-term: the recorder between foot and your shell (Svareon Terminal, v0.8).
 
 foot starts this instead of the shell (~/.config/foot/foot.ini: shell=/opt/aios/bin/aios-term). It starts your shell
