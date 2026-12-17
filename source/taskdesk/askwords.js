@@ -164,6 +164,7 @@ function line(req, home) {
     case "skill.save": return "Save the skill “" + sc + "”?"
     case "routine.save": return "Save the routine “" + sc + "”?"
     case "routine.change": return _routineAsk(req) + " the routine “" + sc + "”?"
+    case "memory.save": return "Save a memory note?"
     case "card": return "Asks you a question"
     }
     return "Allow " + sc + "?"

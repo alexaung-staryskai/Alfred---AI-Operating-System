@@ -66,7 +66,7 @@ Rectangle {
                   "disk.format": "Erase and set up", "gpu.install": "Install", "app.install": "Install",
                   "cloud.send": "Send for this task", "skill.save": "Save skill",
                   "web.act": "Do it", "app.get": "Get it", "mail.open": "Open Thunderbird",
-                  "mail.attach": "Attach and open draft", "mail.move": "Move Thunderbird" })[k] || ""
+                  "mail.attach": "Attach and open draft", "mail.move": "Move Thunderbird", "memory.save": "Save note" })[k] || ""
     }
     readonly property bool risky: req.kind === "disk.format" || req.kind === "disk.install"
 
