@@ -3,6 +3,8 @@
 # Licensed under the Apache License, Version 2.0.
 [ -f /etc/bash.bashrc ] && . /etc/bash.bashrc
 [ -f "$HOME/.bashrc" ] && . "$HOME/.bashrc"
+# v0.8.2 (X7): Svareon's commands by their short name, also when the desk wasn't started from a login shell
+[ -f /etc/profile.d/svareon-path.sh ] && . /etc/profile.d/svareon-path.sh
 __aios_hook=${AIOS_TERM_HOOK:-/etc/aios/term/aios-term.bash}
 [ -f "$__aios_hook" ] && . "$__aios_hook"
 unset __aios_hook

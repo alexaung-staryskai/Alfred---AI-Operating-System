@@ -61,9 +61,13 @@ for name in names:
     path = os.path.join(HERE, "fixtures", SETS[name]) if name in SETS else name
     label = name if name in SETS else os.path.splitext(os.path.basename(name))[0]
     asks = json.load(open(path))["asks"]
-    good, t0, wrong, per_kind = 0, time.time(), [], {}
+    good, t0, wrong, per_kind, fell_back = 0, time.time(), [], {}, 0
     for x in asks:
-        k = intent.guess_kind(x["ask"]) if a.no_model else intent.sort_ask(x["ask"], complete)
+        if a.no_model:
+            k = intent.guess_kind(x["ask"])
+        else:
+            k, by = intent.sort_ask_how(x["ask"], complete)
+            fell_back += by == "words"       # the model's answer couldn't be read, so the word rules sorted it
         r = routes.first_route(k, x["ask"])
         right = k == x["kind"] and r == x["route"]
         pk = per_kind.setdefault(x["kind"], [0, 0])
@@ -78,9 +82,11 @@ for name in names:
     secs = time.time() - t0
     tgt = a.target if label == "main" else None
     print(f"RESULT {label}: {good}/{len(asks)} sorted right ({how}; {secs:.1f} s"
-          + (f"; target {tgt}" if tgt is not None else "") + ")", flush=True)
+          + (f"; target {tgt}" if tgt is not None else "")
+          + (f"; {fell_back} sorted by the word rules because the model's answer couldn't be read" if fell_back else "")
+          + ")", flush=True)
     out["sets"][label] = {"right": good, "total": len(asks), "secs": round(secs, 1), "per_kind": per_kind,
-                          "wrong": wrong, "target": tgt}
+                          "wrong": wrong, "target": tgt, "fell_back": fell_back}
     all_good += good
     all_n += len(asks)
     if tgt is not None and good < tgt:

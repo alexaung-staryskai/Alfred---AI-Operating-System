@@ -272,7 +272,8 @@ def measure_bootscreen(src, root="/"):
     # and count as a problem, so the measure says it needs sudo instead of a count.
     if not os.access(cfg, os.R_OK):
         return skipped("bootscreen_problems", "needs sudo: the boot menu (/boot/grub/grub.cfg) can only be read as root. "
-                       "Run  sudo aios-bench --only bootscreen  (the result is saved in your Documents)", needs_sudo=True)
+                       "Run  sudo /opt/aios/bin/aios-bench --only bootscreen  (the full path, because sudo doesn't use "
+                       "your PATH; the result is saved in your Documents)", needs_sudo=True)
     helper = "/opt/aios/bin/aios-install-boot"
     if not os.path.isfile(helper):
         helper = os.path.join(src, "overlay", "opt", "aios", "bin", "aios-install-boot")
@@ -285,9 +286,9 @@ def measure_bootscreen(src, root="/"):
         return failed("bootscreen_problems", text)
     lines = [ln[len("Boot screen: "):] for ln in text.splitlines() if ln.startswith("Boot screen: ")]
     if any("can only be read as root" in ln for ln in lines):
-        return skipped("bootscreen_problems", "needs sudo: run  sudo aios-bench --only bootscreen", needs_sudo=True)
+        return skipped("bootscreen_problems", "needs sudo: run  sudo /opt/aios/bin/aios-bench --only bootscreen", needs_sudo=True)
     if lines and all("couldn't be read" in ln for ln in lines) and not os.access(os.path.join(root, f"boot/initrd.img-{kver}"), os.R_OK):
-        return skipped("bootscreen_problems", "the start-up files can only be read as root: run  sudo aios-bench --only bootscreen",
+        return skipped("bootscreen_problems", "the start-up files can only be read as root: run  sudo /opt/aios/bin/aios-bench --only bootscreen",
                        needs_sudo=True)
     return ok("bootscreen_problems", len(lines), detail="; ".join(lines) or "boot menu theme, Safe graphics and start-up files all present")
 
