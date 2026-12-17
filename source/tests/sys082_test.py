@@ -21,6 +21,7 @@ Nothing reaches the internet, nothing changes this computer's boot loader, swap 
 Licensed under the Apache License, Version 2.0.
 """
 import argparse
+import base64
 import json
 import os
 import re
@@ -451,6 +452,24 @@ def engines(port):
     return sorted(out)
 
 
+def seq(calls):
+    return "SCN routine " + base64.b64encode(json.dumps(calls).encode()).decode()
+
+
+def run_task(prompt, answer="once", timeout=40):
+    """Start a task, answer each card with `answer`, return the task once it ends."""
+    tid = call("POST", "/api/tasks", {"prompt": prompt}).get("id")
+
+    def step():
+        t = next((x for x in call("GET", "/api/state").get("tasks", []) if x["id"] == tid), {})
+        r = t.get("request")
+        if r:
+            call("POST", f"/api/tasks/{tid}/decide", {"request": r["id"], "decision": answer})
+            return None
+        return t if t.get("status") in ("done", "failed", "stopped") else None
+    return wait(step, timeout, 0.3) or {}
+
+
 def ready():
     return call("GET", "/api/state").get("model", {}).get("status") == "ready"
 
@@ -515,6 +534,17 @@ def phase_service():
     e3 = call("POST", "/api/calendar/export", {"path": os.path.join(HOME, "Documents")})
     check("CAL-1: a folder as the place: calendar.ics inside it, still never replaced",
           e3.get("path") == os.path.join(HOME, "Documents", "calendar (3).ics"), e3)
+
+    # FS-3: the AI's write_file and edit_file through the service (scripted tool calls, each card answered Once)
+    plan = write(os.path.join(HOME, "Documents", "plan.md"), "# Plan\nold words\n", 0o640)
+    t = run_task(seq([["write_file", {"path": "~/Documents/plan.md", "content": "# Plan by the AI\nfirst draft\n"}]]))
+    check("FS-3: write_file through the service replaces the file whole and keeps its permissions",
+          read(plan) == "# Plan by the AI\nfirst draft\n" and os.stat(plan).st_mode & 0o777 == 0o640, (t.get("status"), read(plan)))
+    t = run_task(seq([["edit_file", {"path": "~/Documents/plan.md", "find": "first draft", "replace": "second draft"}]]))
+    check("FS-3: edit_file through the service changes the file in one step",
+          read(plan) == "# Plan by the AI\nsecond draft\n" and os.stat(plan).st_mode & 0o777 == 0o640, (t.get("status"), read(plan)))
+    check("FS-3: ...and leaves no temporary file in the folder",
+          not [n for n in os.listdir(os.path.dirname(plan)) if "svareon-write" in n], os.listdir(os.path.dirname(plan)))
 
     # EN-2: kill the service hard
     eng1 = wait(lambda: engines(LP), 20) or []
