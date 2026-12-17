@@ -33,9 +33,9 @@ ColumnLayout {
     onVisibleChanged: if (visible) load()
     Timer { interval: 5000; running: tg.visible; repeat: true; onTriggered: { tg.now = Date.now() / 1000; tg.load() } }
 
-    component Lab: Text { font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; font.letterSpacing: app.th.caps ? 1.2 : 0.6; color: app.th.muted }
-    component Line: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
-    component Sub: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+    component Lab: Text { textFormat: Text.PlainText; font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; font.letterSpacing: app.th.caps ? 1.2 : 0.6; color: app.th.muted }
+    component Line: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+    component Sub: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
 
     GridLayout {
         Layout.fillWidth: true; columns: width > 760 ? 2 : 1; columnSpacing: 14; rowSpacing: 14
@@ -55,7 +55,7 @@ ColumnLayout {
                 RowLayout {
                     visible: tg.hasKey && !tg.replacing
                     Layout.fillWidth: true; spacing: 8
-                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: "Bot key saved · " + (tg.t.token_hint ? "••••" + String(tg.t.token_hint).replace(/^[…•.]+/, "") : "••••••••")
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: "Bot key saved · " + (tg.t.token_hint ? "••••" + String(tg.t.token_hint).replace(/^[…•.]+/, "") : "••••••••")
                            font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.text }
                     Btn { small: true; text: "Replace"; onClicked: tg.replacing = true }
                 }
@@ -95,7 +95,7 @@ ColumnLayout {
                            onLinkActivated: function(u) { Qt.openUrlExternally(u) } }
                     RowLayout {
                         visible: tg.hasKey; Layout.fillWidth: true; spacing: 10
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: tg.link ? "/link " + tg.fmtCode(tg.link.code) : "/link ··· ···"
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: tg.link ? "/link " + tg.fmtCode(tg.link.code) : "/link ··· ···"
                                font.family: app.th.mono; font.pixelSize: 22; font.weight: Font.DemiBold; color: app.th.text }
                         Btn { small: true; text: tg.link ? "New code" : "Get a code"; onClicked: tg.post("/api/telegram/link", {}, function(o) { tg.link = o }) }
                     }
@@ -137,7 +137,7 @@ ColumnLayout {
                             [true, "Decline any card"], [true, "Stop everything, even when signed out"],
                             [false, "Pay, delete or change permissions: at the computer only"]]
                     delegate: RowLayout { Layout.fillWidth: true; spacing: 8
-                        Text { Layout.alignment: Qt.AlignTop; text: modelData[0] ? "✓" : "✕"; font.pixelSize: app.fs(13); font.weight: Font.Bold; color: modelData[0] ? app.th.good : app.th.danger }
+                        Text { textFormat: Text.PlainText; Layout.alignment: Qt.AlignTop; text: modelData[0] ? "✓" : "✕"; font.pixelSize: app.fs(13); font.weight: Font.Bold; color: modelData[0] ? app.th.good : app.th.danger }
                         Line { text: modelData[1] } }
                 }
                 Line { Layout.topMargin: 6; text: "How much the bot says" }
@@ -156,8 +156,8 @@ ColumnLayout {
                 Repeater {
                     model: (tg.t.recent || []).slice(0, 6)
                     delegate: RowLayout { Layout.fillWidth: true; spacing: 10
-                        Text { text: typeof modelData.time === "number" ? app.hm(modelData.time) : (modelData.time || ""); font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.muted }
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.text || modelData.label || ""; font.family: app.th.font; font.pixelSize: app.fs(13)
+                        Text { textFormat: Text.PlainText; text: typeof modelData.time === "number" ? app.hm(modelData.time) : (modelData.time || ""); font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.muted }
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.text || modelData.label || ""; font.family: app.th.font; font.pixelSize: app.fs(13)
                                color: modelData.ok === false || /^ignored/i.test(modelData.text || "") ? app.th.danger : app.th.text } }
                 }
             }

@@ -41,7 +41,7 @@ Item {
         ColumnLayout {
             id: col
             width: fl.width; spacing: 14
-            Text {
+            Text { textFormat: Text.PlainText;
                 Layout.fillWidth: true; wrapMode: Text.WordWrap
                 text: ag.failed ? "This AI service has no app list to install from. Update Svareon to get it back."
                       : !ag.cat ? "Reading the app list…"
@@ -67,17 +67,17 @@ Item {
                                     width: 36; height: 36; radius: app.th.caps ? app.th.radius : 9
                                     color: app.th.dark ? "transparent" : Qt.rgba(app.th.accent.r, app.th.accent.g, app.th.accent.b, 0.12)
                                     border.width: app.th.dark ? 1 : 0; border.color: app.th.accent
-                                    Text { anchors.centerIn: parent; text: modelData.name.charAt(0); font.pixelSize: app.fs(17); font.weight: Font.Bold; color: app.th.accent }
+                                    Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: modelData.name.charAt(0); font.pixelSize: app.fs(17); font.weight: Font.Bold; color: app.th.accent }
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 1
-                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.name
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.name
                                            font.family: app.th.font; font.pixelSize: app.fs(16); font.weight: Font.DemiBold; color: app.th.text }
-                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.detail
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.detail
                                            font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                                 }
                             }
-                            Text {
+                            Text { textFormat: Text.PlainText;
                                 Layout.fillWidth: true; wrapMode: Text.WordWrap
                                 text: card.busy ? "Installing now. It shows under Apps when it's done."
                                       : card.wait ? "Waiting for your OK on the Desk."
@@ -102,7 +102,7 @@ Item {
                     }
                 }
             }
-            Text {
+            Text { textFormat: Text.PlainText;
                 visible: ag.here.length > 0
                 Layout.topMargin: 6
                 text: app.th.up("Already on this computer"); font.family: app.th.font; font.pixelSize: app.fs(12)
@@ -119,8 +119,8 @@ Item {
                         RowLayout {
                             id: hr
                             anchors.verticalCenter: parent.verticalCenter; x: 12; spacing: 10
-                            Text { text: modelData.name; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
-                            Text { text: modelData.detail; Layout.maximumWidth: 200; elide: Text.ElideRight
+                            Text { textFormat: Text.PlainText; text: modelData.name; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
+                            Text { textFormat: Text.PlainText; text: modelData.detail; Layout.maximumWidth: 200; elide: Text.ElideRight
                                    font.family: app.th.font; font.pixelSize: app.fs(11.5); color: app.th.muted }
                             Btn { small: true; text: "Open"; onClicked: ag.openIt(modelData) }
                         }

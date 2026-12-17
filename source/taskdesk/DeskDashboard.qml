@@ -259,7 +259,7 @@ Item {
                                 RowLayout {
                                     Layout.fillWidth: true; spacing: 8
                                     Rectangle { width: 8; height: 8; radius: app.th.helm ? 0 : 4; color: row.head ? "transparent" : app.stateColor(row.t) }
-                                    Text { Layout.fillWidth: true; text: row.t.title || ""; elide: Text.ElideRight
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: row.t.title || ""; elide: Text.ElideRight
                                            font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold
                                            color: row.t.state === "done" ? app.th.muted : app.th.text }
                                     Rectangle { visible: !!row.t.unread; width: 7; height: 7; radius: 4; color: app.th.primary }
@@ -267,7 +267,7 @@ Item {
                                 }
                                 UnderstoodLine { Layout.fillWidth: true; Layout.leftMargin: 16; compact: true; t: row.t
                                                  visible: !row.head && ["needs", "working", "queued", "stopped"].indexOf(row.k) >= 0 && !!(row.t.think || {}).understood }
-                                Text { visible: row.sub !== ""; Layout.fillWidth: true; Layout.leftMargin: 16; text: row.sub; elide: Text.ElideRight
+                                Text { textFormat: Text.PlainText; visible: row.sub !== ""; Layout.fillWidth: true; Layout.leftMargin: 16; text: row.sub; elide: Text.ElideRight
                                        font.family: app.th.font; font.pixelSize: app.fs(12); color: row.k === "needs" ? app.th.amberText : app.th.muted }
                                 NeedActions { visible: row.k === "needs" && !!row.t.request; Layout.leftMargin: 16; Layout.topMargin: 3; Layout.fillWidth: true
                                               req: row.t.request || ({}); taskId: row.t.id || "" }
@@ -404,7 +404,7 @@ Item {
             z: 10; width: 240; height: 56; radius: app.th.cardRadius
             color: app.th.card; border.width: 2; border.color: app.th.primary
             function follow(px, py) { x = px - 28; y = py - 22 }
-            Text { anchors.fill: parent; anchors.margins: 12; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
+            Text { textFormat: Text.PlainText; anchors.fill: parent; anchors.margins: 12; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
                    text: dash.dragId ? dash.titleOf(dash.dragId) : ""
                    font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.text }
         }
@@ -435,9 +435,9 @@ Item {
         x: side.width + (parent.width - side.width - width) / 2
         width: trow.implicitWidth + 28; height: trow.implicitHeight + 16; radius: app.th.radius; color: app.th.text
         RowLayout { id: trow; anchors.centerIn: parent; spacing: 14
-            Text { text: dash.toast; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.bg }
+            Text { textFormat: Text.PlainText; text: dash.toast; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.bg }
             Text { visible: !!dash.undoTo; text: "Undo"; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Bold; color: app.th.bg; font.underline: true
                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: dash.undo() } } }
     }
-    Text { visible: false; text: dash.announce; Accessible.role: Accessible.StaticText; Accessible.name: dash.announce }
+    Text { textFormat: Text.PlainText; visible: false; text: dash.announce; Accessible.role: Accessible.StaticText; Accessible.name: dash.announce }
 }

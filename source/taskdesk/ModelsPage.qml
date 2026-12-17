@@ -29,12 +29,12 @@ Item {
                             Layout.fillWidth: true; spacing: 10
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 1
-                                Text { text: modelData.name; font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.DemiBold; color: app.th.text }
-                                Text { Layout.fillWidth: true; elide: Text.ElideRight
+                                Text { textFormat: Text.PlainText; text: modelData.name; font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.DemiBold; color: app.th.text }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight
                                        text: (modelData.kind === "embed" ? "Meaning search · " : modelData.drafting ? "Drafting for the main model · " : "") + modelData.size_h + " · " + modelData.location + (modelData.fits ? "" : " · may not fit in memory")
                                        font.family: app.th.font; font.pixelSize: app.fs(12); color: modelData.fits ? app.th.muted : app.th.amberText }
                             }
-                            Text {
+                            Text { textFormat: Text.PlainText;
                                 visible: modelData.in_use
                                 text: modelData.kind === "embed" ? (mo.d.embedder && mo.d.embedder.status === "ready" ? "In use" : (mo.d.embedder ? mo.d.embedder.status : ""))
                                     : mo.d.runtime.status === "ready" ? "In use" : mo.d.runtime.status === "loading" ? "Loading..." : mo.d.runtime.status
@@ -47,7 +47,7 @@ Item {
                                   onClicked: app.api("POST", "/api/models/remove", { path: modelData.path }, mo.load) }
                         }
                     }
-                    Text { visible: mo.d.runtime.status === "error"; Layout.fillWidth: true; wrapMode: Text.WordWrap
+                    Text { textFormat: Text.PlainText; visible: mo.d.runtime.status === "error"; Layout.fillWidth: true; wrapMode: Text.WordWrap
                            text: mo.d.runtime.error || ""; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.danger }
                 }
             }

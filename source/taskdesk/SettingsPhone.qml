@@ -49,9 +49,9 @@ ColumnLayout {
     Timer { interval: 5000; running: ph.visible; repeat: true; onTriggered: { ph.now = Date.now() / 1000; ph.load()
                                                                              if (ph.pair && ph.pair.expires && ph.pair.expires < ph.now) ph.newCode() } }
 
-    component Lab: Text { font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; font.letterSpacing: app.th.caps ? 1.2 : 0.6; color: app.th.muted
+    component Lab: Text { textFormat: Text.PlainText; font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; font.letterSpacing: app.th.caps ? 1.2 : 0.6; color: app.th.muted
                           text: "" }
-    component Line: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+    component Line: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
 
     // availability
     Rectangle {
@@ -107,7 +107,7 @@ ColumnLayout {
                         LineIcon { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 6; width: 34; height: 34; name: "phone"; ink: app.th.good }
                         Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: "Your phone is paired"
                                font.family: app.th.font; font.pixelSize: app.fs(16); font.weight: Font.Bold; color: app.th.text }
-                        Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                                text: [modelData.name || "Phone", modelData.paired ? "paired " + app.when(modelData.paired) : "", modelData.last_seen ? "last seen " + ph.ago(modelData.last_seen) : ""].filter(function(x) { return x }).join(" · ")
                                font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                         RowLayout { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 4; spacing: 8
@@ -134,20 +134,20 @@ ColumnLayout {
                         id: qr; Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 8; Layout.preferredWidth: 164; Layout.preferredHeight: 164
                         visible: ok; svg: ph.pair ? (ph.pair.qr_svg || "") : ""; matrix: ph.pair ? (ph.pair.qr || null) : null
                     }
-                    Text { visible: !qr.ok; Layout.fillWidth: true; Layout.topMargin: 8; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+                    Text { textFormat: Text.PlainText; visible: !qr.ok; Layout.fillWidth: true; Layout.topMargin: 8; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                            text: ph.pair ? "No picture code this time. Type the code below."
                                  : ph.pairErr ? ph.pairErr + (ph.p.enabled ? "" : " Turn on phone reach above to get a code.") : "Getting a pairing code…"
                            font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                     Text { Layout.fillWidth: true; Layout.topMargin: 8; horizontalAlignment: Text.AlignHCenter; text: "Or type this code"
                            font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
-                    Text { Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: ph.pair ? ph.fmtCode(ph.pair.code) : "··· ···"
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; text: ph.pair ? ph.fmtCode(ph.pair.code) : "··· ···"
                            font.family: app.th.mono; font.pixelSize: 30; font.weight: Font.DemiBold; font.letterSpacing: 2; color: app.th.text }
                     Text { visible: !!ph.p.lan_url; Layout.fillWidth: true; Layout.topMargin: 4; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                            text: "If the camera can't scan, open this address in the phone's browser and type the code:"
                            font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
-                    Text { visible: !!ph.p.lan_url; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WrapAnywhere
+                    Text { textFormat: Text.PlainText; visible: !!ph.p.lan_url; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WrapAnywhere
                            text: ph.p.lan_url || ""; font.family: app.th.mono; font.pixelSize: app.fs(15); font.weight: Font.DemiBold; color: app.th.text }
-                    Text { visible: text !== ""; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+                    Text { textFormat: Text.PlainText; visible: text !== ""; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                            text: !ph.pair || !ph.pair.expires || ph.pair.expires - ph.now > 3600 ? "" : (function() { var m = Math.max(1, Math.round((ph.pair.expires - ph.now) / 60)); return "The code changes in " + m + (m === 1 ? " minute." : " minutes.") })()
                            font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                     RowLayout {
@@ -194,7 +194,7 @@ ColumnLayout {
                         Repeater { model: ["Send a request or a voice note", "See answers and running tasks", "Approve mail, invite and setting cards, with your authenticator code", "Decline any card", "Press Stop"]
                                    delegate: Item { width: canCol.width; height: ct.height
                                        Text { text: "✓"; font.pixelSize: app.fs(13); font.weight: Font.Bold; color: app.th.good }
-                                       Text { id: ct; x: 18; width: parent.width - 18; wrapMode: Text.WordWrap; text: modelData; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text } } }
+                                       Text { textFormat: Text.PlainText; id: ct; x: 18; width: parent.width - 18; wrapMode: Text.WordWrap; text: modelData; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text } } }
                     }
                     Column {
                         id: cantCol; x: canCol.width + 14; width: canCol.width; spacing: 4
@@ -202,7 +202,7 @@ ColumnLayout {
                         Repeater { model: ["Approve file, web or command cards: those wait for the computer", "Change permissions", "Turn off the guard or the sandbox", "Approve paying or deleting"]
                                    delegate: Item { width: cantCol.width; height: nt.height
                                        Text { text: "✕"; font.pixelSize: app.fs(13); font.weight: Font.Bold; color: app.th.danger }
-                                       Text { id: nt; x: 18; width: parent.width - 18; wrapMode: Text.WordWrap; text: modelData; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text } } }
+                                       Text { textFormat: Text.PlainText; id: nt; x: 18; width: parent.width - 18; wrapMode: Text.WordWrap; text: modelData; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text } } }
                     }
                 }
             }

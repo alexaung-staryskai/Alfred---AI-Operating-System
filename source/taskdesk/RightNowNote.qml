@@ -14,7 +14,7 @@ ColumnLayout {
 
     function why(w) { return ({ private: "private window", flagged: "the title read like an instruction", "titles off": "window titles are off" })[w] || w }
 
-    Text { text: app.th.up("What the AI could use"); font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold
+    Text { textFormat: Text.PlainText; text: app.th.up("What the AI could use"); font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold
            font.letterSpacing: 0.8; color: app.th.muted }
     Rectangle {
         Layout.fillWidth: true; implicitHeight: ncol.implicitHeight + 18; radius: app.th.radius
@@ -27,7 +27,7 @@ ColumnLayout {
                        selectionColor: app.th.primary; selectedTextColor: "#ffffff" }
         }
     }
-    Text {
+    Text { textFormat: Text.PlainText;
         Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: rn.leftOut.length > 0
         text: "Only the app's name for: " + rn.leftOut.map(function(x) { return x.app + " (" + rn.why(x.why) + ")" }).join(", ") + "."
         font.family: app.th.font; font.pixelSize: app.fs(12); color: rn.leftOut.some(function(x) { return x.why === "flagged" }) ? app.th.amberText : app.th.muted

@@ -43,9 +43,9 @@ Rectangle {
             Layout.fillWidth: true; spacing: 8
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 0
-                Text { Layout.fillWidth: true; text: tile.t.title || ""; elide: Text.ElideRight
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: tile.t.title || ""; elide: Text.ElideRight
                        font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.text }
-                Text { Layout.fillWidth: true; text: tile.note; elide: Text.ElideRight
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: tile.note; elide: Text.ElideRight
                        font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
             }
             Rectangle {     // repeats: how often, or that it is refreshing now
@@ -53,7 +53,7 @@ Rectangle {
                 Layout.alignment: Qt.AlignTop
                 implicitWidth: lvt.implicitWidth + 16; implicitHeight: 22; radius: app.th.helm ? 2 : 11
                 color: app.th.soft
-                Text { id: lvt; anchors.centerIn: parent; text: "↻ " + (tile.busy ? "Refreshing" : app.everyWord(tile.t))
+                Text { textFormat: Text.PlainText; id: lvt; anchors.centerIn: parent; text: "↻ " + (tile.busy ? "Refreshing" : app.everyWord(tile.t))
                        font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: tile.busy ? app.th.primary : app.th.good }
             }
             Rectangle {     // run it again now
@@ -72,7 +72,7 @@ Rectangle {
             Layout.fillWidth: true; Layout.fillHeight: true
             clip: true
             // nothing yet
-            Text {
+            Text { textFormat: Text.PlainText;
                 visible: tile.res === "" && !tile.charts.length
                 width: parent.width; wrapMode: Text.WordWrap
                 text: tile.t.state === "needs_you" ? "Waiting for you. Its answer shows here when it is done."
@@ -91,7 +91,7 @@ Rectangle {
                 readonly property var vals: (c.values || []).map(function(v) { return Number(v) || 0 })
                 readonly property real mx: Math.max.apply(null, vals.map(function(v) { return Math.abs(v) }).concat([1e-9]))
                 function fmt(v) { return Math.abs(v) >= 1000 ? Math.round(v).toLocaleString(Qt.locale(), "f", 0) : String(Math.round(v * 100) / 100) }
-                Text { id: mct; width: parent.width; text: mini.c.title || ""; elide: Text.ElideRight
+                Text { textFormat: Text.PlainText; id: mct; width: parent.width; text: mini.c.title || ""; elide: Text.ElideRight
                        font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.muted }
                 Row {
                     id: bars
@@ -107,10 +107,10 @@ Rectangle {
                                 radius: app.th.helm ? 0 : 3; color: app.th.series[0]
                                 Rectangle { width: parent.width; height: parent.radius; anchors.bottom: parent.bottom; color: parent.color }
                             }
-                            Text { y: 16 + parent.area - Math.max(2, parent.area * Math.abs(mini.vals[index]) / mini.mx) - height - 1; width: parent.width
+                            Text { textFormat: Text.PlainText; y: 16 + parent.area - Math.max(2, parent.area * Math.abs(mini.vals[index]) / mini.mx) - height - 1; width: parent.width
                                    horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; visible: parent.width > 26
                                    text: mini.fmt(mini.vals[index]); font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
-                            Text { anchors.bottom: parent.bottom; width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                            Text { textFormat: Text.PlainText; anchors.bottom: parent.bottom; width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                                    text: (mini.c.labels || [])[index] || ""; font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                         }
                     }
@@ -122,10 +122,10 @@ Rectangle {
                 width: parent.width; spacing: 2
                 RowLayout {
                     spacing: 8
-                    Text { text: tile.stat ? tile.stat.v : ""; font.family: app.th.font; font.pixelSize: app.fs(38); font.weight: Font.Bold; color: app.th.text }
-                    Text { Layout.alignment: Qt.AlignBaseline; text: tile.stat ? tile.stat.unit : ""; font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.muted }
+                    Text { textFormat: Text.PlainText; text: tile.stat ? tile.stat.v : ""; font.family: app.th.font; font.pixelSize: app.fs(38); font.weight: Font.Bold; color: app.th.text }
+                    Text { textFormat: Text.PlainText; Layout.alignment: Qt.AlignBaseline; text: tile.stat ? tile.stat.unit : ""; font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.muted }
                 }
-                Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
                        text: tile.stat ? tile.stat.cap : ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
             }
             // its first lines
@@ -137,7 +137,7 @@ Rectangle {
                     delegate: Row {
                         spacing: 8; width: parent.width
                         Rectangle { width: 6; height: 6; radius: app.th.helm ? 0 : 3; y: 7; color: app.th.primary }
-                        Text { width: parent.width - 14; text: modelData; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
+                        Text { textFormat: Text.PlainText; width: parent.width - 14; text: modelData; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
                                font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                     }
                 }

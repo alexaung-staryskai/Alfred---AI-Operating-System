@@ -523,9 +523,9 @@ Item {
                         Pill { text: fc.c.pill; bg2: fc.pc[0]; fg: fc.pc[1]; Layout.maximumWidth: fc.width * 0.5 }
                         XBtn { visible: !fc.hid && fc.c.key !== "needs"; tip: "Hide the " + fc.c.title + " card (the task keeps running)"; onClicked: deck.hide(modelData) }
                     }
-                    Text { Layout.fillWidth: true; text: fc.c.title; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: fc.c.title; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                            font.family: app.th.font; font.pixelSize: app.fs(Math.max(13, 17 * deck.cs)); font.weight: Font.Bold; color: app.th.text; lineHeight: 1.1 }
-                    Text { Layout.fillWidth: true; text: fc.c.meta; wrapMode: Text.WordWrap; maximumLineCount: fc.hid || deck.cardW < 200 ? 1 : 2; elide: Text.ElideRight
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: fc.c.meta; wrapMode: Text.WordWrap; maximumLineCount: fc.hid || deck.cardW < 200 ? 1 : 2; elide: Text.ElideRight
                            font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                     RowLayout {
                         visible: fc.hid; Layout.fillWidth: true; spacing: 8
@@ -751,7 +751,7 @@ Item {
                                    tip: sk.isNote ? "Delete this note" : "Hide the " + sk.c.title + " card (the task keeps running)"
                                    onClicked: sk.isNote ? deck.dropNote(sk.sid) : deck.hide(sk.sid) }
                         }
-                        Text { visible: deck.editId !== sk.sid; Layout.fillWidth: true; text: sk.c.title; wrapMode: Text.WordWrap; maximumLineCount: sk.isNote ? 4 : 2; elide: Text.ElideRight
+                        Text { textFormat: Text.PlainText; visible: deck.editId !== sk.sid; Layout.fillWidth: true; text: sk.c.title; wrapMode: Text.WordWrap; maximumLineCount: sk.isNote ? 4 : 2; elide: Text.ElideRight
                                font.family: app.th.font; font.pixelSize: 14; font.weight: Font.Bold; color: sk.fg; lineHeight: 1.1 }
                         TextArea {
                             visible: deck.editId === sk.sid; Layout.fillWidth: true; Layout.fillHeight: true
@@ -765,7 +765,7 @@ Item {
                             Keys.onEscapePressed: deck.editId = ""
                             onActiveFocusChanged: if (!activeFocus && deck.editId === sk.sid) deck.setNote(sk.sid, text)
                         }
-                        Text { visible: !sk.isNote && deck.editId !== sk.sid; Layout.fillWidth: true; text: sk.c.meta; elide: Text.ElideRight
+                        Text { textFormat: Text.PlainText; visible: !sk.isNote && deck.editId !== sk.sid; Layout.fillWidth: true; text: sk.c.meta; elide: Text.ElideRight
                                font.family: app.th.font; font.pixelSize: 12; color: sk.sub }
                         Rectangle {
                             visible: sk.hid
@@ -794,7 +794,7 @@ Item {
         Accessible.role: Accessible.ToolBar; Accessible.name: "Arrange tools"
         RowLayout {
             anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 8; spacing: 10
-            Text { visible: deck.width >= 1100; Layout.preferredWidth: 180; elide: Text.ElideRight
+            Text { textFormat: Text.PlainText; visible: deck.width >= 1100; Layout.preferredWidth: 180; elide: Text.ElideRight
                    text: deck.selId ? (deck.noteOf(deck.selId) ? deck.noteOf(deck.selId).text : deck.info(deck.selId).title) : "Pick a card to colour it"
                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
             Row {
@@ -877,7 +877,7 @@ Item {
                             id: hic; x: 9; y: 7; width: parent.width - 18; spacing: 4
                             RowLayout {
                                 Layout.fillWidth: true; spacing: 6
-                                Text { Layout.fillWidth: true; text: modelData.title; elide: Text.ElideRight
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData.title; elide: Text.ElideRight
                                        font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Bold; color: app.th.text }
                                 Pill { px: 11; height: 18; bg2: app.th.card
                                        text: (modelData.result_words || modelData.result) + (modelData.kind_code === "recurring" ? " · routine" : "")
@@ -909,7 +909,7 @@ Item {
         Accessible.role: Accessible.AlertMessage; Accessible.name: deck.toast
         RowLayout {
             id: trow; anchors.fill: parent; anchors.leftMargin: 14; anchors.rightMargin: 6; spacing: 10
-            Text { Layout.fillWidth: true; text: deck.toast; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: deck.toast; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
             Rectangle {
                 visible: deck.prevDs !== null
                 Layout.preferredWidth: ul.implicitWidth + 20; Layout.preferredHeight: 26; radius: app.th.helm || app.th.hud ? 2 : 13
@@ -1009,7 +1009,7 @@ Item {
                         LineIcon { anchors.centerIn: parent; width: 26; height: 26; name: modelData.icon; ink: app.th.primary }
                         MouseArea { id: am; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: deck.openApp(modelData) }
                     }
-                    Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: modelData.name
+                    Text { textFormat: Text.PlainText; width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: modelData.name
                            font.family: app.th.font; font.pixelSize: app.fs(12); color: deck.onWall }
                 }
             }
@@ -1116,7 +1116,7 @@ Item {
                                     sourceSize.width: 200; asynchronous: true }
                             MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: deck.usePicture(modelData) }
                         }
-                        Text { Layout.fillWidth: true; text: modelData.name; elide: Text.ElideMiddle; font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData.name; elide: Text.ElideMiddle; font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                     }
                 }
             }

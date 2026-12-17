@@ -136,7 +136,7 @@ Item {
                   sk.models ? "Runtime" : "Dependencies", "Kernel" + (sk.kernelVersion ? " · Linux " + sk.kernelVersion : "")]
                : [sk.models ? "AI model" : "App", "Runs as", sk.models ? "Model file" : "Files · owner",
                   sk.models ? "Runtime" : "Needs", "Kernel" + (sk.kernelVersion ? " " + sk.kernelVersion : "")]
-        delegate: Text {
+        delegate: Text { textFormat: Text.PlainText;
             x: sk.colX(index); y: 2
             width: index < 4 ? sk.colGap - 6 : sk.width - x - 4
             elide: Text.ElideRight
@@ -193,7 +193,7 @@ Item {
             Column {
                 x: sk.nw + 5; width: parent.width - sk.nw - 7
                 anchors.verticalCenter: parent.verticalCenter
-                Text {
+                Text { textFormat: Text.PlainText;
                     width: parent.width; elide: modelData.kind === "path" ? Text.ElideLeft : Text.ElideRight
                     text: modelData.label
                     font.family: modelData.kind === "path" ? app.th.mono : app.th.font
@@ -201,7 +201,7 @@ Item {
                     color: nd.on ? app.th.text : app.th.muted
                     style: Text.Outline; styleColor: app.th.bg
                 }
-                Text {
+                Text { textFormat: Text.PlainText;
                     visible: nd.showSub
                     width: parent.width; elide: Text.ElideRight
                     text: modelData.sub

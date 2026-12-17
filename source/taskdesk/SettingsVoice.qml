@@ -42,9 +42,9 @@ ColumnLayout {
     Timer { interval: vc.jobRunning || (vc.visDl && vc.visDl.state === "downloading") ? 1000 : 4000; running: vc.visible; repeat: true
             onTriggered: { vc.load(); if (vc.jobRunning) app.refresh() } }
 
-    component Lab: Text { font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; font.letterSpacing: app.th.caps ? 1.2 : 0.6; color: app.th.muted }
-    component Line: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
-    component Sub: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+    component Lab: Text { textFormat: Text.PlainText; font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; font.letterSpacing: app.th.caps ? 1.2 : 0.6; color: app.th.muted }
+    component Line: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+    component Sub: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
     component Bar: RowLayout {
         property real pct: 0
         Layout.fillWidth: true; spacing: 8
@@ -53,7 +53,7 @@ ColumnLayout {
             Rectangle { height: parent.height; radius: 4; color: app.th.primary; width: parent.width * Math.min(100, Math.max(0, parent.parent.pct)) / 100
                         Behavior on width { enabled: app.motion; NumberAnimation { duration: 300 } } }
         }
-        Text { text: Math.round(parent.pct) + "%"; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
+        Text { textFormat: Text.PlainText; text: Math.round(parent.pct) + "%"; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
     }
 
     // ---- an add-on that isn't on this computer yet: what it brings, its size, and the button that gets it
@@ -80,7 +80,7 @@ ColumnLayout {
             Rectangle {
                 visible: ac.a.state === "error" && !!ac.a.error
                 Layout.fillWidth: true; implicitHeight: aerr.implicitHeight + 16; radius: app.th.radius; color: app.th.amberSoft
-                Text { id: aerr; x: 10; y: 8; width: parent.width - 20; wrapMode: Text.WordWrap; text: ac.a.error || ""
+                Text { textFormat: Text.PlainText; id: aerr; x: 10; y: 8; width: parent.width - 20; wrapMode: Text.WordWrap; text: ac.a.error || ""
                        font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
             }
             // Voice also needs a speech model: the button says the whole download and gets both in one go.
@@ -140,7 +140,7 @@ ColumnLayout {
                                 Line { font.weight: Font.DemiBold; text: (modelData.name || "") + (modelData.size ? "  ·  " + modelData.size : "") }
                                 Sub { visible: !!modelData.note; text: modelData.note || "" } }
                             Text { visible: parent.parent.inUse; text: "In use"; font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.good }
-                            Text { visible: !parent.parent.inUse && parent.parent.getting; text: Math.round(modelData.pct || 0) + "%"
+                            Text { textFormat: Text.PlainText; visible: !parent.parent.inUse && parent.parent.getting; text: Math.round(modelData.pct || 0) + "%"
                                    font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
                             Btn { visible: !parent.parent.inUse && !parent.parent.getting; small: true
                                   kind: modelData.have ? "normal" : "primary"; enabled2: vc.busy === ""

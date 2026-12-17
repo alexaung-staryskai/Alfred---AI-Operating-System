@@ -39,9 +39,9 @@ Rectangle {
         RowLayout { Layout.fillWidth: true; spacing: 8
             LineIcon { width: 18; height: 18; name: "fox"; ink: bs.state2 === "take" || bs.state2 === "needs_you" ? app.th.amberText : app.th.primary }
             ColumnLayout { Layout.fillWidth: true; spacing: 0
-                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: bs.headLine + (bs.b && bs.b.host ? " · " + bs.b.host : "")
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: bs.headLine + (bs.b && bs.b.host ? " · " + bs.b.host : "")
                        font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
-                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: bs.line
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: bs.line
                        font.family: app.th.font; font.pixelSize: app.fs(12)
                        color: bs.state2 === "take" || bs.state2 === "needs_you" ? app.th.amberText : app.th.muted } } }
         Flow { Layout.fillWidth: true; spacing: 6

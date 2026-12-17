@@ -37,7 +37,7 @@ Item {
                     radius: app.th.radius
                     color: on ? app.th.primary : (cma.containsMouse ? app.th.hover : app.th.card)
                     border.width: 1; border.color: on ? app.th.primary : app.th.line
-                    Text {
+                    Text { textFormat: Text.PlainText;
                         anchors.centerIn: parent; width: parent.width - 6; horizontalAlignment: Text.AlignHCenter
                         elide: Text.ElideRight; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9
                         text: app.th.up(modelData[1]); font.family: app.th.font; font.pixelSize: app.fs(11.5); font.weight: Font.DemiBold
@@ -69,12 +69,12 @@ Item {
             Column {
                 id: rc
                 x: 10; y: 7; width: parent.width - 20; spacing: 1
-                Text { width: parent.width; elide: Text.ElideRight; text: modelData.name
+                Text { textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight; text: modelData.name
                        font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
-                Text { width: parent.width; elide: Text.ElideRight
+                Text { textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight
                        text: modelData.source + (modelData.size_h ? " · " + modelData.size_h : "") + (modelData.kind === "tool" ? " · command" : "")
                        font.family: app.th.font; font.pixelSize: app.fs(11.5); color: app.th.muted }
-                Text { width: parent.width; elide: Text.ElideRight
+                Text { textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight
                        text: modelData.by === "you" ? (modelData.model ? "You added" : "You installed") : modelData.by_words
                        font.family: app.th.font; font.pixelSize: app.fs(11.5)
                        color: modelData.by === "you" ? app.th.primary : app.th.muted }
@@ -82,7 +82,7 @@ Item {
             MouseArea { id: rma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: al.picked(modelData.id) }
         }
-        Text {
+        Text { textFormat: Text.PlainText;
             visible: lv.count === 0
             x: 10; y: 10; width: lv.width - 20; wrapMode: Text.Wrap
             text: "No " + al.noun + " match."

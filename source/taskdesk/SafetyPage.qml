@@ -88,7 +88,7 @@ Item {
             spacing: 10
             Text { text: "Always allow this for the AI?"; font.family: app.th.font; font.pixelSize: app.fs(16); font.weight: Font.Bold; color: app.th.text }
             Rectangle { Layout.fillWidth: true; implicitHeight: acmd.implicitHeight + 14; radius: app.th.radius; color: app.th.codeBg
-                Text { id: acmd; x: 8; y: 7; width: parent.width - 16; wrapMode: Text.WrapAnywhere; text: sf.alwaysRow.cmd || ""
+                Text { textFormat: Text.PlainText; id: acmd; x: 8; y: 7; width: parent.width - 16; wrapMode: Text.WrapAnywhere; text: sf.alwaysRow.cmd || ""
                        font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.text } }
             Repeater {
                 model: [["exact", "Only this exact command", "The same words, nothing more. Recommended."],
@@ -103,8 +103,8 @@ Item {
                         Rectangle { implicitWidth: 16; implicitHeight: 16; radius: 8; border.width: 2; border.color: app.th.accent; color: "transparent"
                                     Rectangle { anchors.centerIn: parent; width: 8; height: 8; radius: 4; color: app.th.accent; visible: sf.alwaysScope === modelData[0] } }
                         ColumnLayout { Layout.fillWidth: true; spacing: 1
-                            Text { text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
-                            Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData[2]; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted } } }
+                            Text { textFormat: Text.PlainText; text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData[2]; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted } } }
                 }
             }
             Text { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.StyledText
@@ -135,7 +135,7 @@ Item {
         ColumnLayout {
             width: parent.width; spacing: 12
             Text { text: "Undo this action?"; font.family: app.th.font; font.pixelSize: app.fs(18); font.weight: Font.DemiBold; color: app.th.text }
-            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap
                    text: (sf.undoRow.act || "") + "\n\nThis puts things back as they were before it. Changes made since then are lost."
                    font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text }
             RowLayout {
@@ -171,7 +171,7 @@ Item {
         color: app.th.card; border.width: 1; border.color: app.th.line
         Row { id: crow; anchors.centerIn: parent; spacing: 6
               Rectangle { width: 8; height: 8; radius: 4; color: parent.parent.dot; anchors.verticalCenter: parent.verticalCenter }
-              Text { text: parent.parent.text; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text; anchors.verticalCenter: parent.verticalCenter } }
+              Text { textFormat: Text.PlainText; text: parent.parent.text; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text; anchors.verticalCenter: parent.verticalCenter } }
     }
     component Card: Rectangle {
         default property alias content: cin.data
@@ -187,7 +187,7 @@ Item {
             Layout.fillWidth: true; spacing: 16
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 2
-                Text { text: app.th.up("Safety"); font.family: app.th.font; font.pixelSize: app.fs(22); font.weight: Font.Bold; font.letterSpacing: app.th.caps ? 1.5 : 0; color: app.th.text }
+                Text { textFormat: Text.PlainText; text: app.th.up("Safety"); font.family: app.th.font; font.pixelSize: app.fs(22); font.weight: Font.Bold; font.letterSpacing: app.th.caps ? 1.5 : 0; color: app.th.text }
                 Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
                        text: "What the AI did today, what it was stopped from doing, and what it may touch. Only you can change this page."
                        font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
@@ -217,7 +217,7 @@ Item {
                            font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                     Btn { small: true; text: sf.explain ? "Hide" : "What this means"; onClicked: sf.explain = !sf.explain }
                 }
-                Text { visible: sf.explain; Layout.fillWidth: true; wrapMode: Text.WordWrap
+                Text { textFormat: Text.PlainText; visible: sf.explain; Layout.fillWidth: true; wrapMode: Text.WordWrap
                        text: sf.seal.note || "Every action is written to a log that is sealed, so a change to it shows. The whole log was removed by something outside Svareon, so older actions can't be proved or undone. Svareon keeps working and seals every new action."
                        font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
             }
@@ -233,10 +233,10 @@ Item {
                     radius: app.th.cardRadius; color: app.th.card; border.width: 1; border.color: app.th.line
                     ColumnLayout {
                         id: stc; x: 14; y: 12; width: parent.width - 28; spacing: 0
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.label || ""; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
-                        Text { text: modelData.n !== undefined ? modelData.n : ""; font.family: app.th.mono; font.pixelSize: 28; font.weight: Font.DemiBold
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.label || ""; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                        Text { textFormat: Text.PlainText; text: modelData.n !== undefined ? modelData.n : ""; font.family: app.th.mono; font.pixelSize: 28; font.weight: Font.DemiBold
                                color: /block/i.test(modelData.label || "") && modelData.n ? app.th.danger : /undo/i.test(modelData.label || "") ? app.th.good : app.th.text }
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.sub || ""; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.sub || ""; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                     }
                 }
             }
@@ -266,7 +266,7 @@ Item {
                                     delegate: Rectangle {
                                         width: tbl.implicitWidth + 20; height: 26; radius: app.th.radius
                                         color: sf.tab === modelData[0] ? app.th.soft : (tbma.containsMouse ? app.th.hover : "transparent")
-                                        Text { id: tbl; anchors.centerIn: parent; text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.text }
+                                        Text { textFormat: Text.PlainText; id: tbl; anchors.centerIn: parent; text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.text }
                                         MouseArea { id: tbma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sf.tab = modelData[0] }
                                     }
                                 }
@@ -280,7 +280,7 @@ Item {
                         Layout.fillWidth: true; Layout.leftMargin: 14; Layout.rightMargin: 14; Layout.topMargin: 6; Layout.bottomMargin: 6; spacing: 10
                         Repeater {
                             model: [["Time", 9, 11], ["Task", 22, 0], ["Action", 36, 50], ["How it was allowed", 23, 27], ["", 10, 12]]
-                            delegate: Text { visible: !tableBox.narrow || modelData[2] > 0; Layout.fillWidth: true
+                            delegate: Text { textFormat: Text.PlainText; visible: !tableBox.narrow || modelData[2] > 0; Layout.fillWidth: true
                                              Layout.minimumWidth: index === 4 ? 64 : (index === 0 ? 44 : 0)
                                              Layout.preferredWidth: tableBox.narrow ? modelData[2] : modelData[1]; elide: Text.ElideRight
                                              text: tableBox.narrow && index === 3 ? "Allowed" : modelData[0]
@@ -298,14 +298,14 @@ Item {
                             readonly property string hk: sf.howKind(modelData)
                             RowLayout {
                                 id: trow; x: 14; y: 7; width: parent.width - 28; spacing: 10
-                                Text { Layout.fillWidth: true; Layout.minimumWidth: 44; Layout.preferredWidth: tableBox.narrow ? 11 : 9; Layout.alignment: Qt.AlignTop; text: sf.tm(modelData.time); font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.muted }
-                                Text { visible: !tableBox.narrow; Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 22; Layout.alignment: Qt.AlignTop; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; Layout.minimumWidth: 44; Layout.preferredWidth: tableBox.narrow ? 11 : 9; Layout.alignment: Qt.AlignTop; text: sf.tm(modelData.time); font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.muted }
+                                Text { textFormat: Text.PlainText; visible: !tableBox.narrow; Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 22; Layout.alignment: Qt.AlignTop; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                                        text: modelData.task || ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                                 Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: tableBox.narrow ? 50 : 36; Layout.alignment: Qt.AlignTop; wrapMode: Text.Wrap; maximumLineCount: tableBox.narrow ? 4 : 3; elide: Text.ElideRight
                                        textFormat: Text.StyledText
                                        text: sf.escH(modelData.act || "") + (tableBox.narrow && modelData.task ? "<br><font color='" + app.th.muted + "'>" + sf.escH(modelData.task) + "</font>" : "")
                                        font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
-                                Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: tableBox.narrow ? 27 : 23; Layout.alignment: Qt.AlignTop; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: tableBox.narrow ? 27 : 23; Layout.alignment: Qt.AlignTop; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                                        text: modelData.how || ""; font.family: app.th.font; font.pixelSize: app.fs(13)
                                        color: parent.parent.hk === "blocked" ? app.th.danger : parent.parent.hk === "asked" ? app.th.text : app.th.muted }
                                 Item {
@@ -317,7 +317,7 @@ Item {
                             }
                             Rectangle { anchors.bottom: parent.bottom; x: 14; width: parent.width - 28; height: 1; color: app.th.line; visible: index < sf.rows.length - 1 }
                         }
-                        Text { visible: sf.rows.length === 0; anchors.centerIn: parent; width: parent.width - 40; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
+                        Text { textFormat: Text.PlainText; visible: sf.rows.length === 0; anchors.centerIn: parent; width: parent.width - 40; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                                text: sf.tab === "blocked" ? "Nothing was blocked today." : "No actions yet today."
                                font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                     }
@@ -354,10 +354,10 @@ Item {
                                     readonly property bool open: !!sf.shown[index]
                                     RowLayout {
                                         Layout.fillWidth: true; Layout.topMargin: 8; spacing: 8
-                                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData.title || ""; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Bold; color: app.th.danger }
-                                        Text { Layout.alignment: Qt.AlignTop; text: sf.tm(modelData.time); font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.muted }
+                                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData.title || ""; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Bold; color: app.th.danger }
+                                        Text { textFormat: Text.PlainText; Layout.alignment: Qt.AlignTop; text: sf.tm(modelData.time); font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.muted }
                                     }
-                                    Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData.text || ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData.text || ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                                     Text { visible: !!modelData.locked; Layout.fillWidth: true; wrapMode: Text.Wrap
                                            text: "It uses admin rights, which are always blocked for the AI. Run it yourself in a terminal if you need it."
                                            font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
@@ -373,7 +373,7 @@ Item {
                                     Rectangle {
                                         visible: parent.open
                                         Layout.fillWidth: true; Layout.topMargin: 4; implicitHeight: hidden.implicitHeight + 16; radius: app.th.radius; color: app.th.codeBg
-                                        Text { id: hidden; x: 8; y: 8; width: parent.width - 16; wrapMode: Text.WrapAnywhere; text: modelData.show_text || ""
+                                        Text { textFormat: Text.PlainText; id: hidden; x: 8; y: 8; width: parent.width - 16; wrapMode: Text.WrapAnywhere; text: modelData.show_text || ""
                                                font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.text }
                                     }
                                     // a blocked command: let it run (once, or always for its word), or keep it blocked
@@ -387,13 +387,13 @@ Item {
                                                   enabled2: sf.busyId === ""; onClicked: { sf.alwaysRow = modelData; sf.alwaysScope = "exact"; alwaysAsk.open() } }
                                             Btn { small: true; kind: "ghost"; text: "Keep blocked"; enabled2: sf.busyId === ""; onClicked: sf.allowBlocked(modelData, "keep") }
                                         }
-                                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap
+                                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap
                                                text: "Allow once: ask again within " + (modelData.once_minutes || 30) + " minutes and it runs once, still in the sandbox."
                                                      + (modelData.kind === "sandbox" ? " The sandbox still keeps folders and network to what the card allows, so a command that needs them still asks."
                                                                                        : " Always allow changes your command rules.")
                                                font.family: app.th.font; font.pixelSize: app.fs(11.5); color: app.th.muted }
                                     }
-                                    Text {
+                                    Text { textFormat: Text.PlainText;
                                         visible: !!modelData.handled_label
                                         Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.Wrap
                                         text: (modelData.handled_label || "") + (modelData.handled_time ? " · " + modelData.handled_time : "")
@@ -423,15 +423,15 @@ Item {
                                         Layout.fillWidth: true; Layout.topMargin: 7; Layout.bottomMargin: 7; spacing: 10
                                         ColumnLayout {
                                             Layout.fillWidth: true; spacing: 0
-                                            Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData.name || ""; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold
+                                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData.name || ""; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold
                                                    font.strikeout: !!modelData.off; color: app.th.text }
-                                            Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData.what || ""; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData.what || ""; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                                         }
                                         Rectangle {
                                             visible: !modelData.off
                                             implicitWidth: pbl.implicitWidth + 20; implicitHeight: 28; radius: app.th.radius
                                             color: pbma.containsMouse ? app.th.hover : app.th.soft; border.width: 1; border.color: app.th.danger
-                                            Text { id: pbl; anchors.centerIn: parent; text: modelData.btn || (modelData.kind === "setting" ? "Turn off" : "Revoke")
+                                            Text { textFormat: Text.PlainText; id: pbl; anchors.centerIn: parent; text: modelData.btn || (modelData.kind === "setting" ? "Turn off" : "Revoke")
                                                    font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.danger }
                                             MouseArea { id: pbma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                                         onClicked: app.api("POST", modelData.old ? "/api/access/revoke" : "/api/safety/permission", modelData.old ? { id: modelData.id } : { id: modelData.id, kind: modelData.kind }, function(o, code) {

@@ -50,16 +50,16 @@ Panel {
         && d.memory_lookup === d.memory_defaults.memory_lookup && d.memory_hot === d.memory_defaults.memory_hot
         && d.memory_words === d.memory_defaults.memory_words && d.memory_archive === d.memory_defaults.memory_archive
 
-    component Lab: Text { font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; font.letterSpacing: app.th.caps ? 1.2 : 0.6; color: app.th.muted }
-    component Sub: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+    component Lab: Text { textFormat: Text.PlainText; font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; font.letterSpacing: app.th.caps ? 1.2 : 0.6; color: app.th.muted }
+    component Sub: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
     component Pick: RowLayout {
         property string label: ""
         property string help: ""
         default property alias rest: holder.data
         Layout.fillWidth: true; spacing: 12
         ColumnLayout { Layout.fillWidth: true; spacing: 2
-            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: parent.parent.label; font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text }
-            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: text !== ""; text: parent.parent.help; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted } }
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: parent.parent.label; font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text }
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: text !== ""; text: parent.parent.help; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted } }
         RowLayout { id: holder; spacing: 6; Layout.alignment: Qt.AlignTop }
     }
     component NoteRow: RowLayout {        // one note in Try an ask: its words, then why
@@ -69,9 +69,9 @@ Panel {
         Rectangle { width: 8; height: 8; radius: 4; Layout.alignment: Qt.AlignTop; Layout.topMargin: 6
                     color: parent.kept ? app.th.good : app.th.muted }
         ColumnLayout { Layout.fillWidth: true; spacing: 1
-            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: parent.parent.n.text || ""
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: parent.parent.n.text || ""
                    font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
-            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: parent.parent.n.why || ""
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: parent.parent.n.why || ""
                    font.family: app.th.font; font.pixelSize: app.fs(12); color: parent.parent.kept ? app.th.text : app.th.muted; opacity: parent.parent.kept ? 0.8 : 1 } }
     }
 
@@ -106,7 +106,7 @@ Panel {
         Sub { visible: !fm.tried; text: "Shows which notes this ask would get, and why. Nothing is sent to the AI and nothing is saved." }
         ColumnLayout {
             visible: !!fm.tried; Layout.fillWidth: true; spacing: 6
-            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13.5); font.weight: Font.DemiBold; color: app.th.text
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13.5); font.weight: Font.DemiBold; color: app.th.text
                    text: !fm.tried ? "" : (fm.tried.used || []).length === 0 ? "No looked-up notes for this ask."
                          : "Would use " + fm.tried.used.length + " looked-up note" + (fm.tried.used.length === 1 ? "" : "s")
                            + ", plus " + (fm.tried.always || []).length + " always given" }

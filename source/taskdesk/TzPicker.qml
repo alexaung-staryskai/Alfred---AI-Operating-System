@@ -68,21 +68,21 @@ ColumnLayout {
                     anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 10
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 0
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight
                                text: modelData.city + (modelData.country && modelData.country !== modelData.city ? ", " + modelData.country : "")
                                font.family: app.th.font; font.pixelSize: app.fs(13.5); font.weight: zr.cur ? Font.DemiBold : Font.Normal
                                color: app.th.text }
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight
                                text: modelData.name + (modelData.note ? " · " + modelData.note : "")
                                font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                     }
-                    Text { text: tp.busy === modelData.name ? "Setting…" : (zr.cur ? "In use · " : "") + modelData.offset_words
+                    Text { textFormat: Text.PlainText; text: tp.busy === modelData.name ? "Setting…" : (zr.cur ? "In use · " : "") + modelData.offset_words
                            font.family: app.th.mono; font.pixelSize: app.fs(12); color: zr.cur ? app.th.accent : app.th.muted }
                 }
                 MouseArea { id: zma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: if (!tp.busy) tp.picked(modelData.name) }
             }
-            Text {
+            Text { textFormat: Text.PlainText;
                 visible: lv.count === 0
                 x: 10; y: 10; width: lv.width - 20; wrapMode: Text.Wrap
                 text: tp.zones.length ? "No time zone matches “" + tp.query + "”. Try the nearest big city, or an offset like +8." : "Reading the time zones…"

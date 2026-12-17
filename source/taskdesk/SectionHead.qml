@@ -12,7 +12,7 @@ Rectangle {
     color: app.th.helm ? app.th.soft : "transparent"
     radius: app.th.helm ? 2 : 0
     Rectangle { visible: app.th.helm; width: 6; height: parent.height; color: h.block }
-    Text {
+    Text { textFormat: Text.PlainText;
         id: label
         anchors.verticalCenter: parent.verticalCenter
         x: app.th.helm ? 14 : 0

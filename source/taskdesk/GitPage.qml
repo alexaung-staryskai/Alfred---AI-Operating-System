@@ -104,16 +104,16 @@ Item {
                             width: parent.width; spacing: 6
                             RowLayout { Layout.fillWidth: true; spacing: 8
                                 LineIcon { width: 22; height: 22; name: modelData.id === "custom" ? "term" : "flow"; ink: hc.picked ? app.th.primary : app.th.muted }
-                                Text { Layout.fillWidth: true; text: modelData.name; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold; color: app.th.text }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData.name; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold; color: app.th.text }
                                 Rectangle { implicitHeight: 20; implicitWidth: pill.implicitWidth + 14; radius: app.th.helm ? 2 : 10
                                     color: modelData.on ? Qt.rgba(app.th.good.r, app.th.good.g, app.th.good.b, 0.15) : app.th.soft
-                                    Text { id: pill; anchors.centerIn: parent; text: modelData.on ? "Connected" : "Not connected"; font.family: app.th.font; font.pixelSize: app.fs(11)
+                                    Text { textFormat: Text.PlainText; id: pill; anchors.centerIn: parent; text: modelData.on ? "Connected" : "Not connected"; font.family: app.th.font; font.pixelSize: app.fs(11)
                                            font.weight: Font.Bold; color: modelData.on ? app.th.good : app.th.muted } } }
-                            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted
                                    text: modelData.id === "github" ? "Repositories, issues, pull requests and Actions."
                                        : modelData.id === "gitlab" ? "Projects, issues, merge requests and pipelines."
                                        : "Plain git: clone, pull and push. No issues or pull requests." }
-                            Text { visible: modelData.on && modelData.account !== ""; Layout.fillWidth: true; elide: Text.ElideRight
+                            Text { textFormat: Text.PlainText; visible: modelData.on && modelData.account !== ""; Layout.fillWidth: true; elide: Text.ElideRight
                                    text: modelData.account + (modelData.repos.length ? " · " + modelData.repos.length + (modelData.repos.length === 1 ? " repository" : " repositories") : "")
                                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
                             RowLayout { spacing: 6
@@ -137,9 +137,9 @@ Item {
                     ColumnLayout {
                         width: parent.width; spacing: 8
                         RowLayout { Layout.fillWidth: true
-                            Text { Layout.fillWidth: true; text: "What the AI can do on " + (gp.cur ? gp.cur.name : ""); wrapMode: Text.WordWrap
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: "What the AI can do on " + (gp.cur ? gp.cur.name : ""); wrapMode: Text.WordWrap
                                    font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold; color: app.th.text }
-                            Text { text: gp.cur && gp.cur.on ? gp.cur.account : "Not connected yet"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted } }
+                            Text { textFormat: Text.PlainText; text: gp.cur && gp.cur.on ? gp.cur.account : "Not connected yet"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted } }
                         Repeater {
                             model: gp.cur ? gp.cur.perms : []
                             delegate: ColumnLayout {
@@ -147,9 +147,9 @@ Item {
                                 Rectangle { Layout.fillWidth: true; height: 1; color: app.th.line; visible: index > 0 }
                                 RowLayout { Layout.fillWidth: true; spacing: 10
                                     ColumnLayout { Layout.fillWidth: true; spacing: 1
-                                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: gp.permWords(modelData.id)[0]
+                                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: gp.permWords(modelData.id)[0]
                                                font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
-                                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: gp.permWords(modelData.id)[1]
+                                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: gp.permWords(modelData.id)[1]
                                                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted } }
                                     SegPick {
                                         visible: !modelData.locked; small: true
@@ -159,7 +159,7 @@ Item {
                                         onPicked: function(v) { gp.post(gp.sel, "rule", { perm: modelData.id, value: v }, function(o, code) {
                                                       if (code === 200) app.say(gp.permWords(modelData.id)[0] + ": " + gp.choiceWords[v] + " on " + gp.cur.name + ".") }) }
                                     }
-                                    Text { visible: modelData.locked; Layout.maximumWidth: 200; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignRight
+                                    Text { textFormat: Text.PlainText; visible: modelData.locked; Layout.maximumWidth: 200; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignRight
                                            text: modelData.id === "delete" ? "Never. Do this yourself on the site." : "Never, without a sign-in"
                                            font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.muted }
                                 }
@@ -176,12 +176,12 @@ Item {
                         width: parent.width; spacing: 8
                         RowLayout { Layout.fillWidth: true
                             Text { Layout.fillWidth: true; text: "Repositories it can see"; font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold; color: app.th.text }
-                            Text { text: gp.cur ? String(gp.cur.repos.length) : ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted } }
+                            Text { textFormat: Text.PlainText; text: gp.cur ? String(gp.cur.repos.length) : ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted } }
                         Repeater {
                             model: gp.cur ? gp.cur.repos : []
                             delegate: RowLayout { Layout.fillWidth: true; spacing: 8
                                 LineIcon { width: 16; height: 16; name: "files"; ink: app.th.muted }
-                                Text { Layout.fillWidth: true; text: modelData; elide: Text.ElideMiddle; font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.text }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData; elide: Text.ElideMiddle; font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.text }
                                 Btn { visible: gp.hub; small: true; kind: "ghost"; text: "×"
                                       onClicked: gp.post(gp.sel, "repos", { remove: [modelData] }, function(o, code) { if (code === 200) app.say(modelData + " is hidden from the AI again.") }) } }
                         }
@@ -190,13 +190,13 @@ Item {
                         RowLayout { visible: gp.hub; spacing: 8
                             Btn { small: true; kind: gp.picking ? "normal" : "primary"; text: gp.picking ? "Done picking" : "+ Pick more"
                                   onClicked: { gp.picking = !gp.picking; if (gp.picking) gp.loadAvail() } } }
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
                                text: gp.hub ? "Only the ones you pick. New repositories stay hidden until you add them." : "The one repository at the address you gave." }
                         // the pick list
                         ColumnLayout {
                             visible: gp.picking; Layout.fillWidth: true; spacing: 4
-                            Text { visible: gp.availErr !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: gp.availErr; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
-                            Text { visible: gp.availErr === "" && gp.avail.length === 0; text: "Asking " + (gp.cur ? gp.cur.name : "") + "…"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                            Text { textFormat: Text.PlainText; visible: gp.availErr !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: gp.availErr; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
+                            Text { textFormat: Text.PlainText; visible: gp.availErr === "" && gp.avail.length === 0; text: "Asking " + (gp.cur ? gp.cur.name : "") + "…"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                             Repeater {
                                 model: gp.avail.slice(0, 40)
                                 delegate: Rectangle {
@@ -204,10 +204,10 @@ Item {
                                     Layout.fillWidth: true; implicitHeight: 30; radius: app.th.radius
                                     color: ama.containsMouse ? app.th.hover : "transparent"
                                     RowLayout { anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 8
-                                        Text { text: parent.parent.have ? "✓" : "+"; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Bold
+                                        Text { textFormat: Text.PlainText; text: parent.parent.have ? "✓" : "+"; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Bold
                                                color: parent.parent.have ? app.th.good : app.th.primary }
-                                        Text { Layout.fillWidth: true; text: modelData.name; elide: Text.ElideMiddle; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.text }
-                                        Text { text: modelData.note; font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted } }
+                                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData.name; elide: Text.ElideMiddle; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.text }
+                                        Text { textFormat: Text.PlainText; text: modelData.note; font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted } }
                                     MouseArea { id: ama; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                                 onClicked: gp.post(gp.sel, parent.have ? "repos" : "repos", parent.have ? { remove: [modelData.name] } : { add: [modelData.name] }) }
                                 }
@@ -218,8 +218,8 @@ Item {
                         Repeater {
                             model: gp.cur ? gp.cur.recent.slice(0, 5) : []
                             delegate: RowLayout { Layout.fillWidth: true; spacing: 8
-                                Text { Layout.preferredWidth: 74; text: gp.ago(modelData.at); font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
-                                Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: modelData.text; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text } }
+                                Text { textFormat: Text.PlainText; Layout.preferredWidth: 74; text: gp.ago(modelData.at); font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: modelData.text; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text } }
                         }
                         RowLayout { spacing: 8
                             Btn { small: true; text: "What it did"; onClicked: app.page = "actions" }
@@ -248,18 +248,18 @@ Item {
         onFlowChanged: if (flow.state === "done" && opened) { app.say((h ? h.name : "") + " connected. Now pick the repositories it may see."); gp.picking = true; gp.loadAvail(); close() }
         contentItem: ColumnLayout {
             spacing: 10
-            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(16); font.weight: Font.Bold; color: app.th.text
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(16); font.weight: Font.Bold; color: app.th.text
                    text: connectBox.custom ? "Add your own git server" : "Connect " + (connectBox.h ? connectBox.h.name : "") }
-            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted
                    text: connectBox.custom ? "Any server that speaks git over SSH or https: Gitea, Forgejo, cgit, a plain server."
                                            : "The AI gets its own key. You pick which repositories it can see after this." }
             // GitHub / GitLab: browser or token
             SegPick { visible: !connectBox.custom; small: true; value: gp.how
                       options: [["browser", "Sign in with the browser"], ["token", "Paste a token"]]
                       onPicked: function(v) { gp.how = v } }
-            Text { visible: !connectBox.custom && gp.how === "browser" && connectBox.h && !connectBox.h.browser_ok; Layout.fillWidth: true; wrapMode: Text.WordWrap
+            Text { textFormat: Text.PlainText; visible: !connectBox.custom && gp.how === "browser" && connectBox.h && !connectBox.h.browser_ok; Layout.fillWidth: true; wrapMode: Text.WordWrap
                    text: connectBox.h ? connectBox.h.browser_note : ""; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
-            Text { visible: gp.connectFor === "gitlab" || connectBox.custom; text: connectBox.custom ? "Repository address" : "GitLab address"
+            Text { textFormat: Text.PlainText; visible: gp.connectFor === "gitlab" || connectBox.custom; text: connectBox.custom ? "Repository address" : "GitLab address"
                    font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.text }
             Field { id: urlBox; visible: gp.connectFor === "gitlab" || connectBox.custom; Layout.fillWidth: true
                     placeholder: connectBox.custom ? (gp.auth === "ssh" ? "ssh://git@git.example.com/team/project.git" : "https://git.example.com/team/project.git") : "https://gitlab.com" }
@@ -270,9 +270,9 @@ Item {
                 Text { visible: !!connectBox.flow.code; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text
                        text: "Firefox opened GitHub. Type this code there, then press Authorize:" }
                 RowLayout { visible: !!connectBox.flow.code; spacing: 8
-                    Text { text: connectBox.flow.code || ""; font.family: app.th.mono; font.pixelSize: app.fs(22); font.weight: Font.Bold; color: app.th.primary }
+                    Text { textFormat: Text.PlainText; text: connectBox.flow.code || ""; font.family: app.th.mono; font.pixelSize: app.fs(22); font.weight: Font.Bold; color: app.th.primary }
                     Btn { small: true; text: "Copy code"; onClicked: { gp.copy(connectBox.flow.code); app.say("Copied.") } } }
-                Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12)
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12)
                        color: connectBox.flow.state === "failed" ? app.th.amberText : app.th.muted
                        text: connectBox.flow.state === "failed" ? (connectBox.flow.error || "The sign-in didn't finish.")
                            : connectBox.flow.state === "saving" ? "Key received. Saving it…"
@@ -285,7 +285,7 @@ Item {
                 Field { id: userBox; visible: connectBox.custom; Layout.fillWidth: true; placeholder: "Username on the server" }
                 Field { id: tokBox; Layout.fillWidth: true; echoMode: TextInput.Password
                         placeholder: connectBox.custom ? "Access token or app password" : (gp.connectFor === "gitlab" ? "Personal access token" : "Fine-grained personal access token") }
-                Text { visible: !connectBox.custom; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
+                Text { textFormat: Text.PlainText; visible: !connectBox.custom; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
                        text: gp.connectFor === "gitlab" ? "Make one under Preferences > Access tokens with the api and write_repository scopes."
                                                         : "Use a fine-grained token (not a classic one). Make it under Settings > Developer settings, with Contents, Pull requests, Issues and Actions, only for the repositories you want." }
             }
@@ -296,12 +296,12 @@ Item {
                 SegPick { small: true; value: gp.auth
                           options: [["ssh", "New SSH key for the AI"], ["https", "Username and token"], ["none", "No sign-in"]]
                           onPicked: function(v) { gp.auth = v; gp.test = null } }
-                Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
                        text: gp.auth === "ssh" ? "Add this public key to your account on the server. Only the AI uses it, and Disconnect deletes it."
                            : gp.auth === "https" ? "Sent only to this server, over https."
                            : "Read only. The AI can copy and pull, but can't push." }
                 RowLayout { visible: gp.auth === "ssh"; Layout.fillWidth: true; spacing: 8
-                    Text { Layout.fillWidth: true; text: gp.pubKey || "Making a key…"; elide: Text.ElideMiddle; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.text }
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: gp.pubKey || "Making a key…"; elide: Text.ElideMiddle; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.text }
                     Btn { small: true; text: "Copy public key"; enabled2: gp.pubKey !== ""; onClicked: { gp.copy(gp.pubKey); app.say("Copied the public key.") } } }
             }
             GridLayout { columns: 2; columnSpacing: 12; rowSpacing: 3; Layout.fillWidth: true
@@ -310,7 +310,7 @@ Item {
                 Text { text: "Key kept in"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                 Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "A private file on this computer that only you can read (not encrypted)"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
             }
-            Text { visible: gp.test !== null; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: gp.test ? (gp.test.ok ? "✓ " : "⚠ ") + gp.test.text : ""
+            Text { textFormat: Text.PlainText; visible: gp.test !== null; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: gp.test ? (gp.test.ok ? "✓ " : "⚠ ") + gp.test.text : ""
                    font.family: app.th.font; font.pixelSize: app.fs(12); color: gp.test && gp.test.ok ? app.th.good : app.th.amberText }
             RowLayout { Layout.fillWidth: true; spacing: 8
                 Item { Layout.fillWidth: true }

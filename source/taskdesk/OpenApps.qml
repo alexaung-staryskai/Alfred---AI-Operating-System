@@ -127,9 +127,9 @@ Rectangle {
                                         }
                                         ColumnLayout {
                                             Layout.fillWidth: true; spacing: 0
-                                            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: rowR.w.title || rowR.w.name
+                                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: rowR.w.title || rowR.w.name
                                                    font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
-                                            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: rowR.w.name || rowR.w.app
+                                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: rowR.w.name || rowR.w.app
                                                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                                         }
                                         Btn {

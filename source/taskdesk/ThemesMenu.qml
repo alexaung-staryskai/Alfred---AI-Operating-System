@@ -39,9 +39,9 @@ Rectangle {
                     }
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 1
-                        Text { id: tname; Layout.fillWidth: true; text: modelData[1]; elide: Text.ElideRight
+                        Text { textFormat: Text.PlainText; id: tname; Layout.fillWidth: true; text: modelData[1]; elide: Text.ElideRight
                                font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
-                        Text { id: tnote; Layout.fillWidth: true; text: modelData[2]; elide: Text.ElideRight
+                        Text { textFormat: Text.PlainText; id: tnote; Layout.fillWidth: true; text: modelData[2]; elide: Text.ElideRight
                                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                     }
                     LineIcon { visible: trow.on; width: 16; height: 16; name: "tick"; ink: app.th.primary }

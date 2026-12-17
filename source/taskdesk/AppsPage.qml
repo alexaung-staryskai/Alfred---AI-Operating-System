@@ -130,7 +130,7 @@ Item {
                 Layout.fillWidth: true; Layout.minimumWidth: 120; spacing: 2
                 RowLayout {
                     spacing: 12
-                    Text { text: app.th.up(ap.width < 1000 ? "Apps" : "Apps inventory"); font.family: app.th.font; font.pixelSize: app.fs(app.th.helm ? 17 : 18.5)
+                    Text { textFormat: Text.PlainText; text: app.th.up(ap.width < 1000 ? "Apps" : "Apps inventory"); font.family: app.th.font; font.pixelSize: app.fs(app.th.helm ? 17 : 18.5)
                            font.weight: Font.Bold; font.letterSpacing: app.th.caps ? 1.6 : 0; color: app.th.text }
                     Row {
                         spacing: 4
@@ -143,7 +143,7 @@ Item {
                                 width: tl.implicitWidth + 20; height: 26; radius: app.th.radius
                                 color: on ? app.th.primary : (tma.containsMouse ? app.th.hover : app.th.card)
                                 border.width: 1; border.color: on ? app.th.primary : app.th.line
-                                Text { id: tl; anchors.centerIn: parent; text: app.th.up(modelData[1]) + " " + modelData[2]
+                                Text { textFormat: Text.PlainText; id: tl; anchors.centerIn: parent; text: app.th.up(modelData[1]) + " " + modelData[2]
                                        font.family: app.th.font; font.pixelSize: app.fs(11.5); font.weight: Font.DemiBold
                                        font.letterSpacing: app.th.caps ? 0.8 : 0; color: parent.on ? app.th.inkAccent : app.th.text }
                                 MouseArea { id: tma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -152,7 +152,7 @@ Item {
                         }
                     }
                 }
-                Text {
+                Text { textFormat: Text.PlainText;
                     Layout.fillWidth: true; elide: Text.ElideRight
                     text: ap.isG ? (ap.cat ? (ap.getCount ? ap.getCount + (ap.getCount === 1 ? " app" : " apps") + " to add · " : "Nothing to add · ")
                                              + "installs come from Flathub and wait for your OK on the Desk" : "Apps you can add to this computer")
@@ -165,7 +165,7 @@ Item {
                 }
             }
             Switch2 { visible: !ap.isG; on: ap.showSystem; onToggled: ap.showSystem = !ap.showSystem }
-            Text {
+            Text { textFormat: Text.PlainText;
                 visible: !ap.isG
                 Layout.maximumWidth: ap.width < 1000 ? 120 : 300; elide: Text.ElideRight
                 text: ap.width < 1000 ? "Show Svareon " + (ap.isM ? "models" : "apps") : "Show " + (ap.isM ? "models" : "apps") + " that came with Svareon"
@@ -211,7 +211,7 @@ Item {
             kernelVersion: ap.cur.kernel_version || ""
             onPicked: function(id) { ap.sel = id }
         }
-        Text {
+        Text { textFormat: Text.PlainText;
             id: hint
             anchors.bottom: parent.bottom; anchors.bottomMargin: 6; x: 18; width: parent.width - 30
             elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap
@@ -219,7 +219,7 @@ Item {
                   + "Click any bar to follow it. Grey lines under a name show groups or owner and permissions. Hover a bar for its full path."
             font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted
         }
-        Text {
+        Text { textFormat: Text.PlainText;
             visible: ap.graphApps.length === 0 && !!ap.cur.checked
             anchors.centerIn: parent
             text: "No " + (ap.isM ? "models" : "apps") + " match."

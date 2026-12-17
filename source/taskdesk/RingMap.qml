@@ -431,11 +431,11 @@ Item {
         y: Math.max(4, Math.min(rm.height - height - 4, at[1] - 34))
         Column {
             id: tcol; x: 12; y: 9; width: parent.width - 24; spacing: 2
-            Text { width: parent.width; elide: Text.ElideRight; text: tip.i ? tip.i.name : ""
+            Text { textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight; text: tip.i ? tip.i.name : ""
                    font.family: app.th.font; font.pixelSize: 13; font.weight: Font.Bold; color: app.th.text }
-            Text { width: parent.width; elide: Text.ElideRight; text: tip.i ? tip.i.line : ""
+            Text { textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight; text: tip.i ? tip.i.line : ""
                    font.family: app.th.font; font.pixelSize: 12; color: app.th.muted }
-            Text { objectName: "ringWhy"; visible: !!(tip.i && tip.i.why); width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 4; elide: Text.ElideRight
+            Text { textFormat: Text.PlainText; objectName: "ringWhy"; visible: !!(tip.i && tip.i.why); width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 4; elide: Text.ElideRight
                    text: tip.i && tip.i.why ? tip.i.why : ""; font.family: app.th.font; font.pixelSize: 12; color: app.th.text }
             Text { width: parent.width; elide: Text.ElideRight
                    text: tip.p && tip.p.kind === "task" ? "Click to keep its lines lit, double-click to open" : "Double-click to open"

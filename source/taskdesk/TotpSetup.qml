@@ -12,8 +12,8 @@ ColumnLayout {
     property string msg: ""
     signal changed()
     spacing: 6
-    component Line: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
-    component Sub: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+    component Line: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+    component Sub: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
     function start() {
         app.api("POST", "/api/totp/setup", {}, function(o, code) {
             if (code === 200 && o) { ts.totp = o; ts.msg = "" }
@@ -42,7 +42,7 @@ ColumnLayout {
             QrView { Layout.preferredWidth: 132; Layout.preferredHeight: 132; Layout.alignment: Qt.AlignTop; visible: ok; svg: ts.totp ? (ts.totp.qr_svg || "") : "" }
             ColumnLayout { Layout.fillWidth: true; spacing: 4
                 Sub { text: "Or enter this key by hand" }
-                Text { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; text: ts.totp ? String(ts.totp.secret || "").replace(/(.{4})/g, "$1 ").trim() : ""
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; text: ts.totp ? String(ts.totp.secret || "").replace(/(.{4})/g, "$1 ").trim() : ""
                        font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.text }
                 RowLayout { Layout.fillWidth: true; spacing: 6
                     Field { id: codeF; Layout.preferredWidth: 110; placeholder: "6 digits" }

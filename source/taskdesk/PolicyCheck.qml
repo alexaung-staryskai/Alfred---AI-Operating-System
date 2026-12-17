@@ -38,8 +38,8 @@ ColumnLayout {
                     width: sl.implicitWidth + 26; height: 22; radius: 11
                     color: index === pc.p.stage ? app.th.soft : "transparent"; border.width: 1; border.color: pc.inkOf(index)
                     Row { anchors.centerIn: parent; spacing: 5
-                        Text { text: pc.markOf(index); font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold; color: pc.inkOf(index) }
-                        Text { id: sl; text: modelData; font.family: app.th.font; font.pixelSize: app.fs(11.5)
+                        Text { textFormat: Text.PlainText; text: pc.markOf(index); font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold; color: pc.inkOf(index) }
+                        Text { textFormat: Text.PlainText; id: sl; text: modelData; font.family: app.th.font; font.pixelSize: app.fs(11.5)
                                font.weight: index === pc.p.stage ? Font.DemiBold : Font.Normal; color: index <= pc.p.stage ? app.th.text : app.th.muted } }
                 }
                 Rectangle { visible: index < pc.steps.length - 1; width: 10; height: 1; anchors.verticalCenter: parent.verticalCenter; color: app.th.line }
@@ -65,7 +65,7 @@ ColumnLayout {
         color: app.th.amberSoft; border.width: 1; border.color: app.th.amber
         ColumnLayout {
             id: ac; x: 12; y: 10; width: parent.width - 24; spacing: 6
-            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: pc.req.reason || "Your policy asks you first."
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: pc.req.reason || "Your policy asks you first."
                    font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
             RowLayout { Layout.fillWidth: true; spacing: 8
                 Btn { text: "Don't run"; enabled2: !app.frozen; onClicked: app.decide(pc.taskId, pc.req.id, "deny") }
