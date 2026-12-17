@@ -50,6 +50,7 @@ if not os.path.isfile(os.path.join(HERE, "compare.py")):
 
 SCHEMA = 1
 MB = 1024 ** 2
+PROC = "/proc"          # tests point this at a made-up /proc (v0.8.2, bug BN-1)
 
 # id: (title, unit, better, group). better: "lower" or "higher". A measure with "total" is compared by its share.
 MEASURES = {
@@ -183,7 +184,7 @@ def measure_boot():
 def meminfo():
     d = {}
     try:
-        with open("/proc/meminfo") as f:
+        with open(os.path.join(PROC, "meminfo")) as f:
             for line in f:
                 k, v = line.split(":", 1)
                 d[k] = int(v.split()[0]) * 1024
@@ -194,7 +195,7 @@ def meminfo():
 
 def proc_kb(pid, field):
     try:
-        with open(f"/proc/{pid}/status") as f:
+        with open(os.path.join(PROC, str(pid), "status")) as f:
             for line in f:
                 if line.startswith(field + ":"):
                     return int(line.split()[1]) * 1024
@@ -206,11 +207,15 @@ def proc_kb(pid, field):
 def llama_pids(port=None):
     """Processes that are a llama-server (or the stand-in), optionally the one on `port`."""
     pids = []
-    for p in os.listdir("/proc"):
+    try:
+        entries = os.listdir(PROC)
+    except OSError:
+        entries = []
+    for p in entries:
         if not p.isdigit() or int(p) == os.getpid():
             continue
         try:
-            with open(f"/proc/{p}/cmdline", "rb") as f:
+            with open(os.path.join(PROC, p, "cmdline"), "rb") as f:
                 args = f.read().split(b"\0")
         except OSError:
             continue
@@ -224,31 +229,50 @@ def llama_pids(port=None):
 
 
 def measure_idle():
+    """Memory in use at idle without a model: MemTotal minus MemAvailable. v0.8.2 (bug BN-1): when a model is already
+    loaded (--running), only its private memory (RssAnon + RssShmem) is left out. The model file itself is mapped, so
+    its pages are file cache that MemAvailable already counts as free; leaving out its whole VmRSS subtracted it twice
+    and the figure went negative. If the figure still isn't believable, it isn't measured instead of shown wrong."""
     mi = meminfo()
     if not mi.get("MemTotal") or "MemAvailable" not in mi:
         return skipped("idle_ram_mb", "/proc/meminfo can't be read")
     used = mi["MemTotal"] - mi["MemAvailable"]
-    models = sum(proc_kb(p, "VmRSS") for p in llama_pids())
+    pids = llama_pids()
+    private = sum(proc_kb(p, "RssAnon") + proc_kb(p, "RssShmem") for p in pids)
+    if pids and not private:            # an old kernel without RssAnon: fall back to all of it, checked below
+        private = sum(proc_kb(p, "VmRSS") for p in pids)
     try:
-        uptime = float(open("/proc/uptime").read().split()[0])
+        uptime = float(open(os.path.join(PROC, "uptime")).read().split()[0])
     except (OSError, ValueError, IndexError):
         uptime = None
+    parts = {"used_mb": round(used / MB), "model_private_mb": round(private / MB), "total_mb": round(mi["MemTotal"] / MB),
+             "uptime_s": round(uptime) if uptime is not None else None, "model_loaded": bool(pids)}
+    idle = used - private
+    if pids and idle < 256 * MB:
+        return skipped("idle_ram_mb", f"a model is already loaded, so idle memory wasn't measured ({used / MB:.0f} MB in "
+                       f"use with it). For the idle figure, run aios-bench without --running before the model loads, or "
+                       f"stop Svareon's model first", parts=parts)
     detail = f"{used / MB:.0f} MB in use of {mi['MemTotal'] / MB:.0f} MB"
-    if models:
-        detail += f"; {models / MB:.0f} MB of it is a loaded model, left out"
+    if pids:
+        detail += (f"; a model was loaded: its private memory ({private / MB:.0f} MB) is left out, its mapped file is "
+                   f"cache, so this is an estimate")
     if uptime is not None and uptime < 240:
         detail += f"; measured {uptime:.0f} s after start-up (v0.7 measured 3 minutes after the desk appeared)"
-    return ok("idle_ram_mb", round((used - models) / MB), unit="MB", detail=detail,
-              parts={"used_mb": round(used / MB), "model_mb": round(models / MB), "total_mb": round(mi["MemTotal"] / MB),
-                     "uptime_s": round(uptime) if uptime is not None else None})
+    return ok("idle_ram_mb", round(idle / MB), unit="MB", detail=detail, estimate=bool(pids) or None, parts=parts)
 
 
 # ---------------------------------------------------------------- the installed disk's boot screen (bug BS-1)
-def measure_bootscreen(src):
-    if os.path.isdir("/run/live/medium/live"):
+def measure_bootscreen(src, root="/"):
+    if os.path.isdir(os.path.join(root, "run/live/medium/live")):
         return skipped("bootscreen_problems", "this is the live system; the check is for a disk installed from it")
-    if not os.path.isfile("/boot/grub/grub.cfg"):
+    cfg = os.path.join(root, "boot/grub/grub.cfg")
+    if not os.path.isfile(cfg):
         return skipped("bootscreen_problems", "no /boot/grub/grub.cfg here")
+    # v0.8.2 (bug BN-2): the boot menu file is root-only on Ubuntu 24.04. Without root every check of it would fail
+    # and count as a problem, so the measure says it needs sudo instead of a count.
+    if not os.access(cfg, os.R_OK):
+        return skipped("bootscreen_problems", "needs sudo: the boot menu (/boot/grub/grub.cfg) can only be read as root. "
+                       "Run  sudo aios-bench --only bootscreen  (the result is saved in your Documents)", needs_sudo=True)
     helper = "/opt/aios/bin/aios-install-boot"
     if not os.path.isfile(helper):
         helper = os.path.join(src, "overlay", "opt", "aios", "bin", "aios-install-boot")
@@ -256,12 +280,15 @@ def measure_bootscreen(src):
         return skipped("bootscreen_problems", "aios-install-boot isn't here")
     kver = platform.release()
     env = dict(os.environ, LSINITRAMFS="lsinitramfs")
-    rc, text = run(["bash", helper, "check", "/", kver], timeout=120, env=env)
+    rc, text = run(["bash", helper, "check", root, kver], timeout=120, env=env)
     if rc is None:
         return failed("bootscreen_problems", text)
     lines = [ln[len("Boot screen: "):] for ln in text.splitlines() if ln.startswith("Boot screen: ")]
-    if lines and all("couldn't be read" in ln for ln in lines) and not os.access(f"/boot/initrd.img-{kver}", os.R_OK):
-        return skipped("bootscreen_problems", "the start-up files can only be read as root: run  sudo aios-bench --only bootscreen")
+    if any("can only be read as root" in ln for ln in lines):
+        return skipped("bootscreen_problems", "needs sudo: run  sudo aios-bench --only bootscreen", needs_sudo=True)
+    if lines and all("couldn't be read" in ln for ln in lines) and not os.access(os.path.join(root, f"boot/initrd.img-{kver}"), os.R_OK):
+        return skipped("bootscreen_problems", "the start-up files can only be read as root: run  sudo aios-bench --only bootscreen",
+                       needs_sudo=True)
     return ok("bootscreen_problems", len(lines), detail="; ".join(lines) or "boot menu theme, Safe graphics and start-up files all present")
 
 
@@ -281,7 +308,11 @@ def measure_suite(name, src, port, timeout):
         return failed(mid, text)
     m = re.findall(r"RESULT (\d+)/(\d+) passed", text)
     if not m:
-        return failed(mid, "the suite printed no RESULT line: " + " ".join(text.strip().splitlines()[-3:])[:300])
+        # v0.8.2 (bug GT-1): a suite that stopped before its RESULT line didn't run its checks: that isn't "failed"
+        d = failed(mid, "couldn't run: the suite stopped before its RESULT line: "
+                   + " ".join(text.strip().splitlines()[-3:])[:300])
+        d["status"] = "not_run"
+        return d
     n, tot = int(m[-1][0]), int(m[-1][1])
     bad = [ln[5:].strip() for ln in text.splitlines() if ln.startswith("FAIL ")][:10]
     return ok(mid, n, total=tot, secs=round(time.time() - t0, 1),
@@ -555,6 +586,40 @@ def version(src):
     return "?"
 
 
+# ---------------------------------------------------------------- where results go
+def invoking_user():
+    """(name, home, uid, gid) of the person who ran sudo, or None when this isn't root under sudo."""
+    name = os.environ.get("SUDO_USER")
+    if os.geteuid() != 0 or not name or name == "root":
+        return None
+    try:
+        import pwd
+        pw = pwd.getpwnam(name)
+    except (ImportError, KeyError):
+        return None
+    return pw.pw_name, pw.pw_dir, pw.pw_uid, pw.pw_gid
+
+
+def user_documents():
+    """~/Documents of the person running this; under sudo, of the person who ran sudo, not root's (v0.8.2, BN-2)."""
+    u = invoking_user()
+    return os.path.join(u[1] if u else os.path.expanduser("~"), "Documents")
+
+
+def give_to_user(path):
+    """Under sudo, a saved result (and a Documents folder made for it) belongs to the person who ran sudo."""
+    u = invoking_user()
+    if not u:
+        return
+    docs = os.path.join(u[1], "Documents")
+    for p in (docs, path):
+        try:
+            if p == path or os.stat(p).st_uid == 0:
+                os.chown(p, u[2], u[3])
+        except OSError:
+            pass
+
+
 # ---------------------------------------------------------------- run
 def cmd_run(a):
     src = src_dir()
@@ -618,11 +683,12 @@ def cmd_run(a):
     doc = {"tool": "aios-bench", "schema": SCHEMA, "label": label, "version": ver,
            "when": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "machine": machine(), "model": model.info, "standin_model": standin, "measures": measures}
-    out = a.out or os.path.expanduser(f"~/Documents/aios-bench-{label}-{datetime.datetime.now().strftime('%Y%m%d-%H%M')}.json")
+    out = a.out or os.path.join(user_documents(), f"aios-bench-{label}-{datetime.datetime.now().strftime('%Y%m%d-%H%M')}.json")
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     with open(out, "w") as f:
         json.dump(doc, f, indent=1)
         f.write("\n")
+    give_to_user(out)
     say("")
     say(table([doc]))
     say("")
@@ -643,7 +709,7 @@ def fmt_num(v):
 def fmt_value(m):
     if not m or m.get("status") != "ok":
         st = (m or {}).get("status", "missing")
-        return {"missing": "not measured", "skipped": "skipped", "failed": "failed"}.get(st, st)
+        return {"missing": "not measured", "skipped": "skipped", "failed": "failed", "not_run": "couldn't run"}.get(st, st)
     if m.get("total") is not None:
         return f"{fmt_num(m['value'])}/{fmt_num(m['total'])}"
     unit = m.get("unit", "")
@@ -700,7 +766,7 @@ def table(docs):
             row += " | " + change(ms[0], ms[1], better)
         rows.append(row + " |")
         for lab, m in zip(labels, ms):
-            if m and m.get("status") in ("skipped", "failed") and m.get("detail"):
+            if m and m.get("status") in ("skipped", "failed", "not_run") and m.get("detail"):
                 notes.append(f"- {title} ({lab}, {m['status']}): {m['detail']}")
     out = "\n".join(rows)
     meta = []

@@ -79,6 +79,9 @@ check() {
   grep -q '^GRUB_GFXPAYLOAD_LINUX=keep' "$T/etc/default/grub" 2>/dev/null || problem "/etc/default/grub has no GRUB_GFXPAYLOAD_LINUX=keep line."
   if [ ! -f "$cfg" ]; then
     problem "the boot menu (/boot/grub/grub.cfg) wasn't written."
+  elif [ ! -r "$cfg" ]; then
+    # v0.8.2 (bug BN-2): the file is root-only; one line that says so, not five problems that aren't there
+    problem "the boot menu (/boot/grub/grub.cfg) can only be read as root, so it wasn't checked: run this with sudo."
   else
     grep -q "set theme=.*themes/svareon/theme.txt" "$cfg" || problem "the boot menu doesn't load the Svareon theme."
     grep -q "set svareon_gfxmode=1024x768x32" "$cfg" || problem "the boot menu has no BIOS screen mode, so it may freeze on some display cards."
