@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "esc.js" as Esc
 
 // Settings, Telegram (v0.5): the bot key, the linked account, sign-in length and the authenticator app (shared with
 // the phone), how much the bot says, and recent activity. Its status depends only on Telegram itself.
@@ -89,7 +90,7 @@ ColumnLayout {
                     Layout.fillWidth: true; spacing: 6
                     Sub { text: tg.hasKey ? "Send this to your bot in Telegram. It works once and ends in 5 minutes." : "Save a bot key first, then link your account." }
                     Text { visible: !!(tg.link && tg.link.deep_link); Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; textFormat: Text.StyledText
-                           text: tg.link && tg.link.deep_link ? "Or open this on your phone: <a href='" + tg.link.deep_link + "'>" + tg.link.deep_link + "</a>" : ""
+                           text: tg.link && tg.link.deep_link ? "Or open this on your phone: <a href='" + Esc.esc(tg.link.deep_link) + "'>" + Esc.esc(tg.link.deep_link) + "</a>" : ""
                            font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text
                            onLinkActivated: function(u) { Qt.openUrlExternally(u) } }
                     RowLayout {

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "esc.js" as Esc
 
 // Settings, Phone (v0.5): pair a phone, the authenticator app (shared with Telegram), how it connects (same Wi-Fi,
 // plain http), and what it can and can't do.
@@ -65,7 +66,7 @@ ColumnLayout {
                 textFormat: Text.StyledText
                 text: !ph.known ? "Checking whether phone reach is available…"
                     : ph.p.available ? "<b>Phone reach is ready.</b>"
-                    : "<b>Phone reach is off for now.</b> " + (ph.p.why_not || "Svareon's safety check on outside text has to pass on this computer first.")
+                    : "<b>Phone reach is off for now.</b> " + Esc.esc(ph.p.why_not || "Svareon's safety check on outside text has to pass on this computer first.")
             }
         }
     }

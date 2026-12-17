@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
+import "esc.js" as Esc
 
 // Memory: the AI's notes as Markdown files in Documents/Memory, linked with [[note name]].
 // Four views: Notes (list and editor), Mind map (You, tags, notes), Link graph (notes and their
@@ -78,7 +79,7 @@ Item {
     }
     // The note's Markdown drawn as rich text: headings, lists, bold, italic, code, and
     // [[links]] and #tags as links the reader can click (a link to a missing note makes it).
-    function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
+    function esc(t) { return Esc.esc(t) }     // v0.8.2: the shared escape (esc.js)
     function inline(t) {
         var acc = String(app.th.accent), muted = String(app.th.muted)
         var keep = []
@@ -435,8 +436,8 @@ Item {
         Rectangle { visible: app.th.helm; width: 6; height: parent.height; color: parent.stripe }
     }
     component Dot: Rectangle { property color c: app.th.accent; width: 9; height: 9; radius: 4.5; color: c }
-    component Small: Text { font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted; wrapMode: Text.WordWrap }
-    component Head: Text {
+    component Small: Text { textFormat: Text.PlainText; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted; wrapMode: Text.WordWrap }
+    component Head: Text { textFormat: Text.PlainText;
         font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.Bold; font.letterSpacing: 1
         color: app.th.helm ? app.th.c1 : app.th.muted; font.capitalization: Font.AllUppercase
     }
@@ -454,7 +455,7 @@ Item {
         Row {
             id: tbl; anchors.centerIn: parent; spacing: 6
             Rectangle { visible: tb.dot !== Qt.color("transparent"); width: 8; height: 8; radius: 4; color: tb.dot; anchors.verticalCenter: parent.verticalCenter }
-            Text { text: app.th.up(tb.text); font.family: app.th.font; font.pixelSize: app.fs(12); font.letterSpacing: app.th.caps ? 0.8 : 0
+            Text { textFormat: Text.PlainText; text: app.th.up(tb.text); font.family: app.th.font; font.pixelSize: app.fs(12); font.letterSpacing: app.th.caps ? 0.8 : 0
                    font.weight: tb.on ? Font.Bold : Font.DemiBold; color: tb.on && tb.filled ? app.th.inkAccent : app.th.text }
         }
         MouseArea { id: tma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tb.clicked() }
@@ -467,7 +468,7 @@ Item {
         Row {
             anchors.verticalCenter: parent.verticalCenter; x: 4; spacing: 7
             Dot { c: mp.tierDot(lr.n ? lr.n.tier : "warm"); anchors.verticalCenter: parent.verticalCenter; width: 8; height: 8 }
-            Text { text: lr.n ? lr.n.name : ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text; width: lr.width - 24; elide: Text.ElideRight }
+            Text { textFormat: Text.PlainText; text: lr.n ? lr.n.name : ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text; width: lr.width - 24; elide: Text.ElideRight }
         }
         MouseArea { id: lrm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (lr.n) mp.pick(lr.n.name) }
     }
@@ -493,7 +494,7 @@ Item {
             id: mnr; visible: mn.pill; anchors.centerIn: parent; spacing: 6
             Rectangle { visible: mn.d.kind === "note" || mn.d.kind === "hub" || (mn.big && mn.d.tier !== undefined)
                         width: 8; height: 8; radius: 4; color: mn.big ? app.th.inkAccent : mp.tierDot(mn.d.tier); anchors.verticalCenter: parent.verticalCenter }
-            Text {
+            Text { textFormat: Text.PlainText;
                 text: mn.d.kind === "branch" ? (mn.d.tag ? "#" + mn.d.label : mn.d.label === "other" ? "No tag" : "Pinned") + (mn.d.count ? " " + mn.d.count : "") : (mn.d.label || "")
                 width: Math.min(implicitWidth, (mn.big ? 190 : 150) - 34); elide: Text.ElideRight
                 font.family: app.th.font; font.pixelSize: app.fs(mn.big ? 15 : mn.d.kind === "note" ? 12 : 13)
@@ -501,7 +502,7 @@ Item {
                 color: mn.big ? app.th.inkAccent : mn.d.kind === "branch" ? mp.inkOn(mn.d.color) : app.th.text
             }
         }
-        Text {          // label beside a dot in a big graph
+        Text { textFormat: Text.PlainText;          // label beside a dot in a big graph
             visible: !mn.pill && !!mn.d.named; x: parent.width + 4; anchors.verticalCenter: parent.verticalCenter
             text: mn.d.label || ""; font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted
         }
@@ -528,7 +529,7 @@ Item {
             Layout.preferredWidth: 270; Layout.maximumWidth: 270; Layout.fillHeight: true; spacing: 8
             RowLayout {
                 Layout.fillWidth: true; spacing: 8
-                Text { Layout.fillWidth: true; text: app.th.up("Memory"); font.family: app.th.font; font.pixelSize: app.fs(app.th.hud ? 15 : app.th.helm ? 20 : 22)
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: app.th.up("Memory"); font.family: app.th.font; font.pixelSize: app.fs(app.th.hud ? 15 : app.th.helm ? 20 : 22)
                        font.weight: Font.Bold; font.letterSpacing: app.th.caps ? 2 : 0; color: app.th.text }
                 Btn { small: true; kind: "primary"; text: "New note"; onClicked: mp.newNote("") }
             }
@@ -554,9 +555,9 @@ Item {
                             anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 8
                             Dot { c: modelData[0] === "all" ? app.th.text : modelData[0] === "pin" ? mp.tierDot("hot") : mp.tierDot(modelData[0])
                                   opacity: modelData[0] === "pin" ? 0.6 : 1 }
-                            Text { Layout.fillWidth: true; text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text
                                    font.weight: mp.tierF === modelData[0] ? Font.Bold : Font.Normal }
-                            Text { text: mp.counts[modelData[0]] || 0; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                            Text { textFormat: Text.PlainText; text: mp.counts[modelData[0]] || 0; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                         }
                         MouseArea { id: trm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mp.tierF = modelData[0] }
                     }
@@ -582,17 +583,17 @@ Item {
                         RowLayout {
                             Layout.fillWidth: true; spacing: 6
                             Dot { c: mp.tierDot(row.modelData.tier); width: 8; height: 8 }
-                            Text { Layout.fillWidth: true; text: row.modelData.name; elide: Text.ElideRight
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: row.modelData.name; elide: Text.ElideRight
                                    font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
                             Text { visible: row.modelData.pinned; text: "Pinned"; font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                         }
-                        Text { Layout.fillWidth: true; text: mp.firstLine(row.modelData.body); elide: Text.ElideRight
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: mp.firstLine(row.modelData.body); elide: Text.ElideRight
                                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                     }
                     MouseArea { id: lrma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: { mp.pick(row.modelData.name); if (mp.view === "facts") mp.show("notes") } }
                 }
-                Text {
+                Text { textFormat: Text.PlainText;
                     visible: list.count === 0; width: list.width; y: 10; wrapMode: Text.WordWrap
                     text: mp.notes.length === 0 ? "No notes yet. Press New note, or say \"remember that ...\" in the bar."
                           : "No note matches." + (mp.meaning ? " Search also looks at meaning, so try other words." : "")
@@ -612,12 +613,12 @@ Item {
             Layout.fillWidth: true; Layout.fillHeight: true; stripe: app.th.c2
             ColumnLayout {
                 anchors.fill: parent; anchors.margins: 16; anchors.leftMargin: app.th.helm ? 22 : 20; anchors.rightMargin: 20; spacing: 10
-                Text { visible: !mp.cur; text: mp.notes.length ? "Pick a note on the left." : "No notes yet."; font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.muted }
+                Text { textFormat: Text.PlainText; visible: !mp.cur; text: mp.notes.length ? "Pick a note on the left." : "No notes yet."; font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.muted }
                 RowLayout {
                     visible: !!mp.cur; Layout.fillWidth: true; spacing: 8
                     Field { id: titleEd; visible: mp.editing; Layout.fillWidth: true; font.pixelSize: app.fs(18); font.weight: Font.Bold; implicitHeight: 38
                             onAccepted: ed.forceActiveFocus() }
-                    Text { visible: !mp.editing; Layout.fillWidth: true; text: mp.cur ? mp.cur.name : ""; elide: Text.ElideRight
+                    Text { textFormat: Text.PlainText; visible: !mp.editing; Layout.fillWidth: true; text: mp.cur ? mp.cur.name : ""; elide: Text.ElideRight
                            font.family: app.th.font; font.pixelSize: app.fs(22); font.weight: Font.Bold; color: app.th.text }
                     Btn { small: true; kind: mp.cur && mp.cur.pinned ? "amber" : "normal"; text: mp.cur && mp.cur.pinned ? "Pinned" : "Pin"
                           onClicked: mp.setNote({ pinned: !mp.cur.pinned }) }
@@ -632,7 +633,7 @@ Item {
                         readonly property bool you: !mp.cur || mp.cur.source === "you"
                         implicitHeight: 22; implicitWidth: srct.implicitWidth + 16; radius: app.th.caps ? app.th.radius : 11
                         color: you ? app.th.soft : app.th.amberSoft
-                        Text { id: srct; anchors.centerIn: parent; text: parent.you ? "You wrote" : "AI learned"; font.family: app.th.font; font.pixelSize: app.fs(11)
+                        Text { textFormat: Text.PlainText; id: srct; anchors.centerIn: parent; text: parent.you ? "You wrote" : "AI learned"; font.family: app.th.font; font.pixelSize: app.fs(11)
                                font.weight: Font.Bold; color: parent.you ? app.th.text : app.th.amberText }
                     }
                     Small { Layout.fillWidth: true; elide: Text.ElideRight; wrapMode: Text.NoWrap
@@ -716,7 +717,7 @@ Item {
                                     color: index === 0 ? app.th.soft : sgm.containsMouse ? app.th.hover : "transparent"
                                     Row { x: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 7
                                         Dot { c: mp.tierDot(modelData.tier); width: 8; height: 8; anchors.verticalCenter: parent.verticalCenter }
-                                        Text { text: modelData.name; width: sgc.width - 60; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text } }
+                                        Text { textFormat: Text.PlainText; text: modelData.name; width: sgc.width - 60; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text } }
                                     Text { visible: index === 0; anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter
                                            text: "Enter"; font.family: app.th.font; font.pixelSize: app.fs(10); color: app.th.muted }
                                     MouseArea { id: sgm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { mp.putLink(modelData.name); ed.forceActiveFocus() } }
@@ -734,7 +735,7 @@ Item {
                     radius: app.th.radius; color: app.th.amberSoft; border.width: 2; border.color: app.th.amber
                     RowLayout {
                         id: fr; anchors.fill: parent; anchors.margins: 10; spacing: 10
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.amberText
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.amberText
                                text: mp.cur ? "Forget “" + mp.cur.name + "”? The AI stops using it at once and it leaves the mind map. Links to it stay as plain text. This can't be undone." : "" }
                         Btn { small: true; kind: "danger"; text: "Forget it"; onClicked: mp.forget() }
                         Btn { small: true; text: "Keep"; onClicked: mp.askForget = false }
@@ -749,7 +750,7 @@ Item {
                     Rectangle {
                         implicitHeight: 28; implicitWidth: fgt.implicitWidth + 20; radius: app.th.radius
                         color: fgm.containsMouse ? app.th.hover : "transparent"; border.width: 1; border.color: app.th.line
-                        Text { id: fgt; anchors.centerIn: parent; text: app.th.helm ? "FORGET…" : "Forget…"; font.family: app.th.font; font.pixelSize: app.fs(12)
+                        Text { textFormat: Text.PlainText; id: fgt; anchors.centerIn: parent; text: app.th.helm ? "FORGET…" : "Forget…"; font.family: app.th.font; font.pixelSize: app.fs(12)
                                font.weight: Font.DemiBold; font.letterSpacing: app.th.helm ? 1 : 0; color: app.th.danger }
                         MouseArea { id: fgm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mp.askForget = true }
                     }
@@ -808,7 +809,7 @@ Item {
                         model: area.lay.nodes
                         MapNode { d: modelData }
                     }
-                    Text {
+                    Text { textFormat: Text.PlainText;
                         visible: area.lay.nodes.length === 0; anchors.centerIn: parent; width: parent.width - 40; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                         text: mp.notes.length ? "Nothing to show. The archive is hidden." : "No notes yet. Notes you write and things the AI learns show up here."
                         font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.muted
@@ -819,7 +820,7 @@ Item {
                             model: ["hot", "warm", "cold"]
                             Row { spacing: 5
                                 Dot { c: mp.tierDot(modelData); width: 8; height: 8; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: mp.tierName(modelData); font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted } }
+                                Text { textFormat: Text.PlainText; text: mp.tierName(modelData); font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted } }
                         }
                     }
                 }
@@ -836,7 +837,7 @@ Item {
                     Layout.fillWidth: true; spacing: 8
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 2
-                        Text { text: app.th.up("What the AI remembers"); font.family: app.th.font; font.pixelSize: app.fs(app.th.caps ? 15 : 18); font.weight: Font.Bold
+                        Text { textFormat: Text.PlainText; text: app.th.up("What the AI remembers"); font.family: app.th.font; font.pixelSize: app.fs(app.th.caps ? 15 : 18); font.weight: Font.Bold
                                font.letterSpacing: app.th.caps ? 1.5 : 0; color: app.th.text }
                         Small { Layout.fillWidth: true
                                 text: "Each note as the AI finds it when it answers, with how often it was used. " +
@@ -850,7 +851,7 @@ Item {
                     radius: app.th.radius; color: app.th.amberSoft; border.width: 2; border.color: app.th.amber
                     RowLayout {
                         id: far; anchors.fill: parent; anchors.margins: 10; spacing: 10
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.amberText
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.amberText
                                text: "Forget all " + mp.facts.length + " notes? Their files in Documents/Memory are deleted too and the AI starts with an empty memory. This can't be undone." }
                         Btn { small: true; kind: "danger"; text: "Forget all"
                               onClicked: {
@@ -886,7 +887,7 @@ Item {
                                 Dot { c: mp.tierDot(fr2.modelData.tier || "warm"); Layout.alignment: Qt.AlignTop; Layout.topMargin: 5 }
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 2
-                                    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
                                            text: mp.bare(fr2.modelData.text); font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                                     Small { Layout.fillWidth: true
                                             text: mp.tierName(fr2.modelData.tier || "warm") + (fr2.modelData.pinned ? " · pinned" : "") +
@@ -910,7 +911,7 @@ Item {
                             }
                         }
                     }
-                    Text { visible: factList.count === 0; y: 8; text: mp.facts.length ? "Nothing matches." : "The AI remembers nothing yet."
+                    Text { textFormat: Text.PlainText; visible: factList.count === 0; y: 8; text: mp.facts.length ? "Nothing matches." : "The AI remembers nothing yet."
                            font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                 }
             }
@@ -930,9 +931,9 @@ Item {
                         id: sumc; x: app.th.helm ? 18 : 14; y: 12; width: parent.width - x - 14; spacing: 6
                         RowLayout { spacing: 7; Layout.fillWidth: true
                             Dot { c: mp.tierDot(mp.cur ? mp.cur.tier : "warm") }
-                            Text { Layout.fillWidth: true; text: mp.cur ? mp.cur.name : ""; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(16); font.weight: Font.Bold; color: app.th.text } }
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: mp.cur ? mp.cur.name : ""; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(16); font.weight: Font.Bold; color: app.th.text } }
                         Small { Layout.fillWidth: true; text: mp.cur ? mp.tierName(mp.cur.tier) + (mp.cur.pinned ? " · pinned" : "") + " · " + (mp.cur.source === "you" ? "you wrote it" : "the AI learned it") : "" }
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 7; elide: Text.ElideRight
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 7; elide: Text.ElideRight
                                text: mp.cur ? mp.bare(mp.cur.body) || "Empty note." : ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                         Flow { spacing: 6; Layout.topMargin: 4; Layout.fillWidth: true
                             Btn { small: true; kind: "primary"; text: "Open and edit"; onClicked: { mp.show("notes"); mp.startEdit() } }
@@ -957,7 +958,7 @@ Item {
                             model: lkc.miss
                             Rectangle {
                                 Layout.fillWidth: true; implicitHeight: 26; radius: app.th.radius; color: msm.containsMouse ? app.th.hover : "transparent"
-                                Text { x: 4; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 8; elide: Text.ElideRight
+                                Text { textFormat: Text.PlainText; x: 4; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 8; elide: Text.ElideRight
                                        text: modelData + "  (not written yet)"; font.family: app.th.font; font.pixelSize: app.fs(13); font.italic: true; color: app.th.muted }
                                 MouseArea { id: msm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: mp.newNote(modelData) }
                                 ToolTip.visible: msm.containsMouse; ToolTip.text: "Make this note"; ToolTip.delay: 500
@@ -976,7 +977,7 @@ Item {
                                     ["Looked up when needed:", "found by words and meaning when a request matches."],
                                     ["Archive:", "unused for 90 days. Found only when you search it."]]
                             Small { Layout.fillWidth: true; textFormat: Text.StyledText
-                                    text: "<b><font color=\"" + app.th.text + "\">" + modelData[0] + "</font></b> " + modelData[1] }
+                                    text: "<b><font color=\"" + app.th.text + "\">" + Esc.esc(modelData[0]) + "</font></b> " + Esc.esc(modelData[1]) }
                         }
                         Small { Layout.fillWidth: true; text: "After a one-time task, Home asks \"Remember this?\" before anything is kept (unless you chose Always there). When the AI saves a note with the remember tool, the task says so. Nothing leaves this computer." }
                     }
@@ -987,7 +988,7 @@ Item {
                     ColumnLayout {
                         id: tdc; x: app.th.helm ? 18 : 14; y: 12; width: parent.width - x - 14; spacing: 6
                         Head { text: "Nightly tidy-up" }
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap
                                text: mp.tidiedAt ? "Last run " + Qt.formatDateTime(new Date(mp.tidiedAt * 1000), "d MMM, hh:mm") +
                                      (mp.report ? ": merged " + mp.report.merged + ", moved " + (mp.report.to_cold || 0) + " to the archive, " + (mp.report.to_hot || 0) + " to always in mind." : ".")
                                      : "Runs at 3 a.m. when the computer is on and no task is running. It merges repeats and moves unused notes to the archive."
@@ -1016,7 +1017,7 @@ Item {
                             model: mp.history.slice(0, 10)
                             delegate: ColumnLayout {
                                 Layout.fillWidth: true; spacing: 1
-                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.prompt; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.prompt; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                                 Small { Layout.fillWidth: true; elide: Text.ElideRight; wrapMode: Text.NoWrap
                                         text: modelData.status + " · " + (modelData.summary || "") }
                             }

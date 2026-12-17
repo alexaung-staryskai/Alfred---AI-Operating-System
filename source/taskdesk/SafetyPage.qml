@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls.Basic
 import QtQuick.Templates as T
 import "askwords.js" as AskWords
+import "esc.js" as Esc
 
 // Safety (v0.5): what the AI did today, what it was stopped from doing, and what it may touch.
 // GET /api/safety, POST /api/safety/permission {id, kind}, undo through POST /api/actions/<id>/undo.
@@ -61,7 +62,7 @@ Item {
     }
     Timer { interval: 4000; running: sf.visible; repeat: true; triggeredOnStart: true; onTriggered: sf.load() }
 
-    function escH(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
+    function escH(t) { return Esc.esc(t) }    // v0.8.2: the shared escape (esc.js)
     // A blocked command: Allow once, Always allow <word>, or Keep blocked (POST /api/safety/blocked/<id>/allow {how})
     property string busyId: ""
     function allowBlocked(b, how, scope) {
@@ -363,8 +364,8 @@ Item {
                                     Text {
                                         Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.StyledText
                                         linkColor: app.th.dark ? app.th.primary : app.th.accent
-                                        text: (modelData.task ? String(modelData.task).replace(/&/g, "&amp;").replace(/</g, "&lt;") + " · " : "")
-                                              + (modelData.show_text ? "<a href='x'>" + (parent.open ? "Hide it" : (modelData.show_label || "Show the hidden text")) + "</a>" : "")
+                                        text: (modelData.task ? Esc.esc(modelData.task) + " · " : "")
+                                              + (modelData.show_text ? "<a href='x'>" + (parent.open ? "Hide it" : Esc.esc(modelData.show_label || "Show the hidden text")) + "</a>" : "")
                                         font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
                                         onLinkActivated: { var m = sf.shown; m[index] = !m[index]; sf.shown = m; sf.shownChanged() }
                                         MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; cursorShape: parent.hoveredLink ? Qt.PointingHandCursor : Qt.ArrowCursor }

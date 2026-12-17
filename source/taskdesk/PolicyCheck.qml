@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "esc.js" as Esc
 
 // The Policy check step on a task card (v0.7): Policy check, Injection guard, Working, Done, with what your policies and
 // the guard found. v0.8.1: the whole v0.8 route (Understand, Plan, Check answer too), and a task that didn't finish
@@ -51,8 +52,7 @@ ColumnLayout {
         delegate: Text {
             Layout.fillWidth: true; wrapMode: Text.WordWrap; textFormat: Text.StyledText
             maximumLineCount: pc.compact ? 2 : 6; elide: Text.ElideRight
-            text: "<b>" + String(modelData.who || "").replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</b> "
-                  + String(modelData.text || "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
+            text: "<b>" + Esc.esc(modelData.who || "") + "</b> " + Esc.esc(modelData.text || "")
             font.family: app.th.font; font.pixelSize: app.fs(12)
             color: modelData.tone === "bad" ? app.th.danger : modelData.tone === "warn" ? app.th.amberText
                  : modelData.tone === "good" ? app.th.good : modelData.tone === "muted" ? app.th.muted : app.th.text
