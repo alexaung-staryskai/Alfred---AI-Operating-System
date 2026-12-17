@@ -575,12 +575,13 @@ Item {
                         Row2 { label: "How much it reads"
                             Repeater { model: [[4096, "Short"], [8192, "Medium"], [16384, "Long"]]
                                 Btn { small: true; text: modelData[1]; kind: sp.d.ctx === modelData[0] ? "primary" : "normal"; onClicked: sp.save("ctx", modelData[0]) } } }
-                        Note { text: "How much of the conversation and its files the AI can hold at once. Long reads more but is slower and uses more memory." }
+                        Note { text: "How much of the conversation and its files the AI can hold at once. Long is the default: the AI's working memory is kept compressed, so it takes about what Medium took before. Computers under 8 GB start at Medium." }
                         Row2 { label: "Faster answers (draft model)"
                             Repeater { model: [["auto", "Auto"], ["off", "Off"]]
                                 Btn { small: true; text: modelData[1]; kind: sp.d.draft === modelData[0] ? "primary" : "normal"; onClicked: sp.save("draft", modelData[0]) } } }
-                        Note { text: "Auto lets the small 0.8B model guess ahead for the 4B model when both are installed. Answers are the same, often faster. " +
-                                     (app.st.model && app.st.model.draft ? "Now on: " + app.st.model.draft : "Not active right now.") }
+                        Note { text: "Auto lets the small 0.8B model guess ahead for the 4B model when both are installed and the computer has 12 GB or more, or uses the model's own multi-token prediction, whichever the speed check found faster. Answers are the same, often faster. " +
+                                     (app.st.model && app.st.model.draft ? "Now on: " + app.st.model.draft : app.st.model && app.st.model.mtp ? "Now on: multi-token prediction" : "Not active right now.") }
+                        SpeedCheckRow { info: sp.d.speed_check || ({}); onDone: { sp.load(); app.refresh() } }     // v0.8.2 (X8)
                         Row2 { label: "Meaning search"
                             Btn { small: true; text: sp.d.embed_model === "off" ? "Turn on" : "Turn off"
                                   onClicked: app.api("POST", "/api/settings", { embed_model: sp.d.embed_model === "off" ? "auto" : "off" }, function() { sp.load(); app.refresh() }) } }

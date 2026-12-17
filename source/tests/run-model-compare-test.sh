@@ -25,7 +25,7 @@ run() {  # run <report> <models...>; output in $T/out.txt, exit code in $rc
   local out="$1"; shift
   env -i PATH=/usr/bin:/bin HOME="$T/home" AIOS_SRC="$SRC" AIOS_LLAMA_BIN="$SRC/tests/fake_llama.py" \
     AIOS_SYSTEM_MODELS="$T/sys" AIOS_DATA_DISK="$T/nodisk" AIOS_IMPORT_DIR="$T/noimport" \
-    AIOS_PORT=$((P+5)) AIOS_LLAMA_PORT=$((P+6)) AIOS_TOKEN=test FAKE_ARGS_DIR="$T/args" \
+    AIOS_PORT=$((P+5)) AIOS_LLAMA_PORT=$((P+6)) AIOS_TOKEN=test FAKE_ARGS_DIR="$T/args" AIOS_FAKE_RAM_GB=16 \
     python3 "$SRC/tests/model-eval/compare.py" --port "$P" --timeout 20 --load-timeout 30 ${out:+--out "$out"} "$@" > "$T/out.txt" 2>&1
   rc=$?
 }
@@ -50,8 +50,9 @@ check "report: what failed, with the reason" bash -c "grep -q 'Nothing failed' $
 check "peak memory is measured (not '?')" bash -c "! grep -q '^| Peak memory of llama-server | ?' $T/r1.md"
 check "llama-server got Svareon's own command line on the test port" python3 -c "
 import json; a = json.load(open('$T/args/$P.json'))
-assert '--jinja' in a and a[a.index('--cache-reuse') + 1] == '256' and a[a.index('-np') + 1] == '1', a
-assert a[a.index('-c') + 1] == '8192' and a[a.index('-ngl') + 1] == '0' and '-md' not in a, a"
+assert '--jinja' in a and a[a.index('--cache-reuse') + 1] == '256' and a[a.index('-np') + 1] == '2', a
+assert a[a.index('-c') + 1] == '18432' and a[a.index('--kv-unified-per-slot') + 1] == '16384', a   # v0.8.2: 16,384 + side slot
+assert a[a.index('-ctk') + 1] == 'q8_0' and a[a.index('-ngl') + 1] == '0' and '-md' not in a, a"
 check "the test llama-server is stopped afterwards" bash -c "! pgrep -f 'fake_llama.py.*--port $P( |\$)' >/dev/null"
 
 # 2. a clearly better model that is about as fast: suggested as the default

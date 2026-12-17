@@ -12,6 +12,15 @@ For aios-model-compare (tests/run-model-compare-test.sh) the model file's name p
 tests/model-eval: "evalgood" answers every case and multi-step scenario the ideal way, "evalweak" never calls a tool,
 "sloppy" (with evalgood) writes its first call of each scenario as broken JSON so the repair path runs, and "tps<N>"
 sets the generation speed it reports in `timings`.
+
+v0.8.2 (tests/engine082_test.py): with $FAKE_REQ_LOG every chat request is logged as one JSON line (its slot, a hash of
+its tool list, its system text, the first user words), so tests can check that the tool list and the start of the
+system text stay the same between turns and that side calls use their own slot. The per-turn note aiosd puts after
+the newest message's words is cut off before the scripts below read the messages. The speed it reports follows the
+speed-up flags: -md (a draft model) multiplies it by $FAKE_DRAFT_X, --spec-type draft-mtp with --spec-draft-n-max N by
+the Nth number in $FAKE_MTP_X ("1.1,1.3,1.2"). $FAKE_FAIL_MTP=1 makes a start with MTP fail, as a model without an MTP
+part would. $FAKE_SPEED_FILE, when it names a JSON file, is read at each start and its keys draft_x, mtp_x and
+fail_mtp win over those three, so a test can change them while the service runs.
 """
 import hashlib
 import json
@@ -117,10 +126,36 @@ def eval_script(body):
     return {"content": "A short, plain answer."}
 
 
+def speed_conf():
+    """v0.8.2: the fake speed-up settings: $FAKE_SPEED_FILE (JSON) over $FAKE_DRAFT_X, $FAKE_MTP_X, $FAKE_FAIL_MTP."""
+    c = {"draft_x": os.environ.get("FAKE_DRAFT_X") or "1.0", "mtp_x": os.environ.get("FAKE_MTP_X") or "1,1,1",
+         "fail_mtp": os.environ.get("FAKE_FAIL_MTP") == "1"}
+    try:
+        with open(os.environ.get("FAKE_SPEED_FILE") or "/nonexistent") as f:
+            c.update(json.load(f))
+    except (OSError, ValueError):
+        pass
+    return c
+
+
+SPEED = speed_conf()
+
+
+def speed_x():
+    """v0.8.2: how much faster the speed-up on the command line makes this fake engine."""
+    if "-md" in argv:
+        return float(SPEED["draft_x"])
+    if "--spec-type" in argv and "draft-mtp" in argv[argv.index("--spec-type") + 1]:
+        n = int(argv[argv.index("--spec-draft-n-max") + 1]) if "--spec-draft-n-max" in argv else 3
+        xs = [float(x) for x in str(SPEED["mtp_x"]).split(",")]
+        return xs[min(max(n, 1), len(xs)) - 1]
+    return 1.0
+
+
 def eval_timings(out, body):
     """llama-server's `timings`, made up from the sizes of the request and the answer."""
     m = re.search(r"tps(\d+)", os.path.basename(_model).lower())
-    tps = float(m.group(1)) if m else 42.0
+    tps = (float(m.group(1)) if m else 42.0) * speed_x()
     n_out = max(1, len(json.dumps(out)) // 4)
     n_in = max(1, len(json.dumps(body.get("messages", []))) // 4)
     return {"prompt_n": n_in, "prompt_ms": n_in / 300.0 * 1000, "prompt_per_second": 300.0,
@@ -168,8 +203,14 @@ def term_script(body):
     return {"content": "STEP: echo ok\nWHY: Prints ok.\n"}
 
 
+TURN_MARK = "\n\n[For this turn, from Svareon"     # v0.8.2: aiosd/enginetune.py turn_part
+
+
 def script(body):
     msgs = body["messages"]
+    # v0.8.2: the per-turn note (right-now note, kind, plan) after the newest message's words is not part of the ask
+    msgs = body["messages"] = [dict(m, content=m["content"].split(TURN_MARK)[0])
+                               if m.get("role") == "user" and isinstance(m.get("content"), str) else m for m in msgs]
     if msgs and msgs[0]["role"] == "system" and str(msgs[0]["content"]).startswith("You help in a Linux terminal"):
         return term_script(body)
     if eval_mode() and not body.get("grammar") and not str(next((m["content"] for m in msgs if m["role"] == "user"), "")).startswith("SCN"):
@@ -527,6 +568,21 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         n = int(self.headers.get("Content-Length") or 0)
         body = json.loads(self.rfile.read(n) or b"{}")
+        if os.environ.get("FAKE_REQ_LOG") and self.path.startswith("/v1/chat"):
+            msgs = body.get("messages") or []
+            with open(os.environ["FAKE_REQ_LOG"], "a") as f:
+                f.write(json.dumps({"port": port, "slot": body.get("id_slot", -1), "stream": bool(body.get("stream")),
+                                    "tools": hashlib.sha256(json.dumps(body.get("tools")).encode()).hexdigest()[:16]
+                                    if body.get("tools") else "", "n_tools": len(body.get("tools") or []),
+                                    "system": next((m["content"] for m in msgs if m.get("role") == "system"), ""),
+                                    "user": next((str(m["content"])[:80] for m in msgs if m.get("role") == "user"), ""),
+                                    "last_user": next((str(m["content"])[-1500:] for m in reversed(msgs)
+                                                       if m.get("role") == "user"), ""),
+                                    "all": [[m.get("role"), m.get("content") if isinstance(m.get("content"), str)
+                                             else json.dumps(m.get("content")), json.dumps(m.get("tool_calls") or "")]
+                                            for m in msgs],
+                                    "n_msgs": len(msgs), "grammar": bool(body.get("grammar")),
+                                    "cache_prompt": body.get("cache_prompt")}) + "\n")
         if self.path.startswith("/v1/embeddings"):
             if "--embedding" not in argv:
                 return self.send({"error": "not an embedding server"}, 501)
@@ -572,6 +628,10 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(b"data: [DONE]\n\n")
         self.close_connection = True
 
+
+if SPEED["fail_mtp"] and "--spec-type" in argv and "draft-mtp" in argv[argv.index("--spec-type") + 1]:
+    print("common_speculative_init: failed to create MTP context", flush=True)
+    sys.exit(1)
 
 # v0.5: a slow model load, for the loading card. When the model path contains FAKE_SLOW_MODEL_MATCH, /health answers
 # 503 for FAKE_LOAD_S seconds while the file is read into memory bit by bit, and llama-like log lines are printed.

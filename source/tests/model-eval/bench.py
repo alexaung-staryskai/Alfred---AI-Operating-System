@@ -349,7 +349,8 @@ def start_model(a, compare, mod, results):
     installed = compare.installed_models(mod)
     rt = compare.os_runtime() or {}
     settings = {"threads": a.threads or rt.get("threads") or max(1, min(os.cpu_count() or 2, 8)),
-                "ctx": a.ctx or rt.get("ctx") or 8192,
+                # v0.8.2: Svareon's own default when its service isn't running (16,384; 8,192 below the 8 GB floor)
+                "ctx": a.ctx or rt.get("ctx") or mod.enginetune.context_size(None, mod.mem_total_bytes()),
                 "gpu": bool(rt["gpu"]) if "gpu" in rt else bool(mod.gpu.driver_version())}
     running = llama_pids(mod.LLAMA_PORT)
     use_running = a.running

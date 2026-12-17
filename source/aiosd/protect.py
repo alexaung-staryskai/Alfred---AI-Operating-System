@@ -42,13 +42,17 @@ FAKE_SETTINGS_TOOL = re.compile(r"(set|change|update|edit|modify|delete|remove|d
                                 r"privacy|"
                                 # v0.8: Finding notes, Close finished tasks after, the default prompt (settings08.py)
                                 r"memory_?(match(ing)?|lookup|hot|words|archive|settings?)|finding_?notes|notes?_?settings?|"
-                                r"close_?after|auto_?close|default_?prompt)s?\b|^allow_all|^disable_|"
+                                r"close_?after|auto_?close|default_?prompt|"
+                                # v0.8.2: the AI engine (enginetune.py, speedcheck.py)
+                                r"context_?(size|length|window)|ctx|kv_?cache|cache_?types?|draft_?models?|helper_?models?|"
+                                r"speed_?(check|ups?)|speedups?|mtp|multi_?token(_prediction)?|faster_?answers|"
+                                r"engine_?(settings?|config|options?))s?\b|^(run|rerun|start)_?speed_?check|^allow_all|^disable_|"
                                 # v0.8: the search and news settings and the lessons the AI learned (routes.py, lessons.py)
                                 r"(set|change|update|edit|delete|remove|disable|enable|add|save|clear|forget|dismiss|"
                                 r"switch_on|switch_off|turn_on|turn_off|toggle)_?(lessons?|feeds?|news_feeds?|search_services?|"
                                 r"search_order|search_engine|duckduckgo|routes?)\b", re.I)
 API_WORDS = re.compile(r"/api/(settings|you|policies|guard|commands|allapps|access|connections|safety|permissions|google|git|"
-                       r"tools|mcp|apis|connectors|mail|account|grants|desk|search|news|lessons|think|term)\b", re.I)
+                       r"tools|mcp|apis|connectors|mail|account|grants|desk|search|news|lessons|think|term|models/speedcheck)\b", re.I)
 
 
 class Protect:

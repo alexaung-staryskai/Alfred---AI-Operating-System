@@ -52,7 +52,7 @@ DESK_ONLY = re.compile(
     r"safety/(permission|resume|blocked/[^/]+/allow)|commands/rules(/.*)?|allapps/.*|"
     r"connections(/.*)?|connectors/.*|git/.*|mail/accounts(/.*)?|cloud/(key|model)|"
     r"phone(/.*)?|telegram(/.*)?|totp/.*|install|storage/setup|network/.*|timezone|gpu/install|power|"
-    r"models/(use|use_small)|skills/(?!wizard$|try$)[a-z0-9-]+|system|display(/.*)?|addons(/.*)?|"
+    r"models/(use|use_small|speedcheck)|skills/(?!wizard$|try$)[a-z0-9-]+|system|display(/.*)?|addons(/.*)?|"
     r"account/password|grants(/.*)?|desk/hello)$")
 # GET calls that only the desk may make too
 DESK_ONLY_GET = re.compile(r"^/api/desk/hello$")
