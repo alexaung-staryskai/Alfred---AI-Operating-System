@@ -163,7 +163,7 @@ rc, out = sh(["bash", "-n", INSTALLER])
 check("aios-install: shell syntax", rc == 0, out)
 i_grub = inst.find("cat > \"$T/etc/default/grub\"")
 i_setup = inst.find("aios-install-boot setup \"$T\" \"$LIVE\"")
-i_chroot = inst.find("grub-install --target=")
+i_chroot = inst.find("aios-install-boot loader \"$T\"")    # v0.8.2 (IS-1): grub-install runs in aios-install-boot loader
 i_update = inst.find("update-grub 2>/dev/null")
 i_check = inst.find("aios-install-boot check \"$T\" \"$kver\"")
 i_done = inst.find("say \"Done. Svareon is installed")

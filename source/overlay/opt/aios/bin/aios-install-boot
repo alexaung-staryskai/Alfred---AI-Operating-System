@@ -10,6 +10,15 @@
 # menu starts: a fixed 32-bit mode first in BIOS mode (where "auto" can freeze the menu), "auto" with UEFI. The theme comes from the image (/usr/share/grub/themes/svareon, made by build-iso.sh) or,
 # for an image made before v0.8, from the live medium (boot/grub/themes/svareon).
 #
+# v0.8.2 (bug IS-1):
+#   aios-install-boot loader <target> <disk> <arch>   installs GRUB in <target> (dev, proc, sys bound in already)
+# loader runs each grub-install in the target, keeps its exit code and its words (also in
+# <target>/var/log/svareon-bootloader.log), and says plainly which boot loader failed. It exits 0 when all went in,
+# 1 when the boot loader this computer starts with (BIOS or UEFI, AIOS_FIRMWARE for the tests) failed, so the disk
+# would not start, and 3 when only the other one failed (the disk starts here, but not on a computer of the other
+# kind). Before v0.8.2 the installer piped grub-install through tail, so a failed BIOS install looked fine.
+# CHROOT can name another command that runs a program in the target (for the tests).
+#
 # check reads what was written and prints one plain line per problem ("Boot screen: ..."). It exits 0 when all is
 # well and 1 when the boot screen may not show; the computer still starts either way, so aios-install reports the
 # problem and carries on. LSINITRAMFS can name another command that lists the start-up files (for the tests).
@@ -106,8 +115,41 @@ check() {
   return "$bad"
 }
 
+loader() {
+  local T="$1" dev="$2" arch="$3" fw="${AIOS_FIRMWARE:-}" used=0 other=0 log
+  local ch="${CHROOT:-chroot}"
+  [ -d "$T" ] || { say "Boot loader: no target folder $T"; return 1; }
+  if [ -z "$fw" ]; then
+    if [ -d /sys/firmware/efi ]; then fw=uefi; else fw=bios; fi
+  fi
+  [ "$arch" = arm64 ] && fw=uefi
+  mkdir -p "$T/var/log"; log="$T/var/log/svareon-bootloader.log"
+  one() { # one <bios|uefi> <words> <grub-install arguments...>
+    local kind="$1" words="$2" out rc; shift 2
+    out="$($ch "$T" /usr/bin/env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=C grub-install "$@" 2>&1)"; rc=$?
+    printf '%s grub-install %s (exit code %s)\n%s\n' "$(date -u +%FT%TZ)" "$*" "$rc" "$out" >> "$log" 2>/dev/null
+    if [ "$rc" = 0 ]; then
+      [ -n "$out" ] && printf '%s\n' "$(tail -n 1 <<<"$out")"
+      return 0
+    fi
+    say "Boot loader: the $words couldn't be installed. grub-install stopped with exit code $rc: $(tail -n 1 <<<"${out:-no words}")"
+    if [ "$kind" = "$fw" ]; then used=1; else other=1; fi
+    return 0
+  }
+  if [ "$arch" = arm64 ]; then
+    one uefi "UEFI boot loader" --target=arm64-efi --efi-directory=/boot/efi --bootloader-id=aios --removable --no-nvram
+  else
+    one bios "BIOS boot loader on $dev" --target=i386-pc "$dev"
+    one uefi "UEFI boot loader" --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=aios --removable --no-nvram
+  fi
+  [ "$used" = 0 ] || return 1
+  [ "$other" = 0 ] || return 3
+  return 0
+}
+
 case "${1:-}" in
   setup) shift; setup "$@" ;;
+  loader) shift; [ $# -ge 3 ] || { say "usage: aios-install-boot loader <target> <disk> <arch>"; exit 2; }; loader "$@" ;;
   check) shift; [ $# -ge 2 ] || { say "usage: aios-install-boot check <target> <kernel version>"; exit 2; }; check "$@" ;;
-  *) say "usage: aios-install-boot setup <target> [<live medium>] | check <target> <kernel version>"; exit 2 ;;
+  *) say "usage: aios-install-boot setup <target> [<live medium>] | loader <target> <disk> <arch> | check <target> <kernel version>"; exit 2 ;;
 esac
