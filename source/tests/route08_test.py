@@ -368,6 +368,10 @@ check("...the card shows the routes and that the feeds answered",
       "Read your news feeds (CNA · Latest news)" in st, st[:800])
 check("...and only the feed was asked for", {x["path"] for x in flog()} == {"/api/v1/rss-outbound-feed"}, flog())
 check("...and the card says what the AI could use", "What the AI could use: no web search · 1 news feed · no Firefox" in st, st[:900])
+pol = (d or {}).get("policy") or {}
+check("v0.8.2 (RB-3): ...the route bar's Check answer step lit when the answered check ran, with its note",
+      pol.get("answer_check") == "yes" and pol.get("skipped") == [] and pol.get("mark") == "done"
+      and any(n.get("who") == "Check answer:" for n in pol.get("notes", [])), pol)
 
 order(["tavily"])
 call("POST", "/api/search/key", {"service": "tavily", "key": KEY_T})
