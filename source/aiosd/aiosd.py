@@ -52,6 +52,7 @@ import writer  # noqa: E402
 import homemap  # noqa: E402
 import memfind  # noqa: E402
 import settings08  # noqa: E402
+import safewrite  # noqa: E402
 import taskclose  # noqa: E402
 import tasklinks  # noqa: E402
 import addons as addonmod  # noqa: E402
@@ -4587,8 +4588,7 @@ class Agent:
                 existed = os.path.exists(path)
                 undo = self.svc.actions.snapshot(path)
                 os.makedirs(os.path.dirname(path), exist_ok=True)
-                with open(path, "w", encoding="utf-8") as f:
-                    f.write(content)
+                safewrite.replace_text(path, content)     # v0.8.2 (FS-3): old or new file, never half
                 task.write_ok.add(os.path.dirname(path))
                 self.svc.actions.add(task, "file.write", f"{'Replaced' if existed else 'Created'} {path}",
                                      content[:400], asked=task._asked, undo=undo)
@@ -5596,8 +5596,7 @@ class Agent:
                 task.step(f"Didn't change {os.path.basename(path)}: it changed while you were looking at the request")
                 return "The file changed while the user was deciding, so nothing was written. Read it again and redo the edit."
             undo = log.snapshot(path)
-            with open(path, "w", encoding="utf-8", newline="") as f:     # keep the file's own line endings
-                f.write(new)
+            safewrite.replace_text(path, new)     # keeps the file's own line endings; v0.8.2 (FS-3): never half written
             log.add(task, "file.write", f"Changed {path}", diff, asked=task._asked, undo=undo)
             task.step(f"Changed {os.path.basename(path)} (+{diff.count(chr(10) + '+')} −{diff.count(chr(10) + '-')} lines)")
             return "Changed."
@@ -9613,10 +9612,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_raw(200, s.calendar.export_ics(), "text/calendar; charset=utf-8",
                                      {"Content-Disposition": 'attachment; filename="calendar.ics"'})
             if p == "/api/calendar/export" and method == "POST":
-                path = Broker.norm(self.body().get("path") or os.path.join(HOME, "calendar.ics"))
-                with open(path, "w", encoding="utf-8") as f:
-                    f.write(s.calendar.export_ics())
-                return self.send(200, {"path": path})
+                want = Broker.norm(self.body().get("path") or os.path.join(HOME, "calendar.ics"))
+                # v0.8.2 (CAL-1): never replaces a file; a taken name becomes "calendar (2).ics"
+                if os.path.isdir(want):
+                    want = os.path.join(want, "calendar.ics")
+                path = safewrite.create_new(want, s.calendar.export_ics().encode("utf-8"))
+                return self.send(200, {"path": path, "renamed": path != want})
             if p == "/api/calendar/import" and method == "POST":
                 b = self.body()
                 text = b.get("text")
