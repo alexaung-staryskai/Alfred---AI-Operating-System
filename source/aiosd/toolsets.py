@@ -300,6 +300,17 @@ def turn_kind(task, text, complete=None):
 def prepare(agent, task, full, complete=None, local=True):
     """Pick this turn's tools (task._tools), keeping the full list for A2b. Called by Agent.chat."""
     import routes
+    apis_on = False
+    try:
+        apis_on = bool(agent.svc.conns.data.get("apis"))
+    except Exception:  # noqa: BLE001
+        pass
+    # v0.8.2 (A4 with A2): one pick per message from the person. The model turns inside one message (a tool call,
+    # its result, the next call) get the same list, byte for byte, so the engine reuses the prompt it already read;
+    # only more_tools (task._tools_added) or a new message changes it.
+    key = (len(_user_turns(task)), tuple(getattr(task, "_tools_added", ()) or ()), apis_on, bool(local))
+    if getattr(task, "_tools_key", None) == key and getattr(task, "_tools", None) is not None:
+        return task._tools
     text = (_user_turns(task)[-1].get("text") if _user_turns(task) else None) or task.prompt or ""
     kind = turn_kind(task, text, complete)
     first = getattr(task, "ask_kind", None)
@@ -321,15 +332,12 @@ def prepare(agent, task, full, complete=None, local=True):
     if not local:                       # the cloud: its memory is large, it gets the whole list
         task._tools = list(full)
         task._toolset = {"kind": kind, "sent": len(full), "of": len(full)}
+        task._tools_key = key
         return task._tools
-    apis_on = False
-    try:
-        apis_on = bool(agent.svc.conns.data.get("apis"))
-    except Exception:  # noqa: BLE001
-        pass
     carry = [n for n in getattr(task, "_tools_called", ()) if n not in LOCAL]
     sel = select(kind, full, text, carry=carry, added=getattr(task, "_tools_added", ()), apis_on=apis_on)
     task._tools = sel
+    task._tools_key = key
     task._toolset = {"kind": kind, "sent": len(sel), "of": len(full)}
     if followup and kind != first:
         task.step(f"Your reply is about {intent.LABEL[kind].lower()}, so the AI got the tools for that")

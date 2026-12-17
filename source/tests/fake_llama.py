@@ -525,16 +525,18 @@ def _req_tokens(body):
     return int((n + len(tools)) / 3.2)
 
 
-def _log_request(body):
+def _log_request(body, extra=None):
     """v0.8.2 (tests/ai082_test.py): one line per chat request in $FAKE_REQ_LOG: the ask, the tools sent and the size."""
     msgs = body.get("messages") or []
     users = [m.get("content") or "" for m in msgs if m.get("role") == "user"]
-    with open(os.environ["FAKE_REQ_LOG"], "a") as f:
-        f.write(json.dumps({"first": (users[0] if users else "")[:4000], "last": (users[-1] if users else "")[:400],
+    rec = dict(extra or {})
+    rec.update({"first": (users[0] if users else "")[:4000], "last": (users[-1] if users else "")[:400],
                             "tools": [t["function"]["name"] for t in body.get("tools") or []],
                             "grammar": bool(body.get("grammar")), "tokens": _req_tokens(body),
                             "system": next((m.get("content") or "" for m in msgs if m.get("role") == "system"), ""),
-                            "tool_results": [m.get("content") or "" for m in msgs if m.get("role") == "tool"]}) + "\n")
+                "tool_results": [m.get("content") or "" for m in msgs if m.get("role") == "tool"]})
+    with open(os.environ["FAKE_REQ_LOG"], "a") as f:
+        f.write(json.dumps(rec) + "\n")
 
 
 def _too_long(body):
@@ -575,9 +577,8 @@ class H(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(n) or b"{}")
         if os.environ.get("FAKE_REQ_LOG") and self.path.startswith("/v1/chat"):
             msgs = body.get("messages") or []
-            with open(os.environ["FAKE_REQ_LOG"], "a") as f:
-                f.write(json.dumps({"port": port, "slot": body.get("id_slot", -1), "stream": bool(body.get("stream")),
-                                    "tools": hashlib.sha256(json.dumps(body.get("tools")).encode()).hexdigest()[:16]
+            rec = {"port": port, "slot": body.get("id_slot", -1), "stream": bool(body.get("stream")),
+                                    "tools_hash": hashlib.sha256(json.dumps(body.get("tools")).encode()).hexdigest()[:16]
                                     if body.get("tools") else "", "n_tools": len(body.get("tools") or []),
                                     "system": next((m["content"] for m in msgs if m.get("role") == "system"), ""),
                                     "user": next((str(m["content"])[:80] for m in msgs if m.get("role") == "user"), ""),
@@ -587,14 +588,13 @@ class H(BaseHTTPRequestHandler):
                                              else json.dumps(m.get("content")), json.dumps(m.get("tool_calls") or "")]
                                             for m in msgs],
                                     "n_msgs": len(msgs), "grammar": bool(body.get("grammar")),
-                                    "cache_prompt": body.get("cache_prompt")}) + "\n")
+                                    "cache_prompt": body.get("cache_prompt")}
+            _log_request(body, rec)     # one line: the engine082 keys and the ai082 keys
         if self.path.startswith("/v1/embeddings"):
             if "--embedding" not in argv:
                 return self.send({"error": "not an embedding server"}, 501)
             inp = body["input"] if isinstance(body["input"], list) else [body["input"]]
             return self.send({"data": [{"index": i, "embedding": embed(t)} for i, t in enumerate(inp)]})
-        if os.environ.get("FAKE_REQ_LOG") and self.path.startswith("/v1/chat"):
-            _log_request(body)
         err = _too_long(body)
         if err:
             return self.send(err, 400)

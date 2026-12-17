@@ -355,8 +355,8 @@ def answered(tid, timeout=90):
     return None
 
 
-def seq(calls):
-    return new("SCN routine " + base64.b64encode(json.dumps(calls).encode()).decode())
+def seq(calls, extra=""):
+    return new("SCN seq " + base64.b64encode(json.dumps(calls).encode()).decode() + ("\n" + extra if extra else ""))
 
 
 def actions(kind=None):
@@ -548,11 +548,14 @@ if a.home:
         with open(os.path.join(a.home, "Documents", f"engine-{n}.txt"), "w") as f:
             f.write(f"File {n}.\n")
 clear_reqs()
-tid = seq([["read_file", {"path": "~/Documents/engine-one.txt"}], ["read_file", {"path": "~/Documents/engine-two.txt"}]])
+# a files ask, so read_file is in the kind's tool list from the first turn (v0.8.2 A2: a tool brought back mid-task
+# would change the list once, as it should)
+tid = seq([["read_file", {"path": "~/Documents/engine-one.txt"}], ["read_file", {"path": "~/Documents/engine-two.txt"}]],
+          "KIND:files")
 t = answered(tid)
 check("B4. a two-step task finishes", t and t.get("status") == "done", (t or {}).get("output", "")[:300])
 rq = reqs()
-main = [x for x in rq if x["user"].startswith("SCN routine") and x["n_tools"]]
+main = [x for x in rq if x["user"].startswith("SCN seq") and x["n_tools"]]
 side = [x for x in rq if x["grammar"]]
 check("B4. the task's model turns use slot 0", len(main) >= 3 and all(x["slot"] == 0 for x in main),
       [(x["slot"], x["n_tools"]) for x in main])
@@ -560,8 +563,8 @@ check("B4. side calls (sorting the ask, the plan) use slot 1 (#94)", side and al
       [(x["slot"], x["user"][:30]) for x in side])
 check("B4. every request asks the engine to reuse its cached prompt", rq and all(x["cache_prompt"] is True for x in rq),
       [x["cache_prompt"] for x in rq])
-check("B4. the tool list is the same, byte for byte, in each turn of the task", len({x["tools"] for x in main}) == 1,
-      [x["tools"] for x in main])
+check("B4. the tool list is the same, byte for byte, in each turn of the task", len({x["tools_hash"] for x in main}) == 1,
+      [x["tools_hash"] for x in main])
 check("B4. the system text is the same, byte for byte, in each turn", len({x["system"] for x in main}) == 1)
 check("B4. the right-now note goes after the ask's own words, not in the system text",
       main and "Right now on this computer" not in main[0]["system"] and enginetune.TURN_MARK in main[0]["last_user"]
@@ -579,8 +582,8 @@ conv = [x for x in rq if x["user"].startswith("SCN conv blorp") and x["stream"]]
 if len(conv) >= 2:
     r1, r2 = conv[0], conv[-1]
     check("B4. the follow-up uses the same slot, tool list and system text", r1["slot"] == r2["slot"] == 0
-          and r1["tools"] == r2["tools"] and r1["system"] == r2["system"],
-          (r1["slot"], r2["slot"], r1["tools"], r2["tools"],
+          and r1["tools_hash"] == r2["tools_hash"] and r1["system"] == r2["system"],
+          (r1["slot"], r2["slot"], r1["tools_hash"], r2["tools_hash"],
            [ln for ln in __import__("difflib").unified_diff(r1["system"].splitlines(), r2["system"].splitlines(), lineterm="", n=0)][:12]))
     first_sent = r1["all"][1][1]
     check("B4. the follow-up starts with exactly what was sent before, up to that turn's note (so it is reused)",

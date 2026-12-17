@@ -112,15 +112,20 @@ check("calculator is in the tool list and in the core set", "calculate" in NAMES
 ASKS = {"news": "give me today's news about singapore", "mail": "did Dana answer about the invoice?",
         "site": "open bbc.com and summarize the front page", "files": "when is the deadline in my project brief?",
         "system": "how much free disk space do I have?", "write": "help me write a 200 words proposal",
-        "general": "who won the most recent Formula 1 race?"}
-MUST = {"news": "news_headlines", "mail": "mail_search", "site": "read_web_page", "files": "find_files",
+        "general": "who won the most recent Formula 1 race?",
+        # v0.8.2 (A10): the routes' three new kinds get short sets of their own
+        "calendar": "move my 3pm meeting with Dana to tomorrow", "reminder": "remind me every monday at 9 to send the report",
+        "maths": "what is 15% of 249?"}
+SMALL_KINDS = {"calendar", "reminder", "maths"}     # fewer than 8 tools is fine: they need few
+MUST = {"calendar": "calendar_move", "reminder": "routine_create", "maths": "calculate", "news": "news_headlines", "mail": "mail_search", "site": "read_web_page", "files": "find_files",
         "system": "run_command", "write": "write_file", "general": "web_search"}
 figs = {}
 for k in intent.KINDS:
     sel = toolsets.select(k, TOOLS, ASKS[k])
     names = [t["function"]["name"] for t in sel]
-    check(f"A2 {k}: {len(sel)} tools (8 to 15) instead of {len(TOOLS)}, with the core set and {MUST[k]}",
-          8 <= len(sel) <= 15 and all(c in names for c in toolsets.CORE) and MUST[k] in names, names)
+    low = 3 if k in SMALL_KINDS else 8
+    check(f"A2 {k}: {len(sel)} tools ({low} to 15) instead of {len(TOOLS)}, with the core set and {MUST[k]}",
+          low <= len(sel) <= 15 and all(c in names for c in toolsets.CORE) and MUST[k] in names, names)
     before, after, n = toolsets.kind_figures(TOOLS, SYSTEM, k, ASKS[k])
     figs[k] = (before, after, n)
 print("Tokens of a typical first prompt (fixed system prompt + tools + ask; estimated), before -> after:")
@@ -406,6 +411,8 @@ check("#93: the prompt says the newest message is a mail follow-up", rs and "fol
 
 # ---- #92 through the service: four long reads in one task fit the memory
 reads = [["read_file", {"path": f"~/Documents/note{i}.txt"}] for i in range(1, 5)]
+# v0.8.2 (A3) made 16,384 the default; this check is about the 8,192 size, so the person picks it (as in Settings)
+api("POST", "/api/settings", {"ctx": 8192})
 t, cards = run(new(seq(reads, "KIND:files budgetprobe")), timeout=90)
 rs = reqs("budgetprobe")
 last = rs[-1] if rs else {}
