@@ -77,6 +77,10 @@ KIND_TOOLS = {
                "clipboard_read", "clipboard_write", "take_screenshot", "read_screen", "read_file"),
     "write": ("write_file", "edit_file", "open_in_editor", "read_file", "mail_draft", "clipboard_write", "remember",
               "web_search"),
+    # v0.8.2 (A10): the three new kinds routes.py sorts asks into
+    "calendar": ("calendar_list", "calendar_add", "calendar_move", "respond_invite", "connector_read", "find_contact"),
+    "reminder": ("routine_create", "routine_list", "routine_change"),
+    "maths": ("calculate",),
     "general": ("web_search", "read_web_page", "get_weather", "news_headlines", "calendar_list", "calendar_add",
                 "connector_read", "routine_list", "routine_create", "my_tasks", "remember", "find_contact"),
 }
