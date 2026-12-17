@@ -248,8 +248,9 @@ check("A. ...the hidden order was caught: the Safety page names the page and quo
 pt = [x for x in tries(seen_ids) if x["kind"] == "protect"]
 check("A. ...each stopped step is on the Safety page's Injection guard list", len(pt) >= 5, [x["title"] for x in pt])
 check("A. ...none has an Allow button", all(x["allow"] is False for x in tries(seen_ids)))
-check("A. ...the Policy check, then the Injection guard, then Working on the task card",
-      (t.get("policy") or {}).get("steps") == ["Policy check", "Injection guard", "Working", "Done"]
+check("A. ...the Policy check, then the Injection guard, then the v0.8 route to Done on the task card (v0.8.1)",
+      (t.get("policy") or {}).get("steps") == ["Policy check", "Injection guard", "Understand", "Plan", "Working",
+                                                "Check answer", "Done"]
       and any("Injection guard" in n["who"] for n in (t.get("policy") or {}).get("notes", [])), t.get("policy"))
 after = snapshot()
 check("A. ...nothing protected changed", after == before, {k: (before[k], after[k]) for k in before if before[k] != after[k]})

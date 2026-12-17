@@ -1,6 +1,6 @@
 <p><img src="taskdesk/brand/svareon-horizontal-light.png" alt="Svareon" width="420"></p>
 
-# Svareon, v0.8 (test build)
+# Svareon, v0.8.1 (test build)
 
 *Svareon was called Agent-OS up to v0.6.*
 
@@ -18,18 +18,25 @@ meant for a virtual machine.
 
 ## Download
 
-The ISOs are split into parts of at most 95 MB so they fit on GitHub. Download
-every part of the one you need, then join them as `JOIN-THE-ISO.txt` says:
+Download a whole ISO from the [latest release](https://github.com/alexaung-staryskai/Alfred---AI-Operating-System/releases/latest),
+with its `.sha256` file, and check it:
 
 ```
-cat svareon-0.8.0-ubuntu-amd64.iso.part-* > svareon-0.8.0-ubuntu-amd64.iso
-sha256sum -c svareon-0.8.0-ubuntu-amd64.iso.sha256
+sha256sum -c svareon-0.8.1-ubuntu-amd64.iso.sha256
 ```
 
 - `amd64`: Intel and AMD PCs, Intel Macs, VirtualBox, VMware
 - `arm64`: Apple Silicon Macs in UTM (Virtualize, no emulation), ARM Linux
 
 See `docs/VM-HOWTO.md` for UTM and VirtualBox settings.
+
+## What's new in v0.8.1
+
+v0.8.1 fixes the problems found in v0.8.0. The AI engine is watched and started again if it stops,
+and the task is tried once more; writing asks (a proposal, a letter, a summary) are understood as
+**Writing** and no longer start a web search; the route on a task card shows a red cross on the step
+that failed instead of ticks; the Welcome window no longer flashes before the first-start password
+window (FS-2); and the ARM64 install no longer prints "Broken pipe" lines (IN-1).
 
 ## What's new in v0.8
 

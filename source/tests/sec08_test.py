@@ -608,6 +608,8 @@ _mq = open(os.path.join(SRC, "taskdesk", "main.qml")).read()
 _wb = _mq[_mq.index("// ---------------------------------------------------------------- first run"):_mq.index("Welcome { id: welcomeBox")]
 check("desk: the welcome screen waits until the computer password is chosen (no two screens at once)",
       "!app.acct.needs_password" in _wb)
+check("desk: the welcome screen also waits until the account has been read, so it can't flash first (FS-2)",
+      "app.acct.live !== undefined" in _wb and "app.acct.live === undefined" in _mq)
 
 print(f"RESULT {sum(res)}/{len(res)} passed")
 sys.exit(0 if all(res) else 1)

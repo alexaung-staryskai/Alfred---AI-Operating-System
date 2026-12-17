@@ -181,7 +181,7 @@ def get(name):
 
 wait(lambda: st().get("model", {}).get("status") == "ready", 60)
 s0 = st()
-check("version is 0.7.0", s0.get("version") == "0.7.0", s0.get("version"))
+check("version matches the VERSION file", s0.get("version") == open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "VERSION")).read().strip(), s0.get("version"))
 
 # ---------------------------------------------------------------- 1. new state keys
 sf = s0.get("safety") or {}

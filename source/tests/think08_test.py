@@ -122,7 +122,7 @@ check("Settings carry the new keys with their defaults (plan first on, window ti
 import intent  # noqa: E402
 
 k = call("GET", "/api/think/kinds").get("kinds", [])
-check("1. six kinds to change to, each with its fixed line", [x["kind"] for x in k] == list(intent.KINDS)
+check("1. seven kinds to change to (Writing since v0.8.1), each with its fixed line", [x["kind"] for x in k] == list(intent.KINDS)
       and all(x["line"] == intent.understood_line(x["kind"]) for x in k), k)
 tid = seq([["my_tasks", {}]], "KIND:mail what came in my inbox today")
 t, _ = run(tid)

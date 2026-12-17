@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Svareon v0.8 routing benchmark (route worker): sort the 30 asks of tests/fixtures/routing-set.json with a real model
-and count how many get the expected kind (and so the expected first route). Target: 27 of 30.
+"""Svareon v0.8 routing benchmark (route worker): sort the 35 asks (30 in v0.8, 5 Writing asks added in v0.8.1) of tests/fixtures/routing-set.json with a real model
+and count how many get the expected kind (and so the expected first route). Target: 32 of 35 (9 in 10).
 
   routing_bench.py --url http://127.0.0.1:8081      # a running llama-server with the chat model (no internet needed)
   routing_bench.py --no-model                       # the word rules alone (the fallback when no model is ready)
@@ -22,7 +22,7 @@ import routes  # noqa: E402
 ap = argparse.ArgumentParser()
 ap.add_argument("--url", default="")
 ap.add_argument("--no-model", action="store_true")
-ap.add_argument("--target", type=int, default=27)
+ap.add_argument("--target", type=int, default=32)
 ap.add_argument("--set", default=os.path.join(HERE, "fixtures", "routing-set.json"))
 a = ap.parse_args()
 

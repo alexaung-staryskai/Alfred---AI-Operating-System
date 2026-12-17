@@ -94,10 +94,12 @@ check() {
   if [ -z "$list" ]; then
     problem "the start-up files (/boot/initrd.img-$kver) couldn't be read."
   else
-    printf '%s\n' "$list" | grep -q 'plymouth/themes/svareon/svareon\.script$' || problem "the start-up files don't hold the Svareon start-up screen."
+    # grep reads from a here-string, not a pipe: with a pipe, grep -q stops at the first match and the
+    # printf feeding it can print "printf: write error: Broken pipe" (bug IN-1, v0.8 ARM64 install output).
+    grep -q 'plymouth/themes/svareon/svareon\.script$' <<<"$list" || problem "the start-up files don't hold the Svareon start-up screen."
     local found=0 m
     for m in $VM_DRM_MAIN; do
-      printf '%s\n' "$list" | grep -Eq "/$m\.ko(\.zst|\.xz|\.gz)?$" && found=1
+      grep -Eq "/$m\.ko(\.zst|\.xz|\.gz)?$" <<<"$list" && found=1
     done
     [ "$found" = 1 ] || problem "the start-up files hold no display driver for virtual machines (virtio-gpu or bochs), so the start-up screen may not show in UTM or QEMU."
   fi

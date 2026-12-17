@@ -630,7 +630,9 @@ ApplicationWindow {
             else if (o.indexOf("state-") === 0) snapState(o.substring(6))
             else if (o === "first-password" || o === "first-password-typed") { app.acct = { needs_password: true, live: false, installed: true }
                                                                                if (o === "first-password-typed") firstPw.fill("Blue-harbour7", "Blue-harbour7") }
-            else if (o === "welcome" || o === "welcome-tz" || o === "welcome-hide") { snapState("first-start"); if (o === "welcome-tz") welcomeHook.start(); if (o === "welcome-hide") welcomeBox.hideNext = true }
+            else if (o === "welcome" || o === "welcome-tz" || o === "welcome-hide") { snapState("first-start")
+                if (app.acct.live === undefined) app.acct = { live: false, installed: false, needs_password: false }   // FS-2: Welcome waits for it
+                if (o === "welcome-tz") welcomeHook.start(); if (o === "welcome-hide") welcomeBox.hideNext = true }
             else if (o.indexOf("tz-") === 0) settingsPage.hook(o)      // tz-pick: Settings > Display, the time zone list open
             else if (o === "sec-guard-tries") { app.page = "safety"; safetyPage.guardCompact = true }
             else if (o.indexOf("sec-you") === 0 || o.indexOf("sec-pol") === 0) settingsPage.hook(o)   // v0.7: Settings > System prompt and profile / Policies
@@ -1549,8 +1551,10 @@ ApplicationWindow {
         // ---------------------------------------------------------------- first run
         Rectangle {
             anchors.fill: parent; z: 10
-            // v0.8: waits until the computer password is chosen, so the two first-start screens never show together
-            visible: app.online && !app.acct.needs_password
+            // v0.8: waits until the computer password is chosen, so the two first-start screens never show together.
+            // v0.8.1 (bug FS-2): and until the account has been read at all (acct.live is set), so on a slow first start
+            // the Welcome window doesn't show for a moment before the password window replaces it.
+            visible: app.online && app.acct.live !== undefined && !app.acct.needs_password
                      && ((!!app.st.needs_model && !app.welcomeDismissed && !app.st.welcome_hidden && !(app.st.cloud || {}).active) || app.welcomeForced)
             color: Qt.rgba(0, 0, 0, 0.45)
             MouseArea { anchors.fill: parent }

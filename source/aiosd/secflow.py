@@ -1004,6 +1004,23 @@ def settings_password(svc, b, keys):
 
 
 # ---------------------------------------------------------------- what the desk shows on a task card
+# v0.8.1 (bugs RB-1, RB-2): the route bar shows the whole v0.8 route, and a task that didn't finish shows where it
+# stopped with a cross, never a row of green ticks ending in Done.
+ROUTE_STEPS = ["Policy check", "Injection guard", "Understand", "Plan", "Working", "Check answer", "Done"]
+
+
+def _reached(task, p):
+    """How far a task got on ROUTE_STEPS (index of the step it is on or stopped at), from what it really did."""
+    if int(p.get("stage") or 0) < 2:
+        return max(0, min(1, int(p.get("stage") or 0)))
+    th = task.meta.get("think") if isinstance(task.meta.get("think"), dict) else {}
+    if not th.get("kind") and not getattr(task, "ask_kind", None):
+        return 2                                  # Understand: the ask isn't sorted yet
+    if not th.get("planned"):
+        return 3                                  # Plan: sorted, not planned (or skipped as simple) yet
+    return 4                                      # Working
+
+
 def public(task):
     p = task.meta.get("pol") if isinstance(task.meta.get("pol"), dict) else None
     if not p:
@@ -1013,16 +1030,22 @@ def public(task):
         stage, mark = 0, "stop"
     elif st == "ask" and task.status == "needs_you":
         stage, mark = 0, "wait"
-    elif task.status in ("done", "failed", "stopped") and st not in ("blocked", "no"):
-        stage, mark = 3, "done"
+    elif task.status == "done":
+        stage, mark = len(ROUTE_STEPS) - 1, "done"
+    elif task.status == "failed":
+        stage, mark = _reached(task, p), "fail"
+    elif task.status == "stopped":
+        stage, mark = _reached(task, p), "stop"
     else:
-        stage, mark = max(1, min(2, int(p.get("stage") or 1))), "run"
+        stage, mark = max(1, _reached(task, p)), "run"
     notes = list(p.get("notes", []))
     if p.get("guard_seen") and not p.get("guard_orders"):
         notes.append({"who": "Injection guard:", "text": "no hidden orders in what it read.", "tone": "good"})
+    if mark == "fail":
+        notes.append({"who": ROUTE_STEPS[stage] + ":", "text": "this is where it stopped, so it didn't finish.",
+                      "tone": "bad"})
     return {"stage": stage, "mark": mark, "state": st, "notes": notes[-6:], "checked": p.get("checked", 0),
-            "hidden": p.get("hidden", 0), "local": bool(p.get("local")), "steps": ["Policy check", "Injection guard",
-                                                                                   "Working", "Done"]}
+            "hidden": p.get("hidden", 0), "local": bool(p.get("local")), "steps": list(ROUTE_STEPS)}
 
 
 def phone_answer(task, answer):

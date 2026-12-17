@@ -278,6 +278,14 @@ def run_check(cfg=GOOD_CFG, initrd=INITRD_LIST, mutate=None):
 sh(["bash", INSTALL_BOOT, "setup", t, live])
 rc, out = run_check()
 check("check: a good install passes with nothing to report", rc == 0 and out.strip() == "", out)
+# IN-1 (v0.8.1): a real initrd lists thousands of files, and the install runs with SIGPIPE ignored (as under a
+# service). grep -q stops at the first match; a pipe from printf then printed "printf: write error: Broken pipe".
+big = INITRD_LIST + [f"usr/lib/modules/{KVER}/kernel/filler/mod{i}.ko.zst" for i in range(200000)]
+write(os.path.join(TMP, "initrd-list.txt"), "\n".join(big) + "\n")
+rc, out = sh(["bash", "-c", "trap '' PIPE; exec bash \"$0\" check \"$1\" \"$2\"", INSTALL_BOOT, t, KVER],
+             env={"LSINITRAMFS": lsi})
+check("check: a long start-up file list with SIGPIPE ignored prints no 'Broken pipe' (IN-1)",
+      rc == 0 and "Broken pipe" not in out and out.strip() == "", out[-300:])
 rc, out = run_check(cfg=GOOD_CFG.replace(safe_cfg, ""))
 check("check: no Safe graphics entry is reported", rc == 1 and "no Safe graphics entry" in out, out)
 rc, out = run_check(cfg=GOOD_CFG.replace("quiet splash", "quiet"))
