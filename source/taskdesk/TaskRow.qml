@@ -28,7 +28,7 @@ Rectangle {
         readonly property color c: app.statusColor(task)
         color: Qt.rgba(c.r, c.g, c.b, 0.16)
         border.width: app.th.hud ? 1 : 0; border.color: c
-        Text { id: bt; anchors.centerIn: parent; text: app.th.up(app.statusText(parent.task))
+        Text { textFormat: Text.PlainText; id: bt; anchors.centerIn: parent; text: app.th.up(app.statusText(parent.task))
                font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; color: parent.c }
     }
     component CloudMark: Rectangle {
@@ -76,19 +76,19 @@ Rectangle {
         Btn { small: true; kind: "ghost"; visible: r.finished && !r.board; text: "Dismiss"
               onClicked: app.api("POST", "/api/tasks/" + r.t.id + "/dismiss", {}, app.refresh) }
     }
-    component Title: Text {
+    component Title: Text { textFormat: Text.PlainText;
         text: r.t.title || ""
         font.family: app.th.font; font.pixelSize: app.fs(r.board ? 14 : 15); font.weight: Font.DemiBold
         color: tma.containsMouse ? app.th.accent : app.th.text
         wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
         MouseArea { id: tma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.openDetails(r.t.id) }
     }
-    component When: Text {
+    component When: Text { textFormat: Text.PlainText;
         text: app.timeLine(r.t)
         font.family: app.th.font; font.pixelSize: app.fs(12); color: r.t.status === "needs_you" ? app.th.amberText : app.th.muted
         elide: Text.ElideRight
     }
-    component Average: Text {   // after the task: what it used on average
+    component Average: Text { textFormat: Text.PlainText;   // after the task: what it used on average
         visible: r.finished && r.avg.cpu !== null && r.avg.cpu !== undefined
         text: "Average CPU " + Math.round(r.avg.cpu || 0) + "% · RAM " + Math.round(r.avg.mem || 0) + "%" +
               (r.avg.gpu !== null && r.avg.gpu !== undefined ? " · GPU " + Math.round(r.avg.gpu) + "%" : "")

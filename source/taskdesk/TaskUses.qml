@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "esc.js" as Esc
 
 // v0.8 links in plain words on the task card: "Uses: Mail summary · its latest result" with Remove link, and
 // "Used by: Morning brief". The words come from the service (task.think.uses_words / used_by_words).
@@ -27,7 +28,7 @@ ColumnLayout {
         delegate: RowLayout {
             Layout.fillWidth: true; spacing: 8
             Text { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.StyledText
-                   text: "Uses: <b>" + String(modelData.title).replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</b> · " + modelData.how
+                   text: "Uses: <b>" + Esc.esc(modelData.title) + "</b> · " + Esc.esc(modelData.how)
                          + (modelData.ready ? "" : " (no result yet)")
                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
             Btn { small: true; kind: "ghost"; text: "Remove link"; onClicked: tu.removeLink(modelData.id) }
@@ -37,7 +38,7 @@ ColumnLayout {
         model: tu.usedBy
         delegate: Text {
             Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.StyledText
-            text: "Used by: <b>" + String(modelData.title).replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</b> · " + modelData.how
+            text: "Used by: <b>" + Esc.esc(modelData.title) + "</b> · " + Esc.esc(modelData.how)
             font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
         }
     }

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "esc.js" as Esc
 
 // v0.8 "Understood as": the kind the ask was sorted into, in the service's fixed words (never the model's), with
 // Change. Picking another kind restarts the task from that kind (POST /api/think/kind); the line then says you
@@ -33,7 +34,7 @@ ColumnLayout {
             Layout.fillWidth: true; textFormat: Text.StyledText; wrapMode: u.compact ? Text.NoWrap : Text.WordWrap
             elide: Text.ElideRight; maximumLineCount: u.compact ? 1 : 2
             readonly property var parts: String(u.th.understood || "").replace(/^Understood as: /, "").split(" · ")
-            text: "Understood as: <b>" + (parts[0] || "") + "</b>" + (parts[1] ? " · " + parts[1] : "")
+            text: "Understood as: <b>" + Esc.esc(parts[0] || "") + "</b>" + (parts[1] ? " · " + Esc.esc(parts[1]) : "")
                   + (u.th.kind_by === "you" ? "  <i>(you changed it)</i>"
                      : u.th.kind_by === "words" ? "  <i>(guessed from the words: the AI couldn't be asked)</i>" : "")
             font.family: app.th.font; font.pixelSize: app.fs(u.compact ? 12 : 13); color: app.th.muted

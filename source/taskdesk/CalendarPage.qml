@@ -73,7 +73,7 @@ Item {
                 Btn { small: true; text: "Week"; kind: cp.view === "week" ? "primary" : "normal"; onClicked: cp.view = "week" }
                 Btn { small: true; text: "Month"; kind: cp.view === "month" ? "primary" : "normal"; onClicked: cp.view = "month" }
             }
-            Text { text: cp.title(); font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.DemiBold; color: app.th.text }
+            Text { textFormat: Text.PlainText; text: cp.title(); font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.DemiBold; color: app.th.text }
 
             Panel {
                 Layout.fillWidth: true; Layout.fillHeight: true; pad: 10
@@ -88,7 +88,7 @@ Item {
                         id: wkHead; x: 48; height: 28
                         Repeater {
                             model: 7
-                            delegate: Text {
+                            delegate: Text { textFormat: Text.PlainText;
                                 readonly property date d: cp.addDays(cp.rangeStart(), index)
                                 width: parent.parent.colW; horizontalAlignment: Text.AlignHCenter
                                 text: app.th.up(Qt.formatDate(d, "ddd d"))
@@ -107,7 +107,7 @@ Item {
                             delegate: Item {
                                 y: index * cp.rowH; width: wkFlick.width; height: cp.rowH
                                 Rectangle { x: 48; width: parent.width - 48; height: 1; color: app.th.line }
-                                Text { text: (cp.h0 + index < 10 ? "0" : "") + (cp.h0 + index) + ":00"; y: 2
+                                Text { textFormat: Text.PlainText; text: (cp.h0 + index < 10 ? "0" : "") + (cp.h0 + index) + ":00"; y: 2
                                        font.family: app.th.mono; font.pixelSize: app.fs(11); color: app.th.muted }
                             }
                         }
@@ -134,7 +134,7 @@ Item {
                                         border.width: cp.sel && cp.sel.id === modelData.id ? 2 : 0
                                         border.color: app.th.text
                                         clip: true
-                                        Text {
+                                        Text { textFormat: Text.PlainText;
                                             x: 5; y: 2; width: parent.width - 8; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
                                             text: cp.hm(modelData.start) + " " + modelData.title
                                             font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; color: "#120E0A"
@@ -156,7 +156,7 @@ Item {
                     readonly property real ch: (height - 24) / 6
                     Repeater {
                         model: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-                        Text { x: index * parent.cw; width: parent.cw; horizontalAlignment: Text.AlignHCenter; text: app.th.up(modelData)
+                        Text { textFormat: Text.PlainText; x: index * parent.cw; width: parent.cw; horizontalAlignment: Text.AlignHCenter; text: app.th.up(modelData)
                                font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.Bold; color: app.th.muted }
                     }
                     Repeater {
@@ -173,20 +173,20 @@ Item {
                             MouseArea { anchors.fill: parent; onClicked: cp.pickDay(cell.d) }
                             Column {
                                 x: 4; y: 3; width: parent.width - 8; spacing: 2
-                                Text { text: cell.d.getDate(); font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.Bold
+                                Text { textFormat: Text.PlainText; text: cell.d.getDate(); font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.Bold
                                        color: cp.sameDay(cell.d, new Date()) ? app.th.accent : app.th.text }
                                 Repeater {
                                     model: cell.evs.slice(0, 3)
                                     delegate: Rectangle {
                                         width: parent.width; height: 16; radius: 2
                                         color: app.evColor(modelData.kind)
-                                        Text { x: 3; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 6; elide: Text.ElideRight
+                                        Text { textFormat: Text.PlainText; x: 3; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 6; elide: Text.ElideRight
                                                text: (modelData.all_day ? "" : cp.hm(modelData.start) + " ") + modelData.title
                                                font.family: app.th.font; font.pixelSize: app.fs(10); color: "#120E0A" }
                                         MouseArea { anchors.fill: parent; onClicked: cp.sel = modelData }
                                     }
                                 }
-                                Text { visible: cell.evs.length > 3; text: "+" + (cell.evs.length - 3) + " more"
+                                Text { textFormat: Text.PlainText; visible: cell.evs.length > 3; text: "+" + (cell.evs.length - 3) + " more"
                                        font.family: app.th.font; font.pixelSize: app.fs(10); color: app.th.muted }
                             }
                         }
@@ -200,7 +200,7 @@ Item {
                     model: ["you", "ai", "google", "microsoft", "import", "planned"]
                     Row { spacing: 5
                         Rectangle { width: 10; height: 10; radius: 2; color: app.evColor(modelData); anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: cp.kindName(modelData); font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted } }
+                        Text { textFormat: Text.PlainText; text: cp.kindName(modelData); font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted } }
                 }
             }
         }
@@ -231,7 +231,7 @@ Item {
                                     function(o, code) { if (code === 200) { fTitle.value = ""; app.say("Added to your calendar") } else app.say((o && o.error) || "Couldn't add it"); cp.load() })
                         }
                     }
-                    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap
                            text: "You can also ask in the bar, like \"find me 30 minutes with the team on Thursday\". The AI shows an OK card before it adds anything."
                            font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                 }
@@ -242,13 +242,13 @@ Item {
                 ColumnLayout {
                     width: parent.width; spacing: 6
                     SectionHead { text: "Event"; block: cp.sel ? app.evColor(cp.sel.kind) : app.th.c2 }
-                    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: cp.sel ? cp.sel.title : ""
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: cp.sel ? cp.sel.title : ""
                            font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.DemiBold; color: app.th.text }
-                    Text { text: cp.sel ? (cp.sel.all_day ? Qt.formatDate(new Date(cp.sel.start * 1000), "ddd d MMM") + " · all day"
+                    Text { textFormat: Text.PlainText; text: cp.sel ? (cp.sel.all_day ? Qt.formatDate(new Date(cp.sel.start * 1000), "ddd d MMM") + " · all day"
                                           : Qt.formatDateTime(new Date(cp.sel.start * 1000), "ddd d MMM, HH:mm") + " – " + cp.hm(cp.sel.end)) : ""
                            font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
-                    Text { text: cp.sel ? "From: " + cp.kindName(cp.sel.kind) : ""; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
-                    Text { visible: !!(cp.sel && cp.sel.notes); Layout.fillWidth: true; wrapMode: Text.WordWrap; text: cp.sel ? cp.sel.notes : ""
+                    Text { textFormat: Text.PlainText; text: cp.sel ? "From: " + cp.kindName(cp.sel.kind) : ""; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                    Text { textFormat: Text.PlainText; visible: !!(cp.sel && cp.sel.notes); Layout.fillWidth: true; wrapMode: Text.WordWrap; text: cp.sel ? cp.sel.notes : ""
                            font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
                     RowLayout {
                         visible: !!(cp.sel && cp.sel.planned)
@@ -299,7 +299,7 @@ Item {
                         model: cp.conns
                         delegate: RowLayout {
                             Layout.fillWidth: true; spacing: 6
-                            Text { Layout.fillWidth: true; text: modelData.name + ": " + modelData.status; elide: Text.ElideRight
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData.name + ": " + modelData.status; elide: Text.ElideRight
                                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                             Btn { small: true; text: "Sync"; enabled2: modelData.status === "Connected"
                                   onClicked: app.api("POST", "/api/calendar/sync", { service: modelData.id }, function(o, code) {

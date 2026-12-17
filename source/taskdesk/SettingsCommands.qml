@@ -47,9 +47,9 @@ ColumnLayout {
     Component.onCompleted: if (visible) load()
     Timer { interval: 5000; repeat: true; running: cr.visible; onTriggered: cr.load() }
 
-    component Line: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
-    component Sub: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
-    component Link: Text {
+    component Line: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+    component Sub: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+    component Link: Text { textFormat: Text.PlainText;
         signal hit()
         font.family: app.th.font; font.pixelSize: app.fs(12.5); font.weight: Font.DemiBold
         color: lma.containsMouse ? app.th.text : (app.th.dark ? app.th.primary : app.th.accent)
@@ -86,7 +86,7 @@ ColumnLayout {
             width: parent.width; spacing: 12
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 2
-                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: cr.unlisted ? cr.unlisted.word : ""; font.family: app.th.mono; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: cr.unlisted ? cr.unlisted.word : ""; font.family: app.th.mono; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
                 Sub { text: "No group lists this command, so it follows Everything else (" + (cr.unlisted ? cr.stateWords[cr.unlisted.state] : "") + "). You can give it a rule of its own." }
             }
             SegPick { small: true; options: cr.cmdPicks; tones: cr.tones; value: "default"; onPicked: function(v) { if (cr.unlisted) cr.setCmd(cr.unlisted.word, v) } }
@@ -110,7 +110,7 @@ ColumnLayout {
                     Layout.fillWidth: true; spacing: 12
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 2
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: app.th.up(gp.g.name); font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: app.th.up(gp.g.name); font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold
                                font.letterSpacing: app.th.caps ? 1 : 0; color: app.th.text }
                         Sub { text: gp.g.about }
                     }
@@ -140,8 +140,8 @@ ColumnLayout {
                         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: app.th.line }
                         RowLayout {
                             Layout.fillWidth: true; Layout.topMargin: 3; Layout.bottomMargin: 3; spacing: 10
-                            Text { Layout.preferredWidth: 120; elide: Text.ElideRight; text: modelData.word; font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.text }
-                            Text { Layout.fillWidth: true; elide: Text.ElideRight
+                            Text { textFormat: Text.PlainText; Layout.preferredWidth: 120; elide: Text.ElideRight; text: modelData.word; font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.text }
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight
                                    text: modelData.rule ? "Own rule: " + cr.stateWords[modelData.rule] + (modelData.note ? " · " + modelData.note : "")
                                                         : "As group: " + cr.stateWords[gp.g.state] + (modelData.note ? " · " + modelData.note : "")
                                    font.family: app.th.font; font.pixelSize: app.fs(12); color: modelData.rule ? cr.tones[modelData.rule] : app.th.muted }
@@ -175,9 +175,9 @@ ColumnLayout {
                     Rectangle { visible: index > 0; Layout.fillWidth: true; Layout.preferredHeight: 1; color: app.th.line }
                     RowLayout {
                         Layout.fillWidth: true; Layout.topMargin: 5; Layout.bottomMargin: 5; spacing: 10
-                        Text { Layout.preferredWidth: 46; text: modelData.time || ""; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.command || ""; font.family: app.th.mono; font.pixelSize: app.fs(12.5); color: app.th.text }
-                        Text { Layout.preferredWidth: 200; elide: Text.ElideRight; text: modelData.outcome + (modelData.rule && /^(Ran|Checked)/.test(modelData.outcome || "") ? " (your rules)" : "")
+                        Text { textFormat: Text.PlainText; Layout.preferredWidth: 46; text: modelData.time || ""; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.command || ""; font.family: app.th.mono; font.pixelSize: app.fs(12.5); color: app.th.text }
+                        Text { textFormat: Text.PlainText; Layout.preferredWidth: 200; elide: Text.ElideRight; text: modelData.outcome + (modelData.rule && /^(Ran|Checked)/.test(modelData.outcome || "") ? " (your rules)" : "")
                                font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: cr.outcomeTone(modelData.outcome || "") }
                         Link { text: "Show"; visible: !!modelData.action_id; onHit: app.openActions("commands", modelData.action_id) }
                     }
@@ -201,7 +201,7 @@ ColumnLayout {
                     RowLayout {
                         Layout.fillWidth: true; Layout.topMargin: 5; Layout.bottomMargin: 5; spacing: 10
                         ColumnLayout { Layout.fillWidth: true; spacing: 1
-                            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.rule + "  →  " + cr.stateWords[modelData.state]
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.rule + "  →  " + cr.stateWords[modelData.state]
                                    font.family: app.th.mono; font.pixelSize: app.fs(12.5); color: app.th.text }
                             Sub { text: (modelData.kind === "exact" ? "Only this exact command. " : "") + (modelData.from || "") } }
                         Btn { small: true; text: "Undo"

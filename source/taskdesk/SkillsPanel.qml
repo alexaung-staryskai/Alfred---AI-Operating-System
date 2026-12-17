@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
+import "esc.js" as Esc
 
 // Skills: a searchable list (built in and yours) with open, edit and delete for your own,
 // and the "New skill…" wizard. Used on the Skills page and in Settings > AI and models.
@@ -31,11 +32,12 @@ Panel {
         radius: app.th.hud ? 2 : app.th.helm ? 4 : 13
         color: on ? app.th.soft : (pma.containsMouse ? app.th.hover : "transparent")
         border.width: 1; border.color: on ? app.th.accent : app.th.line
-        Text { id: plt; anchors.centerIn: parent; text: app.th.up(pl.text); font.family: app.th.font; font.pixelSize: app.fs(12)
+        Text { textFormat: Text.PlainText; id: plt; anchors.centerIn: parent; text: app.th.up(pl.text); font.family: app.th.font; font.pixelSize: app.fs(12)
                font.letterSpacing: app.th.caps ? 0.8 : 0; font.weight: pl.on ? Font.DemiBold : Font.Normal; color: app.th.text }
         MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pl.clicked() }
     }
     component Note: Text {
+        textFormat: Text.PlainText      // v0.8.2: names and outside text show as written
         Layout.fillWidth: true; wrapMode: Text.WordWrap
         font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
     }
@@ -111,18 +113,18 @@ Panel {
                         Layout.fillWidth: true; spacing: 1
                         Text {
                             Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.StyledText
-                            text: row.s.name + "  <font color='" + app.th.muted + "'>· " + sk.madeBy(row.s) + "</font>"
+                            text: Esc.esc(row.s.name) + "  <font color='" + app.th.muted + "'>· " + Esc.esc(sk.madeBy(row.s)) + "</font>"
                             font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text
                         }
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: row.s.description || ""
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: row.s.description || ""
                                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight; visible: (row.s.keywords || []).length > 0
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; visible: (row.s.keywords || []).length > 0
                                text: "Used for: " + (row.s.keywords || []).slice(0, 8).join(", ")
                                font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight
                                text: "May use: " + (row.s.permissions && row.s.permissions !== "none" ? row.s.permissions : "no tools")
                                font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: !!row.s.flags || !!row.s.blocked || row.s.signature === "changed"
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: !!row.s.flags || !!row.s.blocked || row.s.signature === "changed"
                                text: (row.s.blocked ? "Switched off: " : "") + (row.s.flags || (row.s.signature === "changed" ? "Changed since it was installed, so it is no longer signed." : ""))
                                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
                     }
@@ -143,7 +145,7 @@ Panel {
                     color: app.th.amberSoft; border.width: 1; border.color: app.th.amber
                     RowLayout {
                         id: dr; x: 10; y: 8; width: parent.width - 20; spacing: 8
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Delete the skill “" + row.s.name + "”? Its file is removed from your skills folder."
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Delete the skill “" + row.s.name + "”? Its file is removed from your skills folder."
                                font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.amberText }
                         Btn { small: true; kind: "danger"; text: "Delete"
                               onClicked: app.api("DELETE", "/api/skills/" + row.s.id, null, function(o, code) {
@@ -161,7 +163,7 @@ Panel {
                     ScrollView {
                         anchors.fill: parent; anchors.margins: 8; clip: true
                         contentWidth: availableWidth
-                        Text { id: viewText; width: parent.width; wrapMode: Text.Wrap; text: row.text
+                        Text { textFormat: Text.PlainText; id: viewText; width: parent.width; wrapMode: Text.Wrap; text: row.text
                                font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.text }
                     }
                 }
@@ -183,7 +185,7 @@ Panel {
                               app.say((o.warnings || []).length ? "Saved. " + o.warnings.join(" ") : "Saved")
                               sk.load() }) }
                     Btn { small: true; kind: "ghost"; text: "Cancel"; onClicked: row.editing = false }
-                    Text { text: row.msg; color: app.th.amberText; font.family: app.th.font; font.pixelSize: app.fs(12) }
+                    Text { textFormat: Text.PlainText; text: row.msg; color: app.th.amberText; font.family: app.th.font; font.pixelSize: app.fs(12) }
                 }
                 Item { implicitHeight: 2 }
             }

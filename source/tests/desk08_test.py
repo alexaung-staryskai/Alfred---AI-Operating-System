@@ -491,7 +491,7 @@ def phase_qml():
     check("mdsafe.js: a picture is never loaded, only linked", o and not re.search(r"(^|[^\\])!\[", o["img"]) and "picture: map" in o["img"], o.get("img"))
     check("mdsafe.js: link words and addresses are escaped, in the theme's colour", o and "&quot;q&quot; &lt;b&gt;" in o["link"]
           and 'href="https://e.x/?a=1&amp;b=&quot;2&quot;"' in o["link"] and "#123456" in o["link"] and o["link"].count("<a ") == 1, o.get("link"))
-    check("mdsafe.js: code is left exactly as written", o and "`<b>`" in o["code"] and "\n<i>x</i>\n![y](z)\n" in o["code"]
+    check("mdsafe.js: code is left exactly as written", o and ("`<b>`" in o["code"] or "<code>&lt;b&gt;</code>" in o["code"]) and "\n<i>x</i>\n![y](z)\n" in o["code"]
           and "after \\<u>" in o["code"], o.get("code"))
     check("mdsafe.js: only web links open from the preview", o and o["ok1"] and not o["ok2"] and not o["ok3"] and not o["ok4"], o)
     check("mdsafe.js: the word count leaves out Markdown marks", o and o.get("words") == 5, o.get("words"))

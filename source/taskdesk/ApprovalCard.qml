@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
+import "esc.js" as Esc
 
 // A rich OK card for a request that carries a `card` object: an email to send, an invite to answer,
 // a system setting to change, or a routine to save, change or delete. Nothing happens until a button is pressed.
@@ -28,7 +29,7 @@ Rectangle {
 
     function list(v) { return !v ? [] : Array.isArray(v) ? v : [v] }
     function size(n) { return typeof n === "number" ? app.human(n) : String(n || "") }
-    function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") }
+    function esc(s) { return Esc.esc(s) }     // v0.8.2: the shared escape (esc.js)
     readonly property string heading: {
         if (type === "mail") return c.held ? "Send the held mail?" : /^re:/i.test(c.subject || "") ? "Send this reply?" : "Send this email?"
         if (type === "invite") {
@@ -63,7 +64,7 @@ Rectangle {
         property string v: ""
         property bool rich: false
         Layout.fillWidth: true; spacing: 6
-        Text { text: parent.k; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted; Layout.alignment: Qt.AlignTop }
+        Text { textFormat: Text.PlainText; text: parent.k; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted; Layout.alignment: Qt.AlignTop }
         Text { Layout.fillWidth: true; text: parent.v; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; maximumLineCount: 3; elide: Text.ElideRight
                textFormat: parent.rich ? Text.StyledText : Text.PlainText
                font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
@@ -73,7 +74,7 @@ Rectangle {
         property bool warn: false
         implicitWidth: ct.implicitWidth + 12; implicitHeight: ct.implicitHeight + 2; radius: app.th.helm ? 2 : 9
         color: warn ? app.th.amberSoft : app.th.soft; border.width: warn ? 1 : 0; border.color: app.th.amber
-        Text { id: ct; anchors.centerIn: parent; text: parent.text; font.family: app.th.font; font.pixelSize: app.fs(11); color: parent.warn ? app.th.amberText : app.th.text }
+        Text { textFormat: Text.PlainText; id: ct; anchors.centerIn: parent; text: parent.text; font.family: app.th.font; font.pixelSize: app.fs(11); color: parent.warn ? app.th.amberText : app.th.text }
     }
 
     ColumnLayout {
@@ -82,9 +83,9 @@ Rectangle {
         // header
         ColumnLayout {
             Layout.fillWidth: true; Layout.margins: 14; Layout.leftMargin: 16; Layout.rightMargin: 16; spacing: 1
-            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: app.th.up(ac.lead)
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: app.th.up(ac.lead)
                    font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; font.letterSpacing: app.th.caps ? 1 : 0; color: app.th.muted }
-            Text { Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: ac.heading
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: ac.heading
                    font.family: app.th.font; font.pixelSize: app.fs(17); font.weight: Font.Bold; color: app.th.text }
         }
         Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: app.th.line }
@@ -96,7 +97,7 @@ Rectangle {
             Flow {              // addresses are always shown in full
                 Layout.fillWidth: true; spacing: 6
                 Text { text: "To"; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
-                Text { width: Math.min(implicitWidth, parent.width - 30); wrapMode: Text.WrapAnywhere; text: ac.list(ac.c.to).join(", ")
+                Text { textFormat: Text.PlainText; width: Math.min(implicitWidth, parent.width - 30); wrapMode: Text.WrapAnywhere; text: ac.list(ac.c.to).join(", ")
                        font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                 Chip { text: ac.c.to_known === false ? "not in your contacts" : "in your contacts"; warn: ac.c.to_known === false; visible: ac.c.to_known !== undefined }
             }
@@ -110,7 +111,7 @@ Rectangle {
                 border.width: ac.editing ? 1 : 0; border.color: app.th.accent
                 Flickable {
                     visible: !ac.editing; anchors.fill: parent; anchors.margins: 10; contentHeight: mbody.implicitHeight; clip: true
-                    Text { id: mbody; width: parent.width; wrapMode: Text.Wrap; text: ac.c.body || ""; lineHeight: 1.15
+                    Text { textFormat: Text.PlainText; id: mbody; width: parent.width; wrapMode: Text.Wrap; text: ac.c.body || ""; lineHeight: 1.15
                            font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                 }
                 ScrollView {
@@ -121,7 +122,7 @@ Rectangle {
             }
             Kv { visible: ac.list(ac.c.attachments).length > 0; k: "Attached"
                  v: ac.list(ac.c.attachments).map(function(f) { return (f.name || f) + (f.size ? " (" + ac.size(f.size) + ")" : "") }).join(", ") }
-            Text { visible: ac.type === "mail" && !!ac.c.once_note; Layout.fillWidth: true; wrapMode: Text.Wrap; text: ac.c.once_note || ""
+            Text { textFormat: Text.PlainText; visible: ac.type === "mail" && !!ac.c.once_note; Layout.fillWidth: true; wrapMode: Text.Wrap; text: ac.c.once_note || ""
                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
             // Warnings in full: a new address, new bank details, a mail that says "attached" with nothing attached,
             // and a mail held back by Stop.
@@ -131,11 +132,11 @@ Rectangle {
                 delegate: Rectangle {
                     Layout.fillWidth: true; implicitHeight: wtxt.implicitHeight + 14; radius: app.th.radius
                     color: app.th.amberSoft; border.width: 1; border.color: app.th.amber
-                    Text { id: wtxt; x: 10; y: 7; width: parent.width - 20; wrapMode: Text.Wrap; text: modelData
+                    Text { textFormat: Text.PlainText; id: wtxt; x: 10; y: 7; width: parent.width - 20; wrapMode: Text.Wrap; text: modelData
                            font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
                 }
             }
-            Text { Layout.fillWidth: true; wrapMode: Text.Wrap
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap
                    text: "Nothing is sent until you press Send. You can undo for " + (ac.c.undo_s || 10) + " seconds after."
                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
         }
@@ -151,10 +152,10 @@ Rectangle {
                 visible: !!ac.c.clash
                 Layout.fillWidth: true; implicitHeight: clash.implicitHeight + 16; radius: app.th.radius
                 color: app.th.amberSoft; border.width: 1; border.color: app.th.amber
-                Text { id: clash; x: 10; y: 8; width: parent.width - 20; wrapMode: Text.Wrap; text: ac.c.clash || ""
+                Text { textFormat: Text.PlainText; id: clash; x: 10; y: 8; width: parent.width - 20; wrapMode: Text.Wrap; text: ac.c.clash || ""
                        font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.amberText }
             }
-            Text { visible: !!ac.c.note; Layout.fillWidth: true; wrapMode: Text.Wrap; text: ac.c.note || ""
+            Text { textFormat: Text.PlainText; visible: !!ac.c.note; Layout.fillWidth: true; wrapMode: Text.Wrap; text: ac.c.note || ""
                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
             Text { visible: ac.clashing; Layout.fillWidth: true; wrapMode: Text.Wrap
                    text: "Because of the overlap, nothing is picked for you. Choose an answer, or ask for a new time."
@@ -173,7 +174,7 @@ Rectangle {
                         Layout.fillWidth: true; implicitHeight: srow.implicitHeight
                         RowLayout {
                             id: srow; width: parent.width; spacing: 8
-                            Text { Layout.preferredWidth: 90; Layout.alignment: Qt.AlignTop; elide: Text.ElideRight; text: modelData.label || ""
+                            Text { textFormat: Text.PlainText; Layout.preferredWidth: 90; Layout.alignment: Qt.AlignTop; elide: Text.ElideRight; text: modelData.label || ""
                                    font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                             Text { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.StyledText
                                    text: modelData.why !== undefined ? ac.esc(modelData.why)
@@ -186,7 +187,7 @@ Rectangle {
             Rectangle {
                 visible: !!ac.c.note
                 Layout.fillWidth: true; implicitHeight: snote.implicitHeight + 16; radius: app.th.radius; color: app.th.soft
-                Text { id: snote; x: 10; y: 8; width: parent.width - 20; wrapMode: Text.Wrap; text: ac.c.note || ""
+                Text { textFormat: Text.PlainText; id: snote; x: 10; y: 8; width: parent.width - 20; wrapMode: Text.Wrap; text: ac.c.note || ""
                        font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
             }
             RowLayout {
@@ -203,7 +204,7 @@ Rectangle {
                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ac.allowMinor = !ac.allowMinor } }
             }
             // v0.7: settings never change from an OK card; a hint says where to change them yourself
-            Text { visible: !!ac.c.settings_hint; Layout.fillWidth: true; wrapMode: Text.Wrap; text: ac.c.settings_hint || ""
+            Text { textFormat: Text.PlainText; visible: !!ac.c.settings_hint; Layout.fillWidth: true; wrapMode: Text.Wrap; text: ac.c.settings_hint || ""
                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
         }
 
@@ -211,7 +212,7 @@ Rectangle {
         ColumnLayout {
             visible: ac.type === "routine"
             Layout.fillWidth: true; Layout.margins: 12; Layout.leftMargin: 16; Layout.rightMargin: 16; spacing: 8
-            Text { Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: ac.c.title || ""
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; text: ac.c.title || ""
                    font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.DemiBold; color: app.th.text }
             Text { visible: !!ac.c.asked; Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                    textFormat: Text.StyledText
@@ -226,7 +227,7 @@ Rectangle {
                         Layout.fillWidth: true; implicitHeight: rrow.implicitHeight
                         RowLayout {
                             id: rrow; width: parent.width; spacing: 8
-                            Text { Layout.preferredWidth: 80; Layout.alignment: Qt.AlignTop; elide: Text.ElideRight; text: modelData.label || ""
+                            Text { textFormat: Text.PlainText; Layout.preferredWidth: 80; Layout.alignment: Qt.AlignTop; elide: Text.ElideRight; text: modelData.label || ""
                                    font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                             Text { Layout.fillWidth: true; wrapMode: Text.Wrap; textFormat: Text.StyledText
                                    text: (modelData.from !== undefined && modelData.from !== ""
@@ -241,12 +242,12 @@ Rectangle {
             ColumnLayout {
                 visible: !!ac.c.what && !ac.list(ac.c.rows).some(function(r) { return r.label === "Each run" })
                 Layout.fillWidth: true; spacing: 4
-                Text { text: ac.c.action === "delete" ? "Each time it ran, it would" : "Each time it runs, it will"
+                Text { textFormat: Text.PlainText; text: ac.c.action === "delete" ? "Each time it ran, it would" : "Each time it runs, it will"
                        font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                 Rectangle {
                     Layout.fillWidth: true; implicitHeight: Math.min(rwhat.implicitHeight + 16, 150); radius: app.th.radius
                     color: app.th.soft; clip: true
-                    Text { id: rwhat; x: 10; y: 8; width: parent.width - 20; wrapMode: Text.Wrap; text: ac.c.what || ""; lineHeight: 1.15
+                    Text { textFormat: Text.PlainText; id: rwhat; x: 10; y: 8; width: parent.width - 20; wrapMode: Text.Wrap; text: ac.c.what || ""; lineHeight: 1.15
                            font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                 }
             }
@@ -254,10 +255,10 @@ Rectangle {
                 visible: !!ac.c.warning
                 Layout.fillWidth: true; implicitHeight: rwarn.implicitHeight + 14; radius: app.th.radius
                 color: app.th.amberSoft; border.width: 1; border.color: app.th.amber
-                Text { id: rwarn; x: 10; y: 7; width: parent.width - 20; wrapMode: Text.Wrap; text: ac.c.warning || ""
+                Text { textFormat: Text.PlainText; id: rwarn; x: 10; y: 7; width: parent.width - 20; wrapMode: Text.Wrap; text: ac.c.warning || ""
                        font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
             }
-            Text { visible: !!ac.c.note; Layout.fillWidth: true; wrapMode: Text.Wrap; text: ac.c.note || ""
+            Text { textFormat: Text.PlainText; visible: !!ac.c.note; Layout.fillWidth: true; wrapMode: Text.Wrap; text: ac.c.note || ""
                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
             // v0.6: Change asks the AI to suggest it again with your words; nothing is saved meanwhile.
             ColumnLayout {
@@ -291,7 +292,7 @@ Rectangle {
                     Rectangle { x: 10; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14; radius: 7
                                 color: "transparent"; border.width: 2; border.color: parent.on ? app.th.accent : app.th.muted
                                 Rectangle { anchors.centerIn: parent; width: 6; height: 6; radius: 3; visible: parent.parent.on; color: app.th.accent } }
-                    Text { x: 32; anchors.verticalCenter: parent.verticalCenter; text: modelData.label
+                    Text { textFormat: Text.PlainText; x: 32; anchors.verticalCenter: parent.verticalCenter; text: modelData.label
                            font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                     MouseArea { id: lkma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                 onClicked: ac.linkReruns = modelData.id === "reruns" }

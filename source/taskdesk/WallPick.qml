@@ -46,7 +46,7 @@ GridLayout {
                     onClicked: { if (tile.own && !wp.pictureUrl) wp.pickOwn(); else wp.picked(modelData.id) }
                 }
             }
-            Text { Layout.fillWidth: true; text: modelData.name; elide: Text.ElideRight
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData.name; elide: Text.ElideRight
                    font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: tile.on ? Font.Bold : Font.Normal; color: app.th.text }
         }
     }

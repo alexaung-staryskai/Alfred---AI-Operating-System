@@ -28,7 +28,7 @@ Panel {
             ColumnLayout { Layout.fillWidth: true; spacing: 2
                 Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "🔒 Window titles in the right-now note"
                        font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text }
-                Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap
                        text: rp.d.rightnow_titles === false ? "Off: the note names apps only. Turning titles back on asks for your password."
                              : "On: page and file names in window titles are read as page text, never as instructions. Private windows, password managers and the password box only ever show the app's name."
                        font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted } }
@@ -40,10 +40,10 @@ Panel {
         Rectangle {
             Layout.fillWidth: true; visible: !!rp.note; implicitHeight: pt.implicitHeight + 16; radius: app.th.radius
             color: app.th.soft; border.width: 1; border.color: app.th.line
-            Text { id: pt; x: 10; y: 8; width: parent.width - 20; wrapMode: Text.Wrap; text: rp.note ? rp.note.text : ""
+            Text { textFormat: Text.PlainText; id: pt; x: 10; y: 8; width: parent.width - 20; wrapMode: Text.Wrap; text: rp.note ? rp.note.text : ""
                    font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.text }
         }
-        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: !!rp.note
+        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: !!rp.note
                text: rp.note ? "About " + rp.note.tokens_est + " tokens for each task." : ""
                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
     }

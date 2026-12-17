@@ -76,7 +76,7 @@ Rectangle {
                 color: app.th.soft; border.width: 1; border.color: app.th.line
                 LineIcon { anchors.centerIn: parent; width: 17; height: 17; name: wp.draft ? "pen" : "doc"; ink: app.th.primary }
             }
-            Text {
+            Text { textFormat: Text.PlainText;
                 Layout.fillWidth: true; elide: Text.ElideRight
                 text: wp.draft ? (wp.w && wp.w.file ? wp.w.file.replace(/\.odt$/, "") : "Draft in Writer")
                                : "Summary" + (wp.sum ? " of " + wp.sum.name : "")
@@ -96,10 +96,10 @@ Rectangle {
                 SequentialAnimation on opacity { running: wp.live && app.motion; loops: Animation.Infinite
                     NumberAnimation { to: 0.3; duration: 600 } NumberAnimation { to: 1; duration: 600 } }
             }
-            Text { Layout.fillWidth: true; text: wp.statusText; wrapMode: Text.Wrap
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: wp.statusText; wrapMode: Text.Wrap
                    font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
         }
-        Text {
+        Text { textFormat: Text.PlainText;
             Layout.fillWidth: true; visible: !!wp.t && !wp.compact; elide: Text.ElideRight
             text: "You asked: “" + (wp.t ? wp.t.prompt : "") + "”"
             font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
@@ -117,21 +117,21 @@ Rectangle {
                     Layout.alignment: Qt.AlignTop; width: 20; height: 20; radius: 10
                     color: isDone ? app.th.primary : "transparent"; border.width: isDone ? 0 : 1.5
                     border.color: isNow ? app.th.primary : app.th.line
-                    Text { anchors.centerIn: parent; text: isDone ? "✓" : n; font.pixelSize: app.fs(11); font.weight: Font.Bold
+                    Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: isDone ? "✓" : n; font.pixelSize: app.fs(11); font.weight: Font.Bold
                            color: isDone ? app.th.inkAccent : isNow ? app.th.primary : app.th.muted }
                 }
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 1
-                    Text { text: modelData[0]; font.family: app.th.font; font.pixelSize: app.fs(13)
+                    Text { textFormat: Text.PlainText; text: modelData[0]; font.family: app.th.font; font.pixelSize: app.fs(13)
                            font.weight: isNow ? Font.DemiBold : Font.Normal; color: isDone || isNow ? app.th.text : app.th.muted }
-                    Text { Layout.fillWidth: true; visible: text !== "" && (!wp.compact || n === 3); wrapMode: Text.Wrap
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; visible: text !== "" && (!wp.compact || n === 3); wrapMode: Text.Wrap
                            text: n === 3 && wp.w && wp.w.words ? wp.w.words + " words so far" + (wp.w.sections ? ", " + wp.w.sections + " sections" : "")
                                  : wp.stepNote(modelData[0])
                            font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                 }
             }
         }
-        Text {
+        Text { textFormat: Text.PlainText;
             Layout.fillWidth: true; visible: wp.draft && wp.w && wp.w.memory && wp.w.memory.length > 0; wrapMode: Text.Wrap
             text: "Used from Memory: " + (wp.w && wp.w.memory ? wp.w.memory.join(", ") : "") + "."
             font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
@@ -150,7 +150,7 @@ Rectangle {
                   text: wp.t && wp.t.pinned ? "Pinned" : "Pin to dashboard"; enabled2: !(wp.t && wp.t.pinned)
                   onClicked: wp.post("/api/tasks/" + wp.taskId + "/settings", { pinned: true }, function() { app.say("Pinned to My dashboard.") }) }
         }
-        Text {
+        Text { textFormat: Text.PlainText;
             Layout.fillWidth: true; visible: wp.draft && !wp.compact; wrapMode: Text.Wrap
             text: wp.live ? (wp.w && wp.w.typed_pause ? "Resume types the rest at the end of the document. Let me type keeps what's there and saves it."
                                                      : "Typing a key in the document pauses the AI.")
@@ -160,12 +160,12 @@ Rectangle {
         }
 
         // ---- a summary: read from, the points, and your three choices
-        Text {
+        Text { textFormat: Text.PlainText;
             Layout.fillWidth: true; visible: !!wp.sum && !wp.compact; wrapMode: Text.Wrap
             text: wp.sum ? "Read from: Writer, " + wp.sum.name + " (window in front)" : ""
             font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
         }
-        Text {
+        Text { textFormat: Text.PlainText;
             Layout.fillWidth: true; visible: !!wp.sum && wp.sum.others && wp.sum.others.length > 0; wrapMode: Text.Wrap
             text: wp.sum && wp.sum.others ? (wp.sum.others.length === 1 ? "Another Writer window is open (" + wp.sum.others[0] + ")."
                                              : wp.sum.others.length + " other Writer windows are open.")
@@ -183,7 +183,7 @@ Rectangle {
                     delegate: RowLayout {
                         Layout.fillWidth: true; spacing: 8
                         Text { Layout.alignment: Qt.AlignTop; text: "•"; font.pixelSize: app.fs(13); color: app.th.primary }
-                        Text { Layout.fillWidth: true; text: modelData; wrapMode: Text.Wrap
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData; wrapMode: Text.Wrap
                                font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                     }
                 }

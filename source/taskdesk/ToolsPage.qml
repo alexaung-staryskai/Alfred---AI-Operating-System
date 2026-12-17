@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Controls.Basic
 import QtQuick.Templates as T
 import "taskwords.js" as Words
+import "esc.js" as Esc
 
 // Tools and connections: the built-in tools (on or off), MCP servers and APIs the AI may use.
 Item {
@@ -128,18 +129,19 @@ Item {
         property color ink: app.th.muted
         implicitHeight: 20; implicitWidth: tgt.implicitWidth + 14; radius: app.th.helm ? 2 : 10
         color: Qt.rgba(ink.r, ink.g, ink.b, 0.14)
-        Text { id: tgt; anchors.centerIn: parent; text: app.th.up(parent.text); font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold
+        Text { textFormat: Text.PlainText; id: tgt; anchors.centerIn: parent; text: app.th.up(parent.text); font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold
                font.letterSpacing: app.th.caps ? 0.6 : 0; color: parent.ink }
     }
     component Note: Text {
+        textFormat: Text.PlainText      // v0.8.2: names and outside text show as written
         Layout.fillWidth: true; wrapMode: Text.WordWrap
         font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
     }
     component Mark: RowLayout {            // a ✓ / ⚠ / i line
         property var m: ["", "", "transparent"]
         Layout.fillWidth: true; spacing: 6
-        Text { Layout.preferredWidth: 14; Layout.alignment: Qt.AlignTop; text: parent.m[0]; font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.Bold; color: parent.m[2] }
-        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: parent.m[1]; font.family: app.th.font; font.pixelSize: app.fs(12); color: parent.m[2] === app.th.muted ? app.th.muted : app.th.text }
+        Text { textFormat: Text.PlainText; Layout.preferredWidth: 14; Layout.alignment: Qt.AlignTop; text: parent.m[0]; font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.Bold; color: parent.m[2] }
+        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: parent.m[1]; font.family: app.th.font; font.pixelSize: app.fs(12); color: parent.m[2] === app.th.muted ? app.th.muted : app.th.text }
     }
     component ColHead: RowLayout {
         property string text: ""
@@ -148,11 +150,12 @@ Item {
         signal added()
         Layout.fillWidth: true; Layout.minimumHeight: 28; spacing: 8
         Rectangle { implicitWidth: 10; implicitHeight: 10; radius: 2; color: parent.block }
-        Text { Layout.fillWidth: true; text: app.th.up(parent.text); font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Bold
+        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: app.th.up(parent.text); font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Bold
                font.letterSpacing: app.th.caps ? 1.5 : 0.6; color: app.th.helm ? app.th.text : app.th.muted }
         Btn { visible: parent.add !== ""; small: true; kind: "primary"; text: parent.add; Layout.minimumWidth: implicitWidth + 14; Layout.preferredWidth: implicitWidth + 14; onClicked: parent.added() }
     }
     component FLabel: Text {
+        textFormat: Text.PlainText      // v0.8.2: names and outside text show as written
         Layout.fillWidth: true; Layout.topMargin: 4
         font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.Bold; font.letterSpacing: 0.6
         color: app.th.helm ? app.th.c1 : app.th.muted
@@ -167,7 +170,7 @@ Item {
         color: app.th.amberSoft; border.width: 1; border.color: app.th.amber
         ColumnLayout {
             id: arl; x: 10; y: 8; width: parent.width - 20; spacing: 6
-            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: ar.what; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: ar.what; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
             RowLayout { spacing: 6
                 Btn { small: true; kind: "danger"; text: "Remove"; onClicked: ar.yes() }
                 Btn { small: true; text: "Keep it"; onClicked: ar.no() } }
@@ -192,9 +195,9 @@ Item {
                         RowLayout { id: crow; anchors.fill: parent; anchors.margins: 10; spacing: 10
                             LineIcon { Layout.alignment: Qt.AlignTop; width: 24; height: 24; name: modelData[1]; ink: app.th.primary }
                             ColumnLayout { Layout.fillWidth: true; spacing: 2
-                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData[2]; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData[2]; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
                                 Tag { text: modelData[3]; ink: modelData[4] }
-                                Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: modelData[5]; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted } }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: modelData[5]; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted } }
                             Text { text: "›"; font.pixelSize: app.fs(20); color: app.th.muted } }
                         MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.page = modelData[0] }
                     }
@@ -228,13 +231,13 @@ Item {
                                     opacity: gr.nOn ? 1 : 0.6
                                     Toggle { on: gr.nOn > 0; part: gr.nOn > 0 && gr.nOn < gr.ts.length
                                              onToggled: tp.setBuiltin(gr.ts.map(function(t) { return t.name }), gr.nOn < gr.ts.length) }
-                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData[0]; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData[0]; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
                                     Tag { text: gr.nOn === gr.ts.length ? "Built in" : gr.nOn + " of " + gr.ts.length + " on"; ink: gr.nOn === gr.ts.length ? app.th.muted : app.th.amber }
                                 }
                                 Note { text: modelData[1]; opacity: gr.nOn ? 1 : 0.6 }
                                 RowLayout {
                                     Layout.fillWidth: true; spacing: 6
-                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; font.family: app.th.mono; font.pixelSize: app.fs(11); color: app.th.muted
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; font.family: app.th.mono; font.pixelSize: app.fs(11); color: app.th.muted
                                            text: gr.nOn ? gr.ts.filter(function(t) { return t.on }).map(function(t) { return t.name }).join(" · ") : "Off: the AI can't see these tools" }
                                     Btn { visible: gr.ts.length > 1; small: true; kind: "ghost"; text: gr.expanded ? "Done" : "Tools…"
                                           onClicked: tp.openGroups = tp.toggleOpen(tp.openGroups, modelData[0]) }
@@ -245,8 +248,8 @@ Item {
                                         Layout.fillWidth: true; Layout.leftMargin: 14; spacing: 8
                                         Toggle { on: modelData.on; onToggled: tp.setBuiltin([modelData.name], !modelData.on) }
                                         ColumnLayout { Layout.fillWidth: true; spacing: 0
-                                            Text { text: modelData.name; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.text }
-                                            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.description; font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted } }
+                                            Text { textFormat: Text.PlainText; text: modelData.name; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.text }
+                                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.description; font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted } }
                                     }
                                 }
                             }
@@ -258,7 +261,7 @@ Item {
                                 Sep {}
                                 RowLayout { Layout.fillWidth: true; Layout.topMargin: 5; spacing: 8
                                     Toggle { on: modelData.on; onToggled: tp.setBuiltin([modelData.name], !modelData.on) }
-                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.name; font.family: app.th.mono; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.name; font.family: app.th.mono; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
                                     Tag { text: "Built in" } }
                                 Note { text: modelData.description; maximumLineCount: 2; elide: Text.ElideRight }
                             }
@@ -285,16 +288,16 @@ Item {
                                     Layout.fillWidth: true; Layout.topMargin: 5; spacing: 8
                                     Toggle { on: sv.s.enabled
                                              onToggled: app.api("POST", "/api/connections/mcp/" + sv.s.id + "/enable", { on: !sv.s.enabled }, tp.load) }
-                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: sv.s.name; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: sv.s.name; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
                                     Tag { text: sv.s.url ? "MCP · URL" : "MCP · local"; ink: app.th.c4 }
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 4; opacity: sv.s.enabled ? 1 : 0.6
-                                    Text { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; text: (sv.s.command || sv.s.url).replace(app.home, "~")
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; text: (sv.s.command || sv.s.url).replace(app.home, "~")
                                            font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
                                     Note { text: !sv.s.enabled ? "Off: the AI can't see its tools" : tp.toolLine(sv.s) }
                                     Note { visible: !!sv.s.url && !!sv.s.has_key; text: "Sign-in token kept in your private key file." }
-                                    Text { visible: !!sv.s.problem; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: sv.s.problem || ""
+                                    Text { textFormat: Text.PlainText; visible: !!sv.s.problem; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: sv.s.problem || ""
                                            font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.danger }
                                     Mark { m: tp.signLine(sv.s) }
                                     Mark { m: tp.scanLine(sv.s) }
@@ -320,7 +323,7 @@ Item {
                                     ColumnLayout {
                                         id: tl; width: parent.width; spacing: 0
                                         Rectangle { Layout.fillWidth: true; implicitHeight: 26; color: app.th.soft; radius: app.th.radius
-                                            Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: app.th.up("When the AI uses each tool")
+                                            Text { textFormat: Text.PlainText; x: 10; anchors.verticalCenter: parent.verticalCenter; text: app.th.up("When the AI uses each tool")
                                                    font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.6; color: app.th.muted } }
                                         Repeater {
                                             model: sv.expanded ? (sv.s.tools || []) : []
@@ -329,7 +332,7 @@ Item {
                                                 Layout.fillWidth: true; Layout.margins: 8; spacing: 4
                                                 Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; textFormat: Text.PlainText
                                                        text: parent.t.name; font.family: app.th.mono; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.text }
-                                                Text { Layout.fillWidth: true; maximumLineCount: 2; elide: Text.ElideRight; wrapMode: Text.WordWrap
+                                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; maximumLineCount: 2; elide: Text.ElideRight; wrapMode: Text.WordWrap
                                                        text: parent.t.flag ? "Switched off: its description " + parent.t.flag + "." : parent.t.description
                                                        font.family: app.th.font; font.pixelSize: app.fs(11); color: parent.t.flag ? app.th.amberText : app.th.muted }
                                                 Flow {
@@ -374,19 +377,19 @@ Item {
                                 RowLayout {
                                     Layout.fillWidth: true; Layout.topMargin: 5; spacing: 8
                                     Toggle { on: ap.a.enabled !== false; onToggled: tp.setApi(ap.a, { enabled: ap.a.enabled === false }) }
-                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: ap.a.name; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: ap.a.name; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
                                     Tag { text: ap.a.allow_write ? "API · can change" : "API · only reads"; ink: ap.a.allow_write ? app.th.amber : app.th.good }
                                 }
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 4; opacity: ap.a.enabled !== false ? 1 : 0.6
-                                    Text { Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; text: ap.a.base; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; text: ap.a.base; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
                                     Note { text: ap.a.enabled === false ? "Off: the AI can't call it"
                                                  : (ap.a.has_key ? "Key •••• in your private key file" + (ap.a.header ? ", sent as " + ap.a.header : "") : "No key")
                                                    + " · " + (ap.a.allow_write ? "reads ask once per task, changes ask each time" : "reads only, each asks once per task") }
                                     RowLayout {
                                         Layout.fillWidth: true; Layout.topMargin: 2; spacing: 8
                                         Toggle { on: !!ap.a.allow_write; onToggled: tp.setApi(ap.a, { allow_write: !ap.a.allow_write }) }
-                                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap
                                                text: ap.a.allow_write ? "Allow changes: it may also send, change or delete. Each change asks you every time."
                                                                       : "Allow changes: off. The AI may only read from it."
                                                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
@@ -462,7 +465,7 @@ Item {
             ColumnLayout {
                 id: form
                 width: parent.width; spacing: 6
-                Text { text: addPop.added ? "Added " + addPop.added.name : addPop.kind === "api" ? "Add an API" : "Add an MCP server"
+                Text { textFormat: Text.PlainText; text: addPop.added ? "Added " + addPop.added.name : addPop.kind === "api" ? "Add an API" : "Add an MCP server"
                        font.family: app.th.font; font.pixelSize: app.fs(18); font.weight: Font.Bold; color: app.th.text }
 
                 // ---- the form
@@ -510,7 +513,7 @@ Item {
                     RowLayout {
                         visible: addPop.kind === "api"; Layout.fillWidth: true; Layout.topMargin: 4; spacing: 10
                         Toggle { on: addPop.write; onToggled: addPop.write = !addPop.write }
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap
                                text: addPop.write ? "Allow changes: the AI may also send, change or delete through this API. Each of those asks you every time."
                                                   : "Read only: the AI may only read from this API. Switch on to allow changes."
                                font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
@@ -521,7 +524,7 @@ Item {
                 ColumnLayout {
                     visible: !!addPop.added; Layout.fillWidth: true; spacing: 6
                     readonly property var s: addPop.added || ({ tools: [] })
-                    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13)
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13)
                            color: parent.s.problem || parent.s.error ? app.th.danger : app.th.good
                            text: parent.s.problem || parent.s.error ? "⚠ " + (parent.s.problem || parent.s.error)
                                  : "✓ Started · " + (parent.s.tools || []).length + ((parent.s.tools || []).length === 1 ? " tool found" : " tools found") }
@@ -532,16 +535,16 @@ Item {
                         ColumnLayout {
                             id: atl; width: parent.width; spacing: 0
                             Rectangle { Layout.fillWidth: true; implicitHeight: 26; color: app.th.soft
-                                Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: app.th.up("Tools it adds · when the AI uses it")
+                                Text { textFormat: Text.PlainText; x: 10; anchors.verticalCenter: parent.verticalCenter; text: app.th.up("Tools it adds · when the AI uses it")
                                        font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.6; color: app.th.muted } }
                             Repeater {
                                 model: addPop.added ? (addPop.added.tools || []) : []
                                 delegate: RowLayout {
                                     Layout.fillWidth: true; Layout.margins: 8; spacing: 8
                                     Text { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.StyledText
-                                           text: "<b>" + modelData.name + "</b>  <font color='" + app.th.muted + "'>" + (modelData.flag ? "switched off: " + modelData.flag : modelData.description).replace(/</g, "&lt;") + "</font>"
+                                           text: "<b>" + Esc.esc(modelData.name) + "</b>  <font color='" + app.th.muted + "'>" + Esc.esc(modelData.flag ? "switched off: " + modelData.flag : modelData.description) + "</font>"
                                            font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
-                                    Text { text: tp.modeName(modelData.mode); font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold
+                                    Text { textFormat: Text.PlainText; text: tp.modeName(modelData.mode); font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold
                                            color: modelData.mode === "off" ? app.th.muted : app.th.text }
                                 }
                             }
@@ -563,12 +566,12 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true; Layout.topMargin: 4; implicitHeight: wtx.implicitHeight + 18; radius: app.th.radius
                     color: app.th.amberSoft; border.width: 1; border.color: app.th.amber
-                    Text { id: wtx; x: 12; y: 9; width: parent.width - 24; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText
+                    Text { textFormat: Text.PlainText; id: wtx; x: 12; y: 9; width: parent.width - 24; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText
                            text: addPop.kind === "api"
                                  ? "⚠ Whoever runs this API can see everything the AI sends it. Add only services you trust. Each call still asks you first, and the key never goes into a prompt."
                                  : "⚠ An MCP server can see everything the AI sends it, and a local one runs code on this computer (inside the sandbox). Add only servers you trust. Its tools still ask you before they act, whatever the server says." }
                 }
-                Text { visible: addPop.msg !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: addPop.msg
+                Text { textFormat: Text.PlainText; visible: addPop.msg !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: addPop.msg
                        font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.danger }
                 RowLayout {
                     Layout.fillWidth: true; Layout.topMargin: 4; spacing: 8

@@ -6,6 +6,7 @@ import QtQuick.Templates as T
 import "taskwords.js" as Words
 import "askwords.js" as AskWords
 import "settingsnav.js" as SettingsNavList
+import "esc.js" as Esc
 
 // Svareon desk: the shell. Talks to aiosd on 127.0.0.1:7700.
 ApplicationWindow {
@@ -250,7 +251,9 @@ ApplicationWindow {
             return l.replace(/^\s*(#+|[-*+]|\d+[.)])\s+/, "").replace(/\*\*|__|`/g, "").replace(/^\s*::\w+.*$/, "").trim()
         }).filter(function(l) { return l.length > 0 })
     }
-    function firstLine(md) { var l = plain(md); return l.length ? l[0] : "" }
+    // v0.8.2: an answer's first line is shown in many places as plain text; a "<" is followed by an invisible word
+    // joiner, so a Text that would read markup in it (Text.AutoText) shows it as written and never loads a picture.
+    function firstLine(md) { var l = plain(md); return l.length ? l[0].replace(/</g, "<\u2060") : "" }
     // A notice's text as one clean line: no Markdown, no "Needs you:" (the dot and the heading say it), ~ for home
     function noticeLine(n) {
         var l = firstLine(String(n.text || "")).replace(/^Needs you:\s*/i, "").split(home).join("~").replace(/\s+/g, " ").trim()
@@ -675,6 +678,7 @@ ApplicationWindow {
             else if (o === "help") helpPop.open()
             else if (o === "wizard") skillsPage.openWizard()
             else if (o.indexOf("wizard-") === 0) skillsPage.openWizard(parseInt(o.substring(7)))
+            else if (o === "skills-yours") skillsPage.showYours()
             else if (o === "add-mcp") toolsPage.openAdd("mcp")
             else if (o === "sandbox-ask") settingsPage.askSandboxOff()
             else if (o.indexOf("type-") === 0) app.fillBox(o.substring(5).replace(/_/g, " "))   // type-<words, _ for space>: text in the request box
@@ -904,9 +908,9 @@ ApplicationWindow {
             id: mrl; anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
             Text { Layout.preferredWidth: 14; text: mr.checked ? "✓" : ""; font.pixelSize: app.fs(13); font.weight: Font.Bold; color: app.th.accent }
             Rectangle { visible: mr.swatch !== Qt.color("transparent"); width: 12; height: 12; radius: app.th.helm ? 0 : 3; color: mr.swatch }
-            Text { Layout.fillWidth: true; text: mr.text; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(14)
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: mr.text; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(14)
                    font.weight: mr.checked ? Font.DemiBold : Font.Normal; color: mr.danger ? app.th.danger : app.th.text }
-            Text { text: mr.hint; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+            Text { textFormat: Text.PlainText; text: mr.hint; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
         }
         MouseArea { id: mra; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (mr.enabled2) mr.clicked() }
     }
@@ -934,14 +938,14 @@ ApplicationWindow {
             anchors.fill: parent; anchors.leftMargin: mir.indent ? 26 : 10; anchors.rightMargin: 8; spacing: 10
             LineIcon { width: 16; height: 16; name: mir.icon; ink: mir.checked ? app.th.primary : app.th.text }
             ColumnLayout { Layout.fillWidth: true; spacing: 0
-                Text { Layout.fillWidth: true; text: mir.text; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(14)
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: mir.text; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(14)
                        font.weight: mir.checked ? Font.DemiBold : Font.Normal; color: app.th.text }
-                Text { visible: mir.sub !== ""; Layout.fillWidth: true; text: mir.sub; elide: Text.ElideRight
+                Text { textFormat: Text.PlainText; visible: mir.sub !== ""; Layout.fillWidth: true; text: mir.sub; elide: Text.ElideRight
                        font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted } }
-            Text { visible: mir.meta !== ""; Layout.maximumWidth: 110; elide: Text.ElideRight; text: mir.meta
+            Text { textFormat: Text.PlainText; visible: mir.meta !== ""; Layout.maximumWidth: 110; elide: Text.ElideRight; text: mir.meta
                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
             Rectangle { visible: mir.badge !== ""; implicitHeight: 20; implicitWidth: bdt.implicitWidth + 12; radius: 10; color: app.th.amberSoft
-                Text { id: bdt; anchors.centerIn: parent; text: mir.badge; font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; color: app.th.amberText } }
+                Text { textFormat: Text.PlainText; id: bdt; anchors.centerIn: parent; text: mir.badge; font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; color: app.th.amberText } }
             Rectangle { visible: mir.addTip !== ""; implicitWidth: 24; implicitHeight: 24; radius: app.th.radius
                         color: adma.containsMouse ? app.th.button : "transparent"; border.width: 1; border.color: app.th.line
                         Accessible.name: mir.addTip
@@ -1101,7 +1105,7 @@ ApplicationWindow {
                                     Rectangle { height: parent.height; radius: 3; color: app.th.primary; width: parent.width * Math.min(100, app.loading ? (app.loading.pct || 0) : 0) / 100 } }
                         Text { id: ppct; visible: !!app.loading; text: app.loading ? Math.round(app.loading.pct || 0) + "%" : ""
                                font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.muted }
-                        Text { id: pinfo; visible: !app.loading && !(app.acting && app.width < 1400) && !(topbar.compactClock && app.width < 1400); Layout.fillWidth: true; elide: Text.ElideRight
+                        Text { textFormat: Text.PlainText; id: pinfo; visible: !app.loading && !(app.acting && app.width < 1400) && !(topbar.compactClock && app.width < 1400); Layout.fillWidth: true; elide: Text.ElideRight
                                text: statusPill.info; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                         Text { id: parr; text: "▾"; font.pixelSize: app.fs(11); color: app.th.muted }
                     }
@@ -1122,7 +1126,7 @@ ApplicationWindow {
                         Rectangle { Layout.preferredWidth: 10; Layout.preferredHeight: 10; radius: app.th.helm ? 0 : 5; color: app.th.amber
                                     SequentialAnimation on opacity { running: actPill.visible && app.motion; loops: Animation.Infinite
                                         NumberAnimation { to: 0.35; duration: 600 } NumberAnimation { to: 1; duration: 600 } } }
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight
                                text: "AI is acting" + (app.acting && app.acting.what ? " · " + app.acting.what : "")
                                font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.amberText }
                     }
@@ -1224,7 +1228,7 @@ ApplicationWindow {
                 Text {
                     Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.StyledText
                     text: "<b>All AI actions are frozen.</b> <font color='" + app.th.muted + "'>" +
-                          String(app.safety.frozen_summary || "Running tasks are paused and nothing more is sent.").replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</font>"
+                          Esc.esc(app.safety.frozen_summary || "Running tasks are paused and nothing more is sent.") + "</font>"
                     font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text
                 }
                 Btn { text: "Review what happened"; onClicked: app.page = "safety" }
@@ -1288,7 +1292,7 @@ ApplicationWindow {
             }
         }
         // Under the request box: how often a request that starts like a repeat would run (the service decides).
-        Text {
+        Text { textFormat: Text.PlainText;
             id: repeatHint
             // Asked of the service a moment after typing stops, so the hint is the same reading the task will get.
             property string hint: ""
@@ -1399,10 +1403,10 @@ ApplicationWindow {
                         }
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 0
-                            Text { Layout.fillWidth: true; elide: Text.ElideLeft
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideLeft
                                    text: (app.voice.partial || app.listenText || "Listening, speak now") + "|"
                                    font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text }
-                            Text { Layout.fillWidth: true; elide: Text.ElideRight
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight
                                    text: app.voice.line || ("Listening · " + (app.voice.model ? app.voice.model + " voice model" : "voice model") + " · stays on this computer")
                                    font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                         }
@@ -1420,7 +1424,7 @@ ApplicationWindow {
                             color: app.th.soft; border.width: 1; border.color: app.th.line
                             Row {
                                 id: ufr; x: 12; anchors.verticalCenter: parent.verticalCenter; spacing: 8
-                                Text { text: "Uses: " + app.shortTitle(app.taskById(app.useFrom)); font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold
+                                Text { textFormat: Text.PlainText; text: "Uses: " + app.shortTitle(app.taskById(app.useFrom)); font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold
                                        color: app.th.text; elide: Text.ElideRight; width: Math.min(implicitWidth, 200); anchors.verticalCenter: parent.verticalCenter }
                                 Text { text: "×"; font.pixelSize: app.fs(16); color: app.th.muted; anchors.verticalCenter: parent.verticalCenter }
                             }
@@ -1500,7 +1504,7 @@ ApplicationWindow {
                     Rectangle { Layout.preferredWidth: 10; Layout.preferredHeight: 10; radius: 5; color: app.th.danger
                                 SequentialAnimation on opacity { running: meetCard.visible && app.motion && !(meetCard.m && meetCard.m.paused); loops: Animation.Infinite
                                     NumberAnimation { to: 0.35; duration: 600 } NumberAnimation { to: 1; duration: 600 } } }
-                    Text { Layout.fillWidth: true; elide: Text.ElideRight
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight
                            text: "Meeting notes" + (meetCard.m && meetCard.m.title ? " · " + meetCard.m.title : "")
                            font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.text }
                     Text { text: meetCard.m && meetCard.m.started && meetCard.now ? (function(sec) { sec = Math.max(0, Math.floor(sec)); var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60
@@ -1512,7 +1516,7 @@ ApplicationWindow {
                     Layout.fillWidth: true; Layout.margins: 14; spacing: 6
                     Rectangle {
                         Layout.fillWidth: true; implicitHeight: mwarn.implicitHeight + 16; radius: app.th.radius; color: app.th.amberSoft
-                        Text { id: mwarn; x: 10; y: 8; width: parent.width - 20; wrapMode: Text.WordWrap
+                        Text { textFormat: Text.PlainText; id: mwarn; x: 10; y: 8; width: parent.width - 20; wrapMode: Text.WordWrap
                                text: meetCard.m && meetCard.m.line ? meetCard.m.line   // recording, paused, Stop is on, saving
                                      : "Let everyone know you are recording. Audio stays on this computer and is deleted once notes are saved."
                                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
@@ -1522,14 +1526,14 @@ ApplicationWindow {
                            font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                     Repeater {
                         model: meetCard.m ? (meetCard.m.notes || []).slice(-6) : []
-                        delegate: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                        delegate: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                                          text: typeof modelData === "string" ? modelData : (modelData.text || "")
                                          font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                     }
                     Label2 { visible: !!meetCard.m && (meetCard.m.actions || []).length > 0; label: "Action items"; font.pixelSize: app.fs(11); Layout.topMargin: 4 }
                     Repeater {
                         model: meetCard.m ? (meetCard.m.actions || []).slice(-4) : []
-                        delegate: Text { Layout.fillWidth: true; elide: Text.ElideRight
+                        delegate: Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight
                                          text: typeof modelData === "string" ? modelData : [modelData.text, modelData.who, modelData.when].filter(function(x) { return !!x }).join(" · ")
                                          font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                     }
@@ -1593,10 +1597,10 @@ ApplicationWindow {
                                     color: modelData.n.kind === "needs_you" ? app.th.amber : (modelData.n.kind === "failed" || modelData.n.kind === "warning") ? app.th.danger : modelData.n.kind === "done" ? app.th.good : app.th.accent }
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 2
-                            Text { Layout.fillWidth: true; elide: Text.ElideRight
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight
                                    text: (modelData.n.kind === "reminder" ? "" : modelData.n.kind === "done" ? "Finished: " : modelData.n.kind === "failed" ? "Didn't finish: " : modelData.n.kind === "needs_you" ? "Needs you: " : modelData.n.kind === "warning" ? "Warning: " : "") + (modelData.n.title || "Svareon")
                                    font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
-                            Text { Layout.fillWidth: true; maximumLineCount: 1; elide: Text.ElideRight; visible: text !== ""
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; maximumLineCount: 1; elide: Text.ElideRight; visible: text !== ""
                                    text: app.noticeLine(modelData.n)
                                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                         }
@@ -1630,7 +1634,7 @@ ApplicationWindow {
             width: Math.min(undoRow.implicitWidth + 28, parent.width - 40); height: undoRow.implicitHeight + 16
             RowLayout {
                 id: undoRow; anchors.centerIn: parent; width: Math.min(implicitWidth, parent.parent.width - 68); spacing: 12
-                Text {
+                Text { textFormat: Text.PlainText;
                     Layout.fillWidth: true; elide: Text.ElideRight
                     text: undoBar.ob ? (undoBar.secsLeft > 0 ? "Sending to " + [].concat(undoBar.ob.to || []).join(", ") + " in " + undoBar.secsLeft + " s"
                                                           : "Sending to " + [].concat(undoBar.ob.to || []).join(", ") + " now") : ""
@@ -1659,7 +1663,7 @@ ApplicationWindow {
             visible: !app.online || app.toast !== ""
             radius: app.th.radius; color: app.th.text
             width: Math.min(toastText.implicitWidth + 32, parent.width - 40); height: toastText.implicitHeight + 20
-            Text {
+            Text { textFormat: Text.PlainText;
                 id: toastText; anchors.centerIn: parent; width: Math.min(implicitWidth, parent.parent.width - 72); wrapMode: Text.WordWrap
                 text: app.toast !== "" ? app.toast : "Starting the AI service..."
                 color: app.th.bg; font.family: app.th.font; font.pixelSize: app.fs(13)
@@ -1882,7 +1886,7 @@ ApplicationWindow {
                    visible: !(app.st.net || {}).has_wifi
                    text: "No Wi-Fi card found. In a virtual machine the network is always wired."
                    font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
-            Text { Layout.fillWidth: true; leftPadding: 10; visible: !!(app.st.net || {}).wifi
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; leftPadding: 10; visible: !!(app.st.net || {}).wifi
                    text: "Connected to " + ((app.st.net || {}).wifi || ""); font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.good }
             Text { Layout.fillWidth: true; leftPadding: 10; visible: !!(app.st.net || {}).has_wifi && wifiMenu.scanning && wifiMenu.nets.length === 0
                    text: "Looking for networks…"; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
@@ -2003,11 +2007,11 @@ ApplicationWindow {
                                     Layout.fillWidth: true; spacing: 1
                                     RowLayout {
                                         Layout.fillWidth: true
-                                        Text { Layout.fillWidth: true; text: modelData.title || "Svareon"; elide: Text.ElideRight
+                                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData.title || "Svareon"; elide: Text.ElideRight
                                                font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: modelData.seen ? Font.Normal : Font.DemiBold; color: app.th.text }
                                         Text { text: app.when(modelData.t); font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                                     }
-                                    Text { Layout.fillWidth: true; text: app.noticeLine(modelData); maximumLineCount: 1; elide: Text.ElideRight; visible: text !== ""
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: app.noticeLine(modelData); maximumLineCount: 1; elide: Text.ElideRight; visible: text !== ""
                                            font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                                 }
                             }
@@ -2293,7 +2297,7 @@ ApplicationWindow {
                     visible: ocrPop.text !== ""
                     Layout.fillWidth: true; Layout.preferredHeight: Math.min(otx.implicitHeight + 20, 220); radius: app.th.radius; color: app.th.soft; clip: true
                     Flickable { anchors.fill: parent; anchors.margins: 10; contentHeight: otx.implicitHeight; clip: true
-                        Text { id: otx; width: parent.width; wrapMode: Text.Wrap; text: ocrPop.text
+                        Text { textFormat: Text.PlainText; id: otx; width: parent.width; wrapMode: Text.Wrap; text: ocrPop.text
                                font.family: app.th.mono; font.pixelSize: app.fs(12); lineHeight: 1.2; color: app.th.text } }
                 }
                 Flow {
@@ -2304,7 +2308,7 @@ ApplicationWindow {
                     Btn { text: "Translate into " + ((app.st.translate || {}).to || "English")
                           onClicked: ocrPop.askAbout("Translate the text from my screen into " + ((app.st.translate || {}).to || "English") + ".") }
                 }
-                Text { visible: ocrPop.description !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: ocrPop.description
+                Text { textFormat: Text.PlainText; visible: ocrPop.description !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: ocrPop.description
                        font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                 RowLayout {
                     visible: !ocrPop.busy && !!(app.st.vision || {}).model && ocrPop.shot !== "" && ocrPop.description === ""

@@ -54,9 +54,9 @@ ColumnLayout {
     Component.onCompleted: if (visible) load()
     function when(t) { return t ? Qt.formatDateTime(new Date(t * 1000), "ddd d MMM, hh:mm") : "" }
 
-    component Line: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
-    component Sub: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
-    component Head: Text { font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold; color: app.th.text }
+    component Line: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+    component Sub: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+    component Head: Text { textFormat: Text.PlainText; font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold; color: app.th.text }
 
     // ---- locked to you
     Panel {
@@ -93,7 +93,7 @@ ColumnLayout {
                 model: yo.d.history || []
                 delegate: RowLayout {
                     Layout.fillWidth: true; spacing: 10
-                    Text { text: "v" + modelData.version; font.family: app.th.mono; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text; Layout.preferredWidth: 44 }
+                    Text { textFormat: Text.PlainText; text: "v" + modelData.version; font.family: app.th.mono; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text; Layout.preferredWidth: 44 }
                     ColumnLayout { Layout.fillWidth: true; spacing: 0
                         Line { text: modelData.what || "Saved" }
                         Sub { text: yo.when(modelData.saved) + (modelData.by ? " · by " + modelData.by : "") } }
@@ -120,7 +120,7 @@ ColumnLayout {
                     text: yo.prompt; font.family: app.th.font; font.pixelSize: app.fs(13.5); color: app.th.text
                     onTextChanged: if (text !== yo.prompt) { yo.prompt = text; yo.dirty = true }
                 }
-                Text { visible: !yo.prompt; x: 10; y: 8; width: parent.width - 20; wrapMode: Text.WordWrap
+                Text { textFormat: Text.PlainText; visible: !yo.prompt; x: 10; y: 8; width: parent.width - 20; wrapMode: Text.WordWrap
                        text: "For example:\n" + (yo.d.suggested || ""); font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
             }
             RowLayout { Layout.fillWidth: true
@@ -177,7 +177,7 @@ ColumnLayout {
         RowLayout {
             id: sr; x: 14; y: 10; width: parent.width - 28; spacing: 10
             LineIcon { width: 18; height: 18; name: "lock"; ink: yo.dirty ? app.th.amberText : app.th.muted }
-            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13)
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13)
                    color: yo.saving ? app.th.text : yo.msgBad ? app.th.danger : yo.dirty ? app.th.amberText : app.th.muted
                    text: yo.saving ? "Waiting for the system password box. Type your computer password there; the AI can't see it or press its buttons."
                          : yo.msg !== "" ? yo.msg : yo.dirty ? "You have unsaved changes. Saving asks for your computer password." : "Saved. Nothing to save." }

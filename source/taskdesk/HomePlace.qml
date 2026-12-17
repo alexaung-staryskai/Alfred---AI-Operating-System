@@ -43,14 +43,14 @@ Panel {
                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: hp.place ? hp.words(hp.place) : "Not set"
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: hp.place ? hp.words(hp.place) : "Not set"
                    font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.DemiBold; color: hp.place ? app.th.text : app.th.muted }
             Btn { small: true; text: hp.editing ? "Close" : hp.place ? "Change" : "Choose…"; onClicked: { hp.editing = !hp.editing; if (hp.editing) hp.search("") } }
             Btn { small: true; kind: "ghost"; visible: !!hp.place && !hp.editing; text: "Clear"; onClicked: hp.set(null) }
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8; visible: !hp.place && !!hp.suggest && !hp.editing
-            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap
                    text: hp.suggest ? "Suggested: " + hp.words(hp.suggest) + " (" + hp.suggest.why.replace(/\.$/, "").toLowerCase() + ")" : ""
                    font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
             Btn { small: true; kind: "primary"; text: "Use it"; onClicked: hp.set({ city: hp.suggest.city, cc: hp.suggest.cc }) }
@@ -71,7 +71,7 @@ Panel {
                             delegate: Rectangle {
                                 width: lst.width; height: 32; radius: app.th.radius
                                 color: pm.containsMouse ? app.th.hover : "transparent"
-                                Text { x: 10; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 20; elide: Text.ElideRight
+                                Text { textFormat: Text.PlainText; x: 10; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 20; elide: Text.ElideRight
                                        text: modelData.city + " · " + modelData.country; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                                 MouseArea { id: pm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                             onClicked: hp.set({ city: modelData.city, cc: modelData.cc }) }
@@ -97,7 +97,7 @@ Panel {
                       onClicked: hp.set({ city: oc.text.trim(), cc: hp.otherCc }) }
             }
         }
-        Text { Layout.fillWidth: true; visible: hp.msg !== ""; wrapMode: Text.WordWrap; text: hp.msg
+        Text { textFormat: Text.PlainText; Layout.fillWidth: true; visible: hp.msg !== ""; wrapMode: Text.WordWrap; text: hp.msg
                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.danger }
     }
 }

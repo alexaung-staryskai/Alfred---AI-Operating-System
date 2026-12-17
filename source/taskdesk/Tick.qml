@@ -21,7 +21,7 @@ Item {
             border.width: tk.checked ? 0 : 1.5; border.color: tk.activeFocus ? app.th.primary : app.th.muted
             LineIcon { anchors.centerIn: parent; width: 14; height: 14; name: "tick"; ink: app.th.inkAccent; visible: tk.checked }
         }
-        Text { text: tk.text; font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text }
+        Text { textFormat: Text.PlainText; text: tk.text; font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text }
     }
     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { tk.checked = !tk.checked; tk.toggled() } }
 }

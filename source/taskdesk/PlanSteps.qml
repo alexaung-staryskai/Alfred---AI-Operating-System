@@ -20,13 +20,13 @@ Rectangle {
         id: pcol; x: 12; y: 10; width: parent.width - 24; spacing: 6
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            Text { text: app.th.up("Plan"); font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold
+            Text { textFormat: Text.PlainText; text: app.th.up("Plan"); font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold
                    font.letterSpacing: 0.8; color: app.th.muted }
-            Text { Layout.fillWidth: true; elide: Text.ElideRight
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight
                    text: ps.plan && ps.plan.source === "saved" ? "Started from a saved plan" + (ps.plan.from_date ? " (" + ps.when(ps.plan.from_date) + ")" : "")
                                                                : "Planned before acting"
                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
-            Text { text: ps.steps.filter(function(s) { return s.state === "done" }).length + " of " + ps.steps.length
+            Text { textFormat: Text.PlainText; text: ps.steps.filter(function(s) { return s.state === "done" }).length + " of " + ps.steps.length
                    font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
         }
         Repeater {
@@ -43,9 +43,9 @@ Rectangle {
                     Text { anchors.centerIn: parent; visible: done; text: "✓"; font.pixelSize: app.fs(11); font.weight: Font.Bold; color: app.th.inkAccent }
                     Rectangle { anchors.centerIn: parent; visible: doing; width: 6; height: 6; radius: 3; color: app.th.primary }
                 }
-                Text { Layout.preferredWidth: 86; Layout.alignment: Qt.AlignTop; text: modelData.label; elide: Text.ElideRight
+                Text { textFormat: Text.PlainText; Layout.preferredWidth: 86; Layout.alignment: Qt.AlignTop; text: modelData.label; elide: Text.ElideRight
                        font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.text }
-                Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap
                        text: modelData.text + (modelData.route ? "  ·  via " + modelData.route : "")
                        font.family: app.th.font; font.pixelSize: app.fs(13); color: done ? app.th.muted : app.th.text }
             }

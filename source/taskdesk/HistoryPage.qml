@@ -102,6 +102,7 @@ Item {
     function kindWord(k) { return ({ one_off: "One-off", oneoff: "One-off", ask: "One-off", recurring: "Recurring", project: "Project" })[k] || k || "" }
 
     component Lab: Text {
+        textFormat: Text.PlainText      // v0.8.2: names and outside text show as written
         font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; font.letterSpacing: app.th.caps ? 1.2 : 0.6; color: app.th.muted
     }
 
@@ -114,7 +115,7 @@ Item {
             x: 18; y: 18; width: parent.width - 36; height: parent.height - 36; spacing: 16
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 2
-                Text { text: app.th.up("History"); font.family: app.th.font; font.pixelSize: app.fs(20); font.weight: Font.Bold; font.letterSpacing: app.th.caps ? 1.5 : 0; color: app.th.text }
+                Text { textFormat: Text.PlainText; text: app.th.up("History"); font.family: app.th.font; font.pixelSize: app.fs(20); font.weight: Font.Bold; font.letterSpacing: app.th.caps ? 1.5 : 0; color: app.th.text }
                 Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: "Every task since you first started, kept across restarts."
                        font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
             }
@@ -134,9 +135,9 @@ Item {
                         readonly property var cnt: modelData[0] === "session" ? hp.sessionCount : ((hp.hd.counts || {}).when || {})[modelData[0]]
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
-                            Text { Layout.fillWidth: true; text: modelData[1]; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(13)
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData[1]; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(13)
                                    font.weight: hp.whenF === modelData[0] ? Font.Bold : Font.Normal; color: app.th.text }
-                            Text { text: parent.parent.cnt !== undefined ? parent.parent.cnt : ""; font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.muted }
+                            Text { textFormat: Text.PlainText; text: parent.parent.cnt !== undefined ? parent.parent.cnt : ""; font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.muted }
                         }
                         MouseArea { id: wma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { hp.whenF = modelData[0]; hp.load() } }
                     }
@@ -153,7 +154,7 @@ Item {
                             width: rl.implicitWidth + 20; height: 30; radius: app.th.helm ? 3 : 15
                             color: hp.res === modelData[0] ? app.th.soft : (rma.containsMouse ? app.th.hover : app.th.card)
                             border.width: 1; border.color: hp.res === modelData[0] ? app.th.text : app.th.line
-                            Text { id: rl; anchors.centerIn: parent; text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
+                            Text { textFormat: Text.PlainText; id: rl; anchors.centerIn: parent; text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
                             MouseArea { id: rma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { hp.res = modelData[0]; hp.load() } }
                         }
                     }
@@ -185,8 +186,8 @@ Item {
                     Layout.fillWidth: true; Layout.leftMargin: 18; Layout.rightMargin: 18; spacing: 0
                     RowLayout {
                         Layout.fillWidth: true; Layout.bottomMargin: 6; spacing: 8
-                        Text { text: modelData.title || ""; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.text }
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.sub || ""; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                        Text { textFormat: Text.PlainText; text: modelData.title || ""; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.text }
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.sub || ""; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                     }
                     Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 1; color: app.th.line }
                     Repeater {
@@ -199,11 +200,11 @@ Item {
                                 anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 10
                                 Rectangle { Layout.preferredWidth: 10; Layout.preferredHeight: 10; radius: 5
                                             color: modelData.area ? ({ work: "#4c7bd9", mail: "#d0802e", files: "#2f9c8f", personal: "#a463d1", system: "#8c8c8c" })[modelData.area] || app.th.muted : hp.resColor(modelData.result) }
-                                Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.title || ""
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.title || ""
                                        font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
-                                Text { visible: midScroll.width > 460; Layout.preferredWidth: 84; elide: Text.ElideRight; text: hp.kindWord(modelData.kind); font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
-                                Text { Layout.preferredWidth: 92; elide: Text.ElideRight; text: hp.resWord(modelData.result); font.family: app.th.font; font.pixelSize: app.fs(13); color: hp.resColor(modelData.result) }
-                                Text { visible: midScroll.width > 330; Layout.preferredWidth: 54; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight
+                                Text { textFormat: Text.PlainText; visible: midScroll.width > 460; Layout.preferredWidth: 84; elide: Text.ElideRight; text: hp.kindWord(modelData.kind); font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
+                                Text { textFormat: Text.PlainText; Layout.preferredWidth: 92; elide: Text.ElideRight; text: hp.resWord(modelData.result); font.family: app.th.font; font.pixelSize: app.fs(13); color: hp.resColor(modelData.result) }
+                                Text { textFormat: Text.PlainText; visible: midScroll.width > 330; Layout.preferredWidth: 54; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight
                                        text: modelData.time || (modelData.ts ? app.hm(modelData.ts) : ""); font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.muted }
                             }
                             MouseArea { id: hrma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: hp.pick(modelData.id) }
@@ -211,7 +212,7 @@ Item {
                     }
                 }
             }
-            Text {
+            Text { textFormat: Text.PlainText;
                 visible: hp.sessions.length === 0
                 Layout.fillWidth: true; Layout.topMargin: 40; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                 text: !hp.loaded && !hp.q ? "No past tasks yet. Finished tasks show here, grouped by when Svareon was running."
@@ -237,12 +238,12 @@ Item {
                 RowLayout {
                     spacing: 8
                     Rectangle { visible: kchip.text !== ""; implicitWidth: kchip.implicitWidth + 16; implicitHeight: kchip.implicitHeight + 4; radius: app.th.helm ? 2 : 10; color: app.th.soft
-                                Text { id: kchip; anchors.centerIn: parent; text: hp.kindWord(hp.det.kind); font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text } }
-                    Text { text: hp.resWord(hp.det.result); font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: hp.resColor(hp.det.result) }
+                                Text { textFormat: Text.PlainText; id: kchip; anchors.centerIn: parent; text: hp.kindWord(hp.det.kind); font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text } }
+                    Text { textFormat: Text.PlainText; text: hp.resWord(hp.det.result); font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: hp.resColor(hp.det.result) }
                 }
-                Text { Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; text: hp.det.title || ""
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight; text: hp.det.title || ""
                        font.family: app.th.font; font.pixelSize: app.fs(18); font.weight: Font.Bold; color: app.th.text }
-                Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: hp.det.when || ""; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; text: hp.det.when || ""; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
             }
             Flickable {
                 Layout.fillWidth: true; Layout.fillHeight: true
@@ -253,7 +254,7 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 2
                         Lab { text: app.th.up("Answer") }
-                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: hp.det.answer || "No answer was given."
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; text: hp.det.answer || "No answer was given."
                                font.family: app.th.font; font.pixelSize: app.fs(13); color: hp.det.answer ? app.th.text : app.th.muted }
                     }
                     ColumnLayout {
@@ -265,7 +266,7 @@ Item {
                                 Layout.fillWidth: true; spacing: 0
                                 RowLayout {
                                     Layout.fillWidth: true; Layout.topMargin: 5; Layout.bottomMargin: 5; spacing: 8
-                                    Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData.t || modelData.text || ""
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData.t || modelData.text || ""
                                            font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                                     Btn { visible: !!modelData.undo_id; small: true; text: "Undo"
                                           onClicked: app.api("POST", "/api/actions/" + modelData.undo_id + "/undo", {}, function(o, code) {
@@ -279,7 +280,7 @@ Item {
                         Layout.fillWidth: true; spacing: 2
                         visible: !!hp.det.used
                         Lab { text: app.th.up("Used") }
-                        Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: hp.det.used || ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; text: hp.det.used || ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                     }
                 }
             }

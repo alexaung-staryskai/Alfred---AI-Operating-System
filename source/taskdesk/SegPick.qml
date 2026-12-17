@@ -19,7 +19,7 @@ Rectangle {
                 readonly property bool on: sg.value === modelData[0]
                 width: sl.implicitWidth + (sg.small ? 16 : 24); height: sg.small ? 22 : 28; radius: app.th.radius
                 color: on ? (sg.tones[modelData[0]] || app.th.primary) : (sma.containsMouse ? app.th.hover : "transparent")
-                Text { id: sl; anchors.centerIn: parent; text: app.th.up(modelData[1]); font.family: app.th.font; font.pixelSize: app.fs(sg.small ? 12 : 13)
+                Text { textFormat: Text.PlainText; id: sl; anchors.centerIn: parent; text: app.th.up(modelData[1]); font.family: app.th.font; font.pixelSize: app.fs(sg.small ? 12 : 13)
                        font.weight: Font.DemiBold; font.letterSpacing: app.th.caps ? 1 : 0; color: parent.on ? app.th.inkAccent : app.th.text }
                 MouseArea { id: sma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sg.picked(modelData[0]) }
             }

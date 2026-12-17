@@ -10,7 +10,7 @@ RowLayout {
     property int labelWidth: 30
     property int valueWidth: 38
     spacing: 6
-    Text {
+    Text { textFormat: Text.PlainText;
         Layout.preferredWidth: m.labelWidth
         text: m.k; font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; color: app.th.muted
     }
@@ -23,7 +23,7 @@ RowLayout {
             Behavior on width { enabled: app.motion; NumberAnimation { duration: 400 } }
         }
     }
-    Text {
+    Text { textFormat: Text.PlainText;
         Layout.preferredWidth: m.valueWidth; horizontalAlignment: Text.AlignRight
         text: m.v === null || m.v === undefined ? "–" : Math.round(m.v) + "%"
         font.family: app.th.mono; font.pixelSize: app.fs(11); color: app.th.text

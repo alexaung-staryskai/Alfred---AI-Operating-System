@@ -4,6 +4,7 @@ import QtQuick.Controls.Basic
 import "taskwords.js" as Words
 import "askwords.js" as AskWords
 import "copytext.js" as CopyText
+import "esc.js" as Esc
 
 // The task window (v0.4). A task is a conversation you continue: your messages, the AI's
 // answers with their steps, charts and cards, and a reply box. Mark done closes one (v0.8: a
@@ -40,10 +41,6 @@ Rectangle {
     clip: true
 
     // ------------------------------------------------------------------ words and helpers
-    function md(s) {   // no pictures or raw HTML, so an answer can't make the desk fetch anything
-        s = (s || "").trim()
-        return s.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/</g, "&lt;")
-    }
     function stateText() {
         var s = t.state || ""
         if (s === "working" || s === "queued" || s === "needs_you") return app.statusText(t)
@@ -273,7 +270,7 @@ Rectangle {
         radius: app.th.radius
         color: on ? app.th.primary : (sgm.containsMouse ? app.th.hover : app.th.card)
         border.width: 1; border.color: on ? app.th.primary : app.th.line
-        Text { id: sgt; anchors.centerIn: parent; text: app.th.helm ? sg.text.toUpperCase() : sg.text
+        Text { textFormat: Text.PlainText; id: sgt; anchors.centerIn: parent; text: app.th.helm ? sg.text.toUpperCase() : sg.text
                font.family: app.th.font; font.pixelSize: app.fs(sg.tiny ? 12 : 13); font.weight: Font.DemiBold
                font.letterSpacing: app.th.helm ? 0.8 : 0; color: sg.on ? app.th.inkAccent : app.th.text }
         MouseArea { id: sgm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sg.clicked() }
@@ -289,10 +286,12 @@ Rectangle {
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sw.toggled() }
     }
     component Cap: Text {               // a small capital heading
+        textFormat: Text.PlainText      // v0.8.2: names and outside text show as written
         font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold; font.letterSpacing: 0.7
         color: app.th.helm ? app.th.c1 : app.th.muted
     }
     component Note: Text {
+        textFormat: Text.PlainText      // v0.8.2: names and outside text show as written
         Layout.fillWidth: true; wrapMode: Text.WordWrap
         font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
     }
@@ -302,11 +301,11 @@ Rectangle {
         property bool current: false
         readonly property bool warn: text.indexOf("⚠") === 0
         Layout.fillWidth: true; spacing: 6
-        Text { Layout.preferredWidth: 14; Layout.alignment: Qt.AlignTop
+        Text { textFormat: Text.PlainText; Layout.preferredWidth: 14; Layout.alignment: Qt.AlignTop
                text: sp.current ? "◌" : sp.warn ? "⚠" : "✓"
                font.pixelSize: app.fs(12); font.weight: Font.Bold
                color: sp.current ? d.tint : sp.warn ? app.th.amber : app.th.good }
-        Text { Layout.fillWidth: true; text: sp.warn ? sp.text.substring(1).trim() : sp.text; wrapMode: Text.WordWrap
+        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: sp.warn ? sp.text.substring(1).trim() : sp.text; wrapMode: Text.WordWrap
                font.family: app.th.font; font.pixelSize: app.fs(12)
                color: sp.current ? app.th.text : sp.warn ? app.th.amberText : app.th.muted }
     }
@@ -318,7 +317,7 @@ Rectangle {
         readonly property int shown: open || liveTurn ? Math.min(items.length, 8) : Math.min(items.length, 3)
         Layout.fillWidth: true; spacing: 2
         visible: items.length > 0
-        Text {
+        Text { textFormat: Text.PlainText;
             visible: sl.items.length > sl.shown
             text: (sl.open ? "▾ " : "▸ ") + (sl.items.length - sl.shown) + " earlier step" + (sl.items.length - sl.shown > 1 ? "s" : "")
             font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.accent
@@ -333,13 +332,8 @@ Rectangle {
             }
         }
     }
-    component Answer: TextEdit {        // an answer, drawn as Markdown (or plain in the plain style)
-        property string src: ""
+    component Answer: SafeAnswer {      // an answer, drawn as Markdown (or plain in the plain style); v0.8.2: SafeAnswer.qml
         Layout.fillWidth: true
-        readOnly: true; selectByMouse: true
-        textFormat: app.st.style === "plain" ? TextEdit.PlainText : TextEdit.MarkdownText
-        text: app.st.style === "plain" ? src.trim() : d.md(src)
-        wrapMode: Text.Wrap
         font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text
         selectionColor: app.th.accent; selectedTextColor: app.th.inkAccent
     }
@@ -357,14 +351,14 @@ Rectangle {
             spacing: 6
             RowLayout {
                 Layout.fillWidth: true; spacing: 8
-                Text { Layout.fillWidth: true; text: d.t.title || ""; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: d.t.title || ""; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                        font.family: app.th.font; font.pixelSize: app.fs(17); font.weight: Font.Bold; color: app.th.text }
                 CopyMenu { Layout.alignment: Qt.AlignTop; onCopyAll: d.copyConversation() }      // v0.8: ⋯ Copy conversation
                 Btn { Layout.alignment: Qt.AlignTop; small: true; kind: "ghost"; text: "×"; visible: !d.inWindow; onClicked: d.closed() }
             }
             Text { Layout.fillWidth: true; textFormat: Text.StyledText; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
                    text: "<font color='" + d.tint + "'><b>" + app.th.up(d.stateText()) + "</b></font>  ·  "
-                         + (d.kindLabel() + "  ·  " + d.timeText()).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                         + Esc.esc(d.kindLabel() + "  ·  " + d.timeText())
                    font.family: app.th.font; font.pixelSize: app.fs(13); font.letterSpacing: 0; color: app.th.muted }
             UnderstoodLine { Layout.fillWidth: true; t: d.t }      // v0.8: the kind of ask, with Change
             RowLayout {
@@ -381,7 +375,7 @@ Rectangle {
                 Btn { small: true; text: "Load"; kind: d.showLoad ? "primary" : "normal"
                       onClicked: d.showLoad = !d.showLoad }
                 // v0.8: when a finished task closes by itself (Settings > Home > Close finished tasks after)
-                Text { objectName: "closesWords"; visible: !!d.t.closes_words && !d.t.closed; Layout.fillWidth: true; elide: Text.ElideRight
+                Text { textFormat: Text.PlainText; objectName: "closesWords"; visible: !!d.t.closes_words && !d.t.closed; Layout.fillWidth: true; elide: Text.ElideRight
                        text: d.t.closes_words || ""; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                 Item { Layout.fillWidth: true }
             }
@@ -401,7 +395,7 @@ Rectangle {
                 delegate: Item {
                     width: tl.implicitWidth + 20; height: tabBar.height
                     readonly property bool on: d.tab === modelData[0]
-                    Text { id: tl; anchors.centerIn: parent; text: app.th.up(modelData[1])
+                    Text { textFormat: Text.PlainText; id: tl; anchors.centerIn: parent; text: app.th.up(modelData[1])
                            font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: parent.on ? Font.Bold : Font.DemiBold
                            font.letterSpacing: app.th.caps ? 0.8 : 0; color: parent.on ? app.th.text : app.th.muted }
                     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; visible: parent.on
@@ -415,7 +409,7 @@ Rectangle {
             anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter
             height: 22; width: tw.implicitWidth + 16; radius: app.th.helm ? 2 : 11
             color: app.th.amberSoft; border.width: 1; border.color: app.th.amber
-            Text { id: tw; anchors.centerIn: parent; text: app.th.up("Read outside text"); font.family: app.th.font
+            Text { textFormat: Text.PlainText; id: tw; anchors.centerIn: parent; text: app.th.up("Read outside text"); font.family: app.th.font
                    font.pixelSize: app.fs(11); font.weight: Font.Bold; color: app.th.amberText }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: d.tab = "did" }
         }
@@ -468,8 +462,8 @@ Rectangle {
                                     radius: app.th.radius; color: app.th.card
                                     Column {
                                         x: 10; y: 6; width: parent.width - 20; spacing: 2
-                                        Text { text: modelData[0].toUpperCase(); font.family: app.th.font; font.pixelSize: app.fs(10); font.letterSpacing: 0.6; color: app.th.muted }
-                                        Text { width: parent.width; text: modelData[1]; elide: Text.ElideRight
+                                        Text { textFormat: Text.PlainText; text: modelData[0].toUpperCase(); font.family: app.th.font; font.pixelSize: app.fs(10); font.letterSpacing: 0.6; color: app.th.muted }
+                                        Text { textFormat: Text.PlainText; width: parent.width; text: modelData[1]; elide: Text.ElideRight
                                                font.family: index < 2 ? app.th.mono : app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
                                     }
                                 }
@@ -478,7 +472,7 @@ Rectangle {
                         RowLayout {
                             Layout.fillWidth: true
                             Cap { Layout.fillWidth: true; text: d.live ? "LOAD FROM THIS TASK NOW" : "LOAD FROM THIS TASK (PEAK)" }
-                            Text { text: d.ld.mem_bytes ? app.human(d.ld.mem_bytes) + " of memory, plus the shared model" : ""
+                            Text { textFormat: Text.PlainText; text: d.ld.mem_bytes ? app.human(d.ld.mem_bytes) + " of memory, plus the shared model" : ""
                                    font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                         }
                         Meter { Layout.fillWidth: true; labelWidth: 40; valueWidth: 44; k: "CPU"; v: d.live ? d.now.cpu : d.peak.cpu; tint: d.tint }
@@ -517,7 +511,7 @@ Rectangle {
                         RowLayout {
                             Layout.fillWidth: true; Layout.topMargin: 4; visible: turn.run; spacing: 10
                             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: app.th.line }
-                            Text { text: turn.m.label || ""; font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold
+                            Text { textFormat: Text.PlainText; text: turn.m.label || ""; font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold
                                    color: app.th.helm ? app.th.c1 : app.th.muted }
                             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: app.th.line }
                         }
@@ -539,7 +533,7 @@ Rectangle {
                             // v0.8: Copy on your own messages too
                             Btn { small: true; kind: "ghost"; text: d.copiedAt === index ? "Copied" : "Copy"
                                   onClicked: { d.copyPlain(turn.m.text || ""); d.copiedAt = index } }
-                            Text { text: "You · " + app.hm(turn.m.t)
+                            Text { textFormat: Text.PlainText; text: "You · " + app.hm(turn.m.t)
                                    font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                         }
                         // the AI's answer
@@ -560,7 +554,7 @@ Rectangle {
                                        font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.amberText }
                                 RowLayout {
                                     Layout.fillWidth: true; spacing: 8
-                                    Text { Layout.fillWidth: true
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true
                                            text: "Svareon · " + app.hm(turn.m.t)
                                                  + (turn.m.status === "failed" ? " · didn't finish" : turn.m.status === "stopped" ? " · stopped" : "")
                                            font.family: app.th.font; font.pixelSize: app.fs(11)
@@ -592,7 +586,7 @@ Rectangle {
                         StepList { items: d.pendingTurn ? d.stepsFor(d.turns.length) : []; liveTurn: d.live }
                         Answer { src: d.pendingTurn ? (d.t.output || "") : ""; visible: d.pendingTurn && (d.t.output || "").length > 0 }
                         Repeater { model: d.pendingTurn ? (d.t.charts || []) : []; delegate: ChartView { c: modelData } }
-                        Text {
+                        Text { textFormat: Text.PlainText;
                             Layout.fillWidth: true; wrapMode: Text.WordWrap
                             visible: !!d.t.waiting || !!d.t.paused
                             text: d.t.paused ? "Paused. It uses no CPU while paused, and the clock stops. Press Resume to carry on from where it stopped."
@@ -608,7 +602,7 @@ Rectangle {
                                 Rectangle { width: 6; height: 6; radius: 3; color: app.th.primary; x: 4; y: -1 }
                                 RotationAnimation on rotation { from: 0; to: 360; duration: 1000; loops: Animation.Infinite; running: parent.visible && app.motion }
                             }
-                            Text { text: d.turns.length > 1 ? "Working on your reply…" : "Working on it…"
+                            Text { textFormat: Text.PlainText; text: d.turns.length > 1 ? "Working on your reply…" : "Working on it…"
                                    font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                         }
                     }
@@ -633,7 +627,7 @@ Rectangle {
                     Layout.fillWidth: true; visible: !!d.t.fraud_warning
                     implicitHeight: fraudText.implicitHeight + 16; color: Qt.rgba(0.85, 0.25, 0.2, 0.14); radius: app.th.helm ? 0 : 4
                     border.color: app.th.danger; border.width: 1
-                    Text { id: fraudText; x: 12; y: 8; width: parent.width - 24; wrapMode: Text.WordWrap
+                    Text { textFormat: Text.PlainText; id: fraudText; x: 12; y: 8; width: parent.width - 24; wrapMode: Text.WordWrap
                            text: "Possible payment fraud. " + String(d.t.fraud_warning || "")
                            font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
                 }
@@ -647,14 +641,14 @@ Rectangle {
                            font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
                 }
 
-                Text { Layout.fillWidth: true; visible: d.err !== ""; text: d.err; wrapMode: Text.WordWrap
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; visible: d.err !== ""; text: d.err; wrapMode: Text.WordWrap
                        font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.danger }
 
                 // Where the task stands
                 Rectangle {
                     Layout.fillWidth: true; implicitHeight: ft.implicitHeight + 16
                     radius: app.th.radius; color: app.th.soft
-                    Text {
+                    Text { textFormat: Text.PlainText;
                         id: ft; x: 12; y: 8; width: parent.width - 24; wrapMode: Text.WordWrap
                         font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
                         text: d.t.closed ? "You marked this task done. Reply below to open it again."
@@ -692,8 +686,8 @@ Rectangle {
                         ].filter(function(r) { return r[1] !== "" })
                         delegate: RowLayout {
                             Layout.fillWidth: true; spacing: 10
-                            Text { Layout.preferredWidth: 96; text: modelData[0]; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
-                            Text { Layout.fillWidth: true; text: modelData[1]; elide: Text.ElideRight
+                            Text { textFormat: Text.PlainText; Layout.preferredWidth: 96; text: modelData[0]; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData[1]; elide: Text.ElideRight
                                    font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
                         }
                     }
@@ -746,7 +740,7 @@ Rectangle {
                         id: se; x: 14; y: 14; width: parent.width - 28; spacing: 10
                         RowLayout {
                             Layout.fillWidth: true
-                            Text { Layout.fillWidth: true; text: app.th.up("When this task runs"); font.family: app.th.font; font.pixelSize: app.fs(15)
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: app.th.up("When this task runs"); font.family: app.th.font; font.pixelSize: app.fs(15)
                                    font.weight: Font.Bold; font.letterSpacing: app.th.caps ? 1 : 0; color: app.th.text }
                         }
                         Cap { text: "STARTS" }
@@ -797,7 +791,7 @@ Rectangle {
                                 Row {
                                     spacing: 6
                                     Btn { small: true; text: "−"; onClicked: { if (d.eEvery === "hours") d.eN = Math.max(1, d.eN - 1); else d.eMonthday = Math.max(1, d.eMonthday - 1) } }
-                                    Text { anchors.verticalCenter: parent.verticalCenter; width: 76; horizontalAlignment: Text.AlignHCenter
+                                    Text { textFormat: Text.PlainText; anchors.verticalCenter: parent.verticalCenter; width: 76; horizontalAlignment: Text.AlignHCenter
                                            text: d.eEvery === "hours" ? Words.plural(d.eN, "hour") : Words.dayWord(d.eMonthday)
                                            font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
                                     Btn { small: true; text: "+"; onClicked: { if (d.eEvery === "hours") d.eN = Math.min(24, d.eN + 1); else d.eMonthday = Math.min(31, d.eMonthday + 1) } }
@@ -863,12 +857,12 @@ Rectangle {
                                 font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
                                 text: (d.eStart === "time" && (d.atOk || d.eEvery === "hours")
                                        ? "<b>" + Words.everyLong(d.editSchedule(), null, "") + ".</b> " + (d.eEvery === "once" ? "Runs: " : "Next runs: ")
-                                       : "<b>" + (d.eStart === "time" ? "Next runs:" : "Runs:") + "</b> ") + d.nextRunsText().replace(/</g, "&lt;")
+                                       : "<b>" + (d.eStart === "time" ? "Next runs:" : "Runs:") + "</b> ") + Esc.esc(d.nextRunsText())
                                       + "<br>Each run adds to this conversation, so you can reply to any run. Runs happen only while this computer is on"
                                       + (d.eStart === "time" ? "; a run missed while it was off runs once when it starts." : ".")
                             }
                         }
-                        Text { Layout.fillWidth: true; visible: d.schedErr !== ""; text: d.schedErr; wrapMode: Text.WordWrap
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; visible: d.schedErr !== ""; text: d.schedErr; wrapMode: Text.WordWrap
                                font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.danger }
                         RowLayout {
                             Layout.fillWidth: true; spacing: 8
@@ -893,9 +887,9 @@ Rectangle {
                         Rectangle { width: 8; height: 8; radius: app.th.helm ? 0 : 4; color: modelData.standing ? app.th.amber : app.th.c4 }
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 1
-                            Text { Layout.fillWidth: true; elide: Text.ElideMiddle; text: AskWords.grantText(modelData, app.home)
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideMiddle; text: AskWords.grantText(modelData, app.home)
                                    font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
-                            Text { Layout.fillWidth: true; elide: Text.ElideRight
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight
                                    text: AskWords.grantLasts(modelData) + (modelData.uses ? " · used " + Words.plural(modelData.uses, "time") : "")
                                    font.family: app.th.font; font.pixelSize: app.fs(11); color: modelData.standing ? app.th.amberText : app.th.muted }
                         }
@@ -913,7 +907,7 @@ Rectangle {
                         Layout.fillWidth: true; spacing: 8
                         Rectangle { width: 8; height: 8; radius: app.th.helm ? 0 : 4; color: app.th.c2 }
                         Text { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.StyledText
-                               text: "Uses: <b>" + String(modelData.title).replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</b> · " + modelData.words
+                               text: "Uses: <b>" + Esc.esc(modelData.title) + "</b> · " + Esc.esc(modelData.words)
                                font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text }
                         Text { text: "Run again when it changes"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                         Sw { on: !!modelData.reruns
@@ -927,7 +921,7 @@ Rectangle {
                              : "To have this task use another task's result, ask in plain English, like “Use the result of Mail summary in "
                                + (d.t.title || "this task") + "”. A card asks you first." }
                 Note { visible: d.usedBy.length > 0; text: "Feeds " + d.usedBy.map(function(x) { return "“" + x.title + "”" }).join(", ") + "." }
-                Text { Layout.fillWidth: true; visible: d.err !== ""; text: d.err; wrapMode: Text.WordWrap
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; visible: d.err !== ""; text: d.err; wrapMode: Text.WordWrap
                        font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.danger }
 
                 // Dashboard
@@ -953,7 +947,7 @@ Rectangle {
                     Layout.fillWidth: true; Layout.topMargin: -4; spacing: 10
                     Sw { on: (d.t.notify || "always") === "always"
                          onToggled: d.post("/settings", { notify: (d.t.notify || "always") === "always" ? "needs_you" : "always" }) }
-                    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap
                            text: (d.t.notify || "always") === "always" ? "Each time it finishes, and when it needs you" : "Only when it needs you"
                            font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text }
                 }
@@ -973,7 +967,7 @@ Rectangle {
                            font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
                 }
                 Note { text: "Everything this task changed, ran or read from outside, newest first. Undo puts a file back as it was." }
-                Text { Layout.fillWidth: true; visible: d.undoMsg !== ""; text: d.undoMsg; wrapMode: Text.WordWrap
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; visible: d.undoMsg !== ""; text: d.undoMsg; wrapMode: Text.WordWrap
                        font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
                 Text { visible: d.actionsLoaded && d.actions.length === 0; Layout.fillWidth: true; wrapMode: Text.WordWrap
                        text: "Nothing yet. Saves, moves, commands and web reads this task makes show here."
@@ -988,21 +982,21 @@ Rectangle {
                         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: app.th.line; visible: index > 0 }
                         RowLayout {
                             Layout.fillWidth: true; Layout.topMargin: 7; Layout.bottomMargin: 7; spacing: 10
-                            Text { Layout.preferredWidth: 42; Layout.alignment: Qt.AlignTop; text: app.hm(modelData.ts)
+                            Text { textFormat: Text.PlainText; Layout.preferredWidth: 42; Layout.alignment: Qt.AlignTop; text: app.hm(modelData.ts)
                                    font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
-                            Text { Layout.preferredWidth: 14; Layout.alignment: Qt.AlignTop
+                            Text { textFormat: Text.PlainText; Layout.preferredWidth: 14; Layout.alignment: Qt.AlignTop
                                    text: arow.warn ? "⚠" : arow.fixed ? "↻" : modelData.undone ? "↺" : "•"
                                    font.pixelSize: app.fs(13); font.weight: Font.Bold
                                    color: arow.warn ? app.th.amber : arow.fixed ? app.th.accent : app.th.muted }
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 1
-                                Text { Layout.fillWidth: true; text: String(modelData.summary || "").replace(app.home, "~"); wrapMode: Text.WordWrap
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: String(modelData.summary || "").replace(app.home, "~"); wrapMode: Text.WordWrap
                                        font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold
                                        font.strikeout: !!modelData.undone; color: app.th.text }
-                                Text { Layout.fillWidth: true; visible: !!modelData.detail; elide: Text.ElideMiddle
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; visible: !!modelData.detail; elide: Text.ElideMiddle
                                        text: String(modelData.detail || "").split("\n")[0].split(app.home).join("~")
                                        font.family: app.th.mono; font.pixelSize: app.fs(11); color: app.th.muted }
-                                Text { text: (modelData.kind === "guard.block" || modelData.kind === "tool.stopped" ? "Stopped by Svareon: nothing was done"
+                                Text { textFormat: Text.PlainText; text: (modelData.kind === "guard.block" || modelData.kind === "tool.stopped" ? "Stopped by Svareon: nothing was done"
                                               : modelData.kind === "guard.ask" ? "Warning only: nothing was done"
                                               : modelData.kind === "guard.note" ? "Kept as quoted text: not followed"
                                               : arow.fixed ? "Fixed by Svareon" : modelData.asked ? "You allowed it" : "Allowed without asking") + (modelData.undone ? " · undone " + app.hm(modelData.undone) : "")

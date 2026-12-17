@@ -5,7 +5,8 @@ A command the user approves runs in a box that only holds what the task was gran
   * an empty home folder, so ~/.ssh, keyrings, browser profiles and the AI's own
     data are simply not there
   * the folders the task was granted, read-only or writable as granted
-  * no network unless the user allowed it on the card
+  * no network unless the user allowed it on the card; with network it still has a network of its own, connected
+    to the outside through pasta (netbox.py), so this computer's own local services (127.0.0.1) are out of reach
   * a time limit and a memory limit
   * no way to gain privileges (no sudo inside the box)
 
@@ -13,8 +14,16 @@ Licensed under the Apache License, Version 2.0.
 """
 import os
 import shutil
+import sys
 
 BWRAP = shutil.which("bwrap") or "/usr/bin/bwrap"
+NETBOX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "netbox.py")
+PASTA = shutil.which("pasta") or "/usr/bin/pasta"     # package passt
+
+
+def net_ready():
+    """A box with network needs pasta. Without it, a command with network on doesn't run at all."""
+    return os.path.isfile(PASTA) and os.access(PASTA, os.X_OK)
 
 
 def available():
@@ -33,12 +42,12 @@ def _hide(paths):
     return out
 
 
-def build(cmd, home, rw=(), ro=(), network=False, mem_mb=1024, cpu_s=300, cwd=None, hide=()):
-    """Return the argv that runs `cmd` inside the box."""
+def build(cmd, home, rw=(), ro=(), network=False, mem_mb=1024, cpu_s=300, cwd=None, hide=(), test_ports=()):
+    """Return the argv that runs `cmd` inside the box. `test_ports` is for aiosd's own tests only: their stand-in
+    web server on this computer's loopback stays reachable from a box with network."""
     a = [BWRAP, "--die-with-parent", "--new-session", "--unshare-pid", "--unshare-ipc",
-         "--unshare-uts", "--unshare-cgroup-try", "--hostname", "aios-sandbox"]
-    if not network:
-        a.append("--unshare-net")
+         "--unshare-uts", "--unshare-cgroup-try", "--hostname", "aios-sandbox",
+         "--unshare-net"]      # always: with network on, netbox.py connects this empty network to the outside
     for d in ("/usr", "/etc", "/opt"):
         if os.path.isdir(d):
             a += ["--ro-bind", d, d]
@@ -51,8 +60,6 @@ def build(cmd, home, rw=(), ro=(), network=False, mem_mb=1024, cpu_s=300, cwd=No
     a += ["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--tmpfs", "/run",
           "--tmpfs", "/var", "--dir", "/var/tmp", "--tmpfs", "/home", "--tmpfs", "/mnt", "--tmpfs", "/media",
           "--dir", home]
-    if network and os.path.exists("/run/systemd/resolve"):
-        a += ["--ro-bind", "/run/systemd/resolve", "/run/systemd/resolve"]
     for p in ro:
         if os.path.exists(p):
             a += ["--ro-bind", p, p]
@@ -67,7 +74,13 @@ def build(cmd, home, rw=(), ro=(), network=False, mem_mb=1024, cpu_s=300, cwd=No
     limits = ["prlimit", f"--as={int(mem_mb) * 1024 * 1024}", f"--cpu={int(cpu_s)}", "--core=0", "--"]
     if not shutil.which("prlimit"):
         limits = []
-    return a + ["--"] + limits + ["/bin/bash", "--noprofile", "--norc", "-c", cmd]
+    argv = a + ["--"] + limits + ["/bin/bash", "--noprofile", "--norc", "-c", cmd]
+    if network:
+        # netbox.py starts the box, connects its network through pasta with this computer's loopback out of reach,
+        # and only then lets the command run; with pasta missing it refuses with a plain message.
+        tp = [x for p in test_ports for x in ("--test-port", str(int(p)))]
+        argv = [sys.executable, "-I", NETBOX, "--pasta", PASTA] + tp + ["--"] + argv
+    return argv
 
 
 def build_look(cmd, home, hide=(), ro=(), mem_mb=512, cpu_s=120, processes=False, host_net=False, audio_sock=None):
@@ -120,7 +133,9 @@ def describe(rw=(), ro=(), network=False, mem_mb=1024, timeout_s=120):
     lines.append("  can change: " + (", ".join(rw) if rw else "nothing (no writable folders)"))
     if ro:
         lines.append("  can read: " + ", ".join(ro))
-    lines.append("  network: " + ("allowed" if network else "off"))
+    lines.append("  network: " + (("allowed (not this computer's own services)" if net_ready()
+                                     else "allowed, but the network helper pasta is missing, so it won't run")
+                                    if network else "off"))
     lines.append(f"  limits: {timeout_s // 60 or 1} min, {mem_mb} MB memory")
     lines.append("  your other files, passwords and browser data are not visible")
     return "\n".join(lines)

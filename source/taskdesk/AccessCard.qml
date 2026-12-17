@@ -88,7 +88,7 @@ Rectangle {
         RowLayout {
             spacing: 8
             Rectangle { width: 10; height: 10; radius: app.th.helm ? 0 : 5; color: app.th.amber }
-            Text {
+            Text { textFormat: Text.PlainText;
                 text: (card.isForm ? (card.req.building ? "THE AI IS WRITING A QUESTION" : "THE AI ASKS YOU") : "NEEDS YOUR OK") +
                       (card.showTask ? "  ·  " + card.taskTitle : "")
                 font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold
@@ -123,7 +123,7 @@ Rectangle {
                 color: app.th.inkAmber
             }
         }
-        Text {
+        Text { textFormat: Text.PlainText;
             visible: !card.isForm
             Layout.fillWidth: true
             text: card.heading()
@@ -131,7 +131,7 @@ Rectangle {
             font.family: app.th.font; font.pixelSize: app.fs(17); font.weight: Font.DemiBold
             color: app.th.text
         }
-        Text {
+        Text { textFormat: Text.PlainText;
             visible: card.isChange && card.askedBy !== ""
             Layout.fillWidth: true
             text: "Asked by " + card.askedBy
@@ -145,7 +145,7 @@ Rectangle {
             implicitHeight: scopeText.implicitHeight + 14
             radius: app.th.radius
             color: app.th.codeBg
-            Text {
+            Text { textFormat: Text.PlainText;
                 id: scopeText
                 x: 8; y: 7; width: parent.width - 16
                 text: String(card.req.scope || "").split(app.home + "/").join("~/")
@@ -154,7 +154,7 @@ Rectangle {
                 color: app.th.text
             }
         }
-        Text {
+        Text { textFormat: Text.PlainText;
             visible: !card.isForm
             Layout.fillWidth: true
             text: (card.req.reason || "") + (card.req.by_user ? "  You asked for this." : "") + (card.req.model ? "  Model: " + card.req.model + (card.req.cloud ? ", in the cloud." : ", on this computer.") : "")
@@ -177,7 +177,7 @@ Rectangle {
                 model: card.lines.slice(0, card.maxLines)
                 cacheBuffer: 4000
                 ScrollBar.vertical: ScrollBar { policy: prevList.contentHeight > prevList.height + 1 ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded }
-                delegate: Text {
+                delegate: Text { textFormat: Text.PlainText;
                     width: prevList.width - 10
                     text: modelData.length ? modelData : " "
                     wrapMode: Text.WrapAnywhere
@@ -194,7 +194,7 @@ Rectangle {
                     return last < 0 ? 0 : Math.max(0, drawn - 1 - last)
                 }
             }
-            Text {
+            Text { textFormat: Text.PlainText;
                 id: prevMore
                 readonly property int n: prevList.below + Math.max(0, card.lines.length - card.maxLines)
                 visible: parent.overflow

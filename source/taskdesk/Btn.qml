@@ -21,7 +21,7 @@ Rectangle {
     }
     border.width: (kind === "normal" || kind === "ghost") ? 1 : 0
     border.color: app.th.line
-    Text {
+    Text { textFormat: Text.PlainText;
         id: label
         anchors.centerIn: parent
         // shrinks a little, then elides, when the button is narrower than its words

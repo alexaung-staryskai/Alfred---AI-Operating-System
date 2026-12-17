@@ -6137,7 +6137,8 @@ class Agent:
         argv = [sys.executable, "-I", READER] + (["--test-base", WEB_TEST] if WEB_TEST and args[0].startswith("--") else []) + args
         if sandbox.available():
             argv = sandbox.build(" ".join(shlex_quote(a) for a in argv), home="/home/reader", network=True,
-                                 mem_mb=512, cpu_s=60, ro=[os.path.dirname(READER)])
+                                 mem_mb=512, cpu_s=60, ro=[os.path.dirname(READER)],
+                                 test_ports=[urllib.parse.urlsplit(WEB_TEST).port or 80] if WEB_TEST else ())
         try:
             r = subprocess.run(argv, capture_output=True, text=True, timeout=60)
             return json.loads(r.stdout.strip().splitlines()[-1]) if r.stdout.strip() else {"error": r.stderr[-300:] or "no output"}

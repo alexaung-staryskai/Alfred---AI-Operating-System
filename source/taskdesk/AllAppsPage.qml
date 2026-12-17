@@ -141,13 +141,13 @@ Item {
                               ["running", "Running " + aa.count("running")], ["ready", "Ready to add " + aa.count("ready")]]
                 }
             }
-            Text { visible: !!aa.first && aa.q.trim() !== ""; text: "Enter opens " + (aa.first ? aa.first.name : "")
+            Text { textFormat: Text.PlainText; visible: !!aa.first && aa.q.trim() !== ""; text: "Enter opens " + (aa.first ? aa.first.name : "")
                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
             // nothing found: offer the AI's help, which only shows what it finds
             Panel {
                 visible: aa.q.trim() !== "" && aa.hits === 0; Layout.fillWidth: true
                 ColumnLayout { width: parent.width; spacing: 8
-                    Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: "No app here matches “" + aa.q.trim() + "”. The AI can look on Flathub for an app that does this. Nothing is added until you say yes."
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; text: "No app here matches “" + aa.q.trim() + "”. The AI can look on Flathub for an app that does this. Nothing is added until you say yes."
                            font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text }
                     Btn { text: "Ask the AI to find one"; onClicked: aa.askAi() }
                 }
@@ -159,8 +159,8 @@ Item {
                     Layout.fillWidth: true; spacing: 8
                     readonly property var info: modelData
                     RowLayout { spacing: 10
-                        Text { text: app.th.up(sec.info.title); font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Bold; color: app.th.text }
-                        Text { text: sec.info.note; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted } }
+                        Text { textFormat: Text.PlainText; text: app.th.up(sec.info.title); font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Bold; color: app.th.text }
+                        Text { textFormat: Text.PlainText; text: sec.info.note; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted } }
                     GridLayout {
                         id: grid
                         Layout.fillWidth: true; columnSpacing: 10; rowSpacing: 10
@@ -188,12 +188,12 @@ Item {
                                                    ink: tile.ready ? app.th.muted : (tile.a.kind === "os" ? app.th.primary : app.th.text) } }
                                     ColumnLayout { Layout.fillWidth: true; spacing: 2
                                         RowLayout { spacing: 6; Layout.fillWidth: true
-                                            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: tile.a.name
+                                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: tile.a.name
                                                    font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
                                             Rectangle { visible: !!tile.a.running; implicitWidth: 8; implicitHeight: 8; radius: 4; color: app.th.good
                                                         ToolTip.visible: rdma.containsMouse; ToolTip.text: "Running"
                                                         MouseArea { id: rdma; anchors.fill: parent; hoverEnabled: true } } }
-                                        Text { Layout.fillWidth: true; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap
+                                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; maximumLineCount: 2; wrapMode: Text.Wrap
                                                text: tile.a.installing ? "Adding from Flathub" : tile.ready ? tile.a.detail + " · " + tile.a.size_mb + " MB" : aa.liveDetail(tile.a)
                                                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                                     }
@@ -214,7 +214,7 @@ Item {
                     }
                 }
             }
-            Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: (aa.info && aa.info.note) || ""
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; text: (aa.info && aa.info.note) || ""
                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
         }
     }
@@ -224,7 +224,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 16
         width: urow.implicitWidth + 28; height: urow.implicitHeight + 16; radius: app.th.radius; color: app.th.text
         RowLayout { id: urow; anchors.centerIn: parent; spacing: 12
-            Text { text: aa.undoAi ? "AI use of " + aa.undoAi.name + ": " + aa.aiWords[aa.undoAi.now] + "." : ""
+            Text { textFormat: Text.PlainText; text: aa.undoAi ? "AI use of " + aa.undoAi.name + ": " + aa.aiWords[aa.undoAi.now] + "." : ""
                    font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.bg }
             Text { text: "Undo"; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Bold; color: app.th.bg; font.underline: true
                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -244,14 +244,14 @@ Item {
         background: Rectangle { color: app.th.card; radius: app.th.cardRadius; border.width: 1; border.color: app.th.line }
         contentItem: ColumnLayout {
                 spacing: 6
-                Text { visible: (aa.menuApp || {}).kind !== "os"; text: (aa.menuApp || {}).source || ""; font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
+                Text { textFormat: Text.PlainText; visible: (aa.menuApp || {}).kind !== "os"; text: (aa.menuApp || {}).source || ""; font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                 Btn { Layout.fillWidth: true; kind: "ghost"; text: (aa.menuApp || {}).pinned ? "Unpin from Deck" : "Pin to Deck"; onClicked: aa.pin(aa.menuApp) }
                 ColumnLayout { visible: (aa.menuApp || {}).kind !== "os"; Layout.fillWidth: true; spacing: 4
                     Text { text: "AI can use it"; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
                     SegPick { visible: !(aa.menuApp || {}).ai_fixed; small: true; value: (aa.menuApp || {}).ai || "ask"
                               options: [["allow", "Allowed"], ["ask", "Asks first"], ["never", "Never"]]
                               onPicked: function(v) { aa.setAi(aa.menuApp, v) } }
-                    Text { Layout.fillWidth: true; wrapMode: Text.Wrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
                            text: (aa.menuApp || {}).ai_fixed ? "It runs in Terminal, so the AI follows your rules in Terminal commands. Opening it asks you first."
                                : (aa.menuApp || {}).ai === "allow" ? "The AI opens " + (aa.menuApp || {}).name + " and works in it when you ask. The amber light shows while it does."
                                : (aa.menuApp || {}).ai === "never" ? "The AI never opens or controls " + (aa.menuApp || {}).name + "."
@@ -260,7 +260,7 @@ Item {
                 }
                 Btn { visible: (aa.menuApp || {}).kind !== "os"; Layout.fillWidth: true; kind: "ghost"; text: "What it can reach"; onClicked: aa.reach(aa.menuApp) }
                 Btn { visible: !!(aa.menuApp || {}).can_remove; Layout.fillWidth: true; kind: "ghost"; text: "Remove…"; onClicked: aa.removeIt(aa.menuApp) }
-                Text { visible: !(aa.menuApp || {}).can_remove && !!(aa.menuApp || {}).no_remove; Layout.fillWidth: true; wrapMode: Text.Wrap; text: (aa.menuApp || {}).no_remove || ""
+                Text { textFormat: Text.PlainText; visible: !(aa.menuApp || {}).can_remove && !!(aa.menuApp || {}).no_remove; Layout.fillWidth: true; wrapMode: Text.Wrap; text: (aa.menuApp || {}).no_remove || ""
                        font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
             }
     }
@@ -277,8 +277,8 @@ Item {
             RowLayout { spacing: 10
                 LineIcon { width: 28; height: 28; name: aa.addApp ? aa.addApp.icon : "apps" }
                 ColumnLayout { spacing: 0
-                    Text { text: aa.addApp ? "Add " + aa.addApp.name + "?" : ""; font.family: app.th.font; font.pixelSize: app.fs(16); font.weight: Font.Bold; color: app.th.text }
-                    Text { text: aa.addApp ? aa.addApp.detail : ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted } } }
+                    Text { textFormat: Text.PlainText; text: aa.addApp ? "Add " + aa.addApp.name + "?" : ""; font.family: app.th.font; font.pixelSize: app.fs(16); font.weight: Font.Bold; color: app.th.text }
+                    Text { textFormat: Text.PlainText; text: aa.addApp ? aa.addApp.detail : ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted } } }
             GridLayout { columns: 2; columnSpacing: 14; rowSpacing: 6; Layout.fillWidth: true
                 Repeater {
                     model: aa.addApp ? [["Download", "about " + aa.addApp.size_mb + " MB"], ["Comes from", "Flathub, the Flatpak app store"],
@@ -286,8 +286,8 @@ Item {
                                         ["AI can use it", "Asks you first each time. You can change it in the dots button."]] : []
                     delegate: Item { Layout.columnSpan: 2; Layout.fillWidth: true; implicitHeight: arow.implicitHeight
                         RowLayout { id: arow; width: parent.width; spacing: 14
-                            Text { Layout.preferredWidth: 120; text: modelData[0]; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
-                            Text { Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(13)
+                            Text { textFormat: Text.PlainText; Layout.preferredWidth: 120; text: modelData[0]; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(13)
                                    color: index === 3 && aa.addApp && aa.addApp.wide ? app.th.amber : app.th.text } } }
                 }
             }

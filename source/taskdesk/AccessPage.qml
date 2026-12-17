@@ -41,9 +41,9 @@ Item {
         Layout.fillWidth: true; spacing: 8
         ColumnLayout {
             Layout.fillWidth: true; spacing: 1
-            Text { Layout.fillWidth: true; elide: Text.ElideMiddle; text: acp.scopeText(gr.g)
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideMiddle; text: acp.scopeText(gr.g)
                    font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
-            Text { Layout.fillWidth: true; elide: Text.ElideRight
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight
                    text: (gr.g.standing ? "Every run, until you take it back" : gr.g.level === "always" ? "Always" : gr.g.level === "once" ? "Once" : "For this task") +
                          (gr.showTask && gr.g.task_title ? " · " + gr.g.task_title : "") + (gr.g.model ? " · " + gr.g.model : "") +
                          (gr.g.open_task && ["thinking", "running", "needs_you", "queued"].indexOf(gr.g.task_status) < 0
@@ -99,7 +99,7 @@ Item {
                     ColumnLayout {
                         width: parent.width; spacing: 6
                         Label2 { label: "Never offered to the AI" }
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap
                                text: acp.d.protected.join(", ")
                                font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
                     }
@@ -120,12 +120,12 @@ Item {
                         ScrollBar.vertical: ScrollBar {}
                         delegate: RowLayout {
                             width: ListView.view.width - 12; spacing: 10
-                            Text { text: Qt.formatTime(new Date(modelData.ts * 1000), "hh:mm:ss"); font.family: app.th.mono; font.pixelSize: app.fs(11); color: app.th.muted }
-                            Text { Layout.preferredWidth: 150; elide: Text.ElideRight; text: AskWords.activity(modelData.kind); font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.text }
-                            Text { Layout.fillWidth: true; elide: Text.ElideMiddle; maximumLineCount: 1
+                            Text { textFormat: Text.PlainText; text: Qt.formatTime(new Date(modelData.ts * 1000), "hh:mm:ss"); font.family: app.th.mono; font.pixelSize: app.fs(11); color: app.th.muted }
+                            Text { textFormat: Text.PlainText; Layout.preferredWidth: 150; elide: Text.ElideRight; text: AskWords.activity(modelData.kind); font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.text }
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideMiddle; maximumLineCount: 1
                                    text: String(modelData.detail || "").split(app.home + "/").join("~/").replace(/\s*\n\s*/g, " ")
                                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
-                            Text { text: modelData.outcome; font.family: app.th.font; font.pixelSize: app.fs(11)
+                            Text { textFormat: Text.PlainText; text: modelData.outcome; font.family: app.th.font; font.pixelSize: app.fs(11)
                                    color: modelData.outcome.indexOf("denied") >= 0 || modelData.outcome.indexOf("blocked") >= 0 ? app.th.danger : app.th.muted }
                         }
                     }

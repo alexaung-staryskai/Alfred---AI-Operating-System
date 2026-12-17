@@ -12,8 +12,8 @@ ColumnLayout {
         Layout.fillWidth: true; spacing: 10
         ColumnLayout {
             Layout.fillWidth: true; spacing: 1
-            Text { text: mo2.m.name + (mo2.m.recommended ? "   Recommended" : ""); font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.DemiBold; color: app.th.text }
-            Text { Layout.fillWidth: true; elide: Text.ElideRight
+            Text { textFormat: Text.PlainText; text: mo2.m.name + (mo2.m.recommended ? "   Recommended" : ""); font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.DemiBold; color: app.th.text }
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight
                    text: mo2.m.role + " " + mo2.m.size_h + " download. " + mo2.m.licence + "." + (mo2.m.fits ? "" : " Too big for this computer's memory.")
                    font.family: app.th.font; font.pixelSize: app.fs(12); color: mo2.m.fits ? app.th.muted : app.th.amberText }
         }
@@ -39,7 +39,7 @@ ColumnLayout {
             width: mo2.dl && mo2.dl.total ? parent.width * Math.min(1, mo2.dl.done / mo2.dl.total) : 0
         }
     }
-    Text {
+    Text { textFormat: Text.PlainText;
         visible: !!(mo2.dl && mo2.dl.state !== "done")
         Layout.fillWidth: true; wrapMode: Text.WordWrap
         text: !mo2.dl ? "" : mo2.dl.state === "error" ? mo2.dl.error :

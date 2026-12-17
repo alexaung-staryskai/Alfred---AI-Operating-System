@@ -77,7 +77,7 @@ Rectangle {
     ColumnLayout {
         id: col
         x: 10; y: 10; width: parent.width - 20; spacing: 4
-        Text {
+        Text { textFormat: Text.PlainText;
             Layout.fillWidth: true; Layout.leftMargin: 8; Layout.bottomMargin: 2
             text: app.th.up(qs.rows.length && qs.rows[0].kind === "open" ? "Opens without the AI model"
                             : qs.rows.length && (qs.rows[0].kind === "draft" || qs.rows[0].kind === "summary") ? "Writer"
@@ -109,9 +109,9 @@ Rectangle {
                     }
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 3
-                        Text { Layout.fillWidth: true; text: rw.r.title; elide: Text.ElideRight
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: rw.r.title; elide: Text.ElideRight
                                font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
-                        Text { Layout.fillWidth: true; text: rw.r.note; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: rw.r.note; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                         Flow {
                             Layout.fillWidth: true; Layout.topMargin: 3; spacing: 6
@@ -122,19 +122,19 @@ Rectangle {
                                     height: 22; width: stx.implicitWidth + 16
                                     radius: app.th.hud ? 2 : app.th.helm ? 3 : 11
                                     color: "transparent"; border.width: 1; border.color: app.th.line
-                                    Text { id: stx; anchors.centerIn: parent; text: (index + 1) + "  " + modelData
+                                    Text { textFormat: Text.PlainText; id: stx; anchors.centerIn: parent; text: (index + 1) + "  " + modelData
                                            font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.text }
                                 }
                             }
                         }
-                        Text { Layout.fillWidth: true; visible: rw.cur && !!rw.r.file; text: "Saves as " + (rw.r.file || "") + " in Documents"
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; visible: rw.cur && !!rw.r.file; text: "Saves as " + (rw.r.file || "") + " in Documents"
                                font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted; elide: Text.ElideRight }
                     }
                     Rectangle {
                         Layout.alignment: Qt.AlignTop; visible: rw.r.key !== ""
                         Layout.preferredHeight: 22; Layout.preferredWidth: kt.implicitWidth + 14
                         radius: app.th.hud ? 2 : 4; color: rw.cur ? app.th.primary : app.th.hover
-                        Text { id: kt; anchors.centerIn: parent; text: rw.r.key; font.family: app.th.font; font.pixelSize: app.fs(11)
+                        Text { textFormat: Text.PlainText; id: kt; anchors.centerIn: parent; text: rw.r.key; font.family: app.th.font; font.pixelSize: app.fs(11)
                                font.weight: Font.DemiBold; color: rw.cur ? app.th.inkAccent : app.th.text }
                     }
                 }

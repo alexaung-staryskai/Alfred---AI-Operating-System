@@ -92,9 +92,9 @@ Rectangle {
             id: col
             width: fl.width - 6; spacing: 8
             Label2 { label: dp.det.kicker; font.pixelSize: app.fs(11.5) }
-            Text { Layout.fillWidth: true; text: dp.det.title; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; maximumLineCount: 3; elide: Text.ElideRight
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: dp.det.title; wrapMode: Text.WrapAtWordBoundaryOrAnywhere; maximumLineCount: 3; elide: Text.ElideRight
                    font.family: app.th.font; font.pixelSize: app.fs(16.5); font.weight: Font.Bold; color: app.th.text }
-            Text { Layout.fillWidth: true; Layout.topMargin: -6; visible: text !== ""; text: dp.det.sub; wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; Layout.topMargin: -6; visible: text !== ""; text: dp.det.sub; wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
             Rectangle {
                 Layout.fillWidth: true; visible: dp.det.rows.length > 0
@@ -106,9 +106,9 @@ Rectangle {
                         model: dp.det.rows
                         delegate: Item {
                             width: rowsCol.width; height: rv.y + rv.implicitHeight + 7
-                            Text { id: rk; x: 10; y: 6; width: parent.width - 20; text: modelData[0]; elide: Text.ElideRight
+                            Text { textFormat: Text.PlainText; id: rk; x: 10; y: 6; width: parent.width - 20; text: modelData[0]; elide: Text.ElideRight
                                    font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
-                            Text { id: rv; x: 10; y: rk.y + rk.implicitHeight; width: parent.width - 20; text: modelData[1] || "—"
+                            Text { textFormat: Text.PlainText; id: rv; x: 10; y: rk.y + rk.implicitHeight; width: parent.width - 20; text: modelData[1] || "—"
                                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere; font.family: app.th.mono; font.pixelSize: app.fs(11.5); color: app.th.text }
                             Rectangle { visible: index < dp.det.rows.length - 1; anchors.bottom: parent.bottom; width: parent.width; height: 1; color: app.th.line }
                         }
@@ -120,7 +120,7 @@ Rectangle {
                 model: dp.det.list
                 delegate: Rectangle {
                     Layout.fillWidth: true; implicitHeight: lt.implicitHeight + 10; radius: app.th.radius; color: app.th.soft
-                    Text { id: lt; x: 8; y: 5; width: parent.width - 16; text: modelData; wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                    Text { textFormat: Text.PlainText; id: lt; x: 8; y: 5; width: parent.width - 16; text: modelData; wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                            font.family: app.th.mono; font.pixelSize: app.fs(11); color: app.th.text }
                 }
             }
@@ -135,11 +135,11 @@ Rectangle {
                         model: dp.det.may
                         delegate: Item {
                             width: mayCol.width; height: Math.max(mk.y + mk.implicitHeight + mv.implicitHeight, ms.implicitHeight) + 10
-                            Text { id: mk; x: 10; y: 5; width: parent.width - ms.width - 26; text: modelData[0]; elide: Text.ElideRight
+                            Text { textFormat: Text.PlainText; id: mk; x: 10; y: 5; width: parent.width - ms.width - 26; text: modelData[0]; elide: Text.ElideRight
                                    font.family: app.th.font; font.pixelSize: app.fs(11.5); font.weight: Font.DemiBold; color: app.th.text }
-                            Text { id: mv; x: 10; y: mk.y + mk.implicitHeight; width: mk.width; text: modelData[1]; wrapMode: Text.Wrap
+                            Text { textFormat: Text.PlainText; id: mv; x: 10; y: mk.y + mk.implicitHeight; width: mk.width; text: modelData[1]; wrapMode: Text.Wrap
                                    font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
-                            Text { id: ms; anchors.right: parent.right; anchors.rightMargin: 10; y: 5
+                            Text { textFormat: Text.PlainText; id: ms; anchors.right: parent.right; anchors.rightMargin: 10; y: 5
                                    text: (dp.mayColors[modelData[2]] || ["", ""])[0]
                                    font.family: app.th.font; font.pixelSize: app.fs(11.5); font.weight: Font.Bold
                                    color: (dp.mayColors[modelData[2]] || ["", app.th.muted])[1] }
@@ -148,7 +148,7 @@ Rectangle {
                     }
                 }
             }
-            Text { Layout.fillWidth: true; visible: dp.det.note !== ""; text: dp.det.note; wrapMode: Text.Wrap
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; visible: dp.det.note !== ""; text: dp.det.note; wrapMode: Text.Wrap
                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
         }
     }
@@ -174,13 +174,13 @@ Rectangle {
                 Layout.fillWidth: true; Layout.preferredWidth: 100; implicitHeight: 34; radius: app.th.radius
                 color: rmma.containsMouse ? app.th.dangerSoft : app.th.card
                 border.width: 1; border.color: app.th.danger
-                Text { anchors.centerIn: parent; text: app.th.up("Remove…"); font.family: app.th.font; font.pixelSize: app.fs(13)
+                Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: app.th.up("Remove…"); font.family: app.th.font; font.pixelSize: app.fs(13)
                        font.weight: Font.DemiBold; font.letterSpacing: app.th.caps ? 1 : 0; color: app.th.danger }
                 MouseArea { id: rmma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                             onClicked: dp.removeApp(btns.a) }
             }
         }
-        Text {
+        Text { textFormat: Text.PlainText;
             Layout.fillWidth: true; wrapMode: Text.Wrap
             text: btns.a.model ? (btns.a.why_not || "")
                 : btns.removable ? "Remove asks you first and shows which shared parts stay for other apps."

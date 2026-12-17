@@ -22,15 +22,15 @@ ColumnLayout {
         if (typeof app.goPage === "function") app.goPage(pg); else app.page = pg
         if (typeof app.showDesk === "function") app.showDesk()
     }
-    component Cell: Text {
+    component Cell: Text { textFormat: Text.PlainText;
         Layout.fillWidth: true; wrapMode: Text.WordWrap
         font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text
     }
-    component Head: Text {
+    component Head: Text { textFormat: Text.PlainText;
         font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; font.letterSpacing: 0.6; color: app.th.muted
     }
 
-    Text {
+    Text { textFormat: Text.PlainText;
         Layout.fillWidth: true; wrapMode: Text.WordWrap
         text: tu.tab === "skills" ? "The skill this task followed, and why it was picked. Read only."
             : tu.tab === "apps" ? "Apps this task opened, when, and whether you said OK. Read only."
@@ -51,10 +51,10 @@ ColumnLayout {
             radius: app.th.radius; color: app.th.soft
             ColumnLayout {
                 id: sc; x: 12; y: 10; width: parent.width - 24; spacing: 3
-                Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap
                        text: (modelData.name || "") + "  ·  " + (modelData.source === "yours" ? "your own skill" : "built in")
                        font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
-                Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap
                        text: (tu.t.understood ? "Understood as: " + tu.t.understood + ". " : "")
                              + ((modelData.words || []).length ? "Picked because your ask has the words " + modelData.words.map(function(w) { return "“" + w + "”" }).join(", ") + "."
                                                                : "Picked by the model from the skills that fit your ask.")
@@ -84,9 +84,9 @@ ColumnLayout {
                 Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: app.th.line }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 14
-                    Text { Layout.preferredWidth: 44; text: tu.hm(modelData.t); font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
+                    Text { textFormat: Text.PlainText; Layout.preferredWidth: 44; text: tu.hm(modelData.t); font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
                     Cell { text: (modelData.app || "") + (modelData.site ? " · " + modelData.site : "") }
-                    Text { Layout.preferredWidth: 170; wrapMode: Text.WordWrap; text: modelData.ok || ""
+                    Text { textFormat: Text.PlainText; Layout.preferredWidth: 170; wrapMode: Text.WordWrap; text: modelData.ok || ""
                            font.family: app.th.font; font.pixelSize: app.fs(13)
                            color: modelData.ok === "you said no" || modelData.ok === "blocked" ? app.th.amberText : app.th.text }
                 }
@@ -114,9 +114,9 @@ ColumnLayout {
                 Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: app.th.line }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 14
-                    Text { Layout.preferredWidth: 170; elide: Text.ElideRight; text: modelData.name || ""
+                    Text { textFormat: Text.PlainText; Layout.preferredWidth: 170; elide: Text.ElideRight; text: modelData.name || ""
                            font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.text }
-                    Text { Layout.preferredWidth: 50; text: String(modelData.times || 0)
+                    Text { textFormat: Text.PlainText; Layout.preferredWidth: 50; text: String(modelData.times || 0)
                            font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                     Cell { text: (modelData.words || "") + (modelData.detail ? ": " + modelData.detail : "")
                            color: modelData.results && (modelData.results.failed || modelData.results.blocked || modelData.results.policy || modelData.results.no) ? app.th.amberText : app.th.text }

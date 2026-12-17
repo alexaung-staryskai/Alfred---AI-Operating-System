@@ -197,7 +197,7 @@ Rectangle {
         activeFocusOnTab: true
         Accessible.role: Accessible.Button; Accessible.name: tip || label
         Keys.onReturnPressed: hit(); Keys.onSpacePressed: hit()
-        Text { id: tbl; anchors.centerIn: parent; text: tb.label; font.family: app.th.font; font.pixelSize: app.fs(13)
+        Text { textFormat: Text.PlainText; id: tbl; anchors.centerIn: parent; text: tb.label; font.family: app.th.font; font.pixelSize: app.fs(13)
                font.bold: tb.bold; font.italic: tb.italic; font.weight: tb.bold ? Font.Bold : Font.DemiBold
                color: tb.on ? app.th.inkAccent : app.th.text }
         MouseArea { id: tbm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tb.hit() }
@@ -256,7 +256,7 @@ Rectangle {
                 id: barRow
                 anchors.left: parent.left; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
                 anchors.leftMargin: 12; anchors.rightMargin: 8; spacing: 8
-                Text {
+                Text { textFormat: Text.PlainText;
                     Layout.fillWidth: true; wrapMode: Text.WordWrap
                     font.family: app.th.font; font.pixelSize: app.fs(13)
                     color: ed.error || ed.bar === "conflict" || ed.bar === "changed" ? app.th.amberText : app.th.text
@@ -348,7 +348,7 @@ Rectangle {
         Connections { target: area; function onTextChanged() { pvTimer.restart() } }
 
         // status line
-        Text {
+        Text { textFormat: Text.PlainText;
             Layout.fillWidth: true; elide: Text.ElideRight
             font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
             text: [ed.note ? "Memory note" : (ed.path ? ed.shortPath(ed.path) : "New page"),

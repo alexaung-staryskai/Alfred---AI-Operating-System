@@ -45,8 +45,8 @@ ColumnLayout {
                                until: "Sun 13 Dec, 09:10", note: "", hours: 24 }] }
     }
 
-    component Line: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
-    component Sub: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+    component Line: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+    component Sub: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
     component Dot: Rectangle { width: 9; height: 9; radius: 4.5; Layout.alignment: Qt.AlignVCenter }
 
     // ---- lessons waiting for you: "Save this lesson?"
@@ -67,9 +67,9 @@ ColumnLayout {
                     color: app.th.amberSoft; border.width: 1; border.color: app.th.amber
                     ColumnLayout {
                         id: wcol; x: 12; y: 12; width: parent.width - 24; spacing: 8
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold
                                color: app.th.amberText; text: "Skip " + wr.w.name + " for " + lp.hoursWords(lp.hoursOf(wr.w)) + "?" }
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.amberText
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.amberText
                                text: "Why: " + wr.w.why.charAt(0).toUpperCase() + wr.w.why.substring(1) + "." + (wr.w.task ? " It happened in the task “" + wr.w.task + "” at " + wr.w.when + "." : "") }
                         RowLayout {
                             spacing: 6

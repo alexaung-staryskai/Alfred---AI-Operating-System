@@ -82,15 +82,15 @@ ColumnLayout {
         if (what === "net-search-pw") ss.pwWait = "order"
     }
 
-    component Lab: Text { font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; font.letterSpacing: app.th.caps ? 1.2 : 0.6; color: app.th.muted }
-    component Line: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
-    component Sub: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+    component Lab: Text { textFormat: Text.PlainText; font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; font.letterSpacing: app.th.caps ? 1.2 : 0.6; color: app.th.muted }
+    component Line: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+    component Sub: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
     component Tag: Rectangle {
         property string text: ""
         property color ink: app.th.text
         property color fill: app.th.soft
         implicitWidth: tagT.implicitWidth + 14; implicitHeight: 20; radius: app.th.radius; color: fill; border.width: 1; border.color: app.th.line
-        Text { id: tagT; anchors.centerIn: parent; text: app.th.up(parent.text); font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; color: parent.ink }
+        Text { textFormat: Text.PlainText; id: tagT; anchors.centerIn: parent; text: app.th.up(parent.text); font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; color: parent.ink }
     }
     component Dot: Rectangle { width: 9; height: 9; radius: 4.5; Layout.alignment: Qt.AlignVCenter }
 
@@ -125,12 +125,12 @@ ColumnLayout {
                         id: rcol; x: 12; y: 10; width: parent.width - 24; spacing: 6
                         RowLayout {
                             Layout.fillWidth: true; spacing: 10
-                            Text { visible: row.s.on; text: String(row.pos + 1); font.family: app.th.mono; font.pixelSize: app.fs(15); font.weight: Font.Bold; color: app.th.text
+                            Text { textFormat: Text.PlainText; visible: row.s.on; text: String(row.pos + 1); font.family: app.th.mono; font.pixelSize: app.fs(15); font.weight: Font.Bold; color: app.th.text
                                    Layout.preferredWidth: 16 }
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 2
                                 RowLayout { spacing: 8
-                                    Text { text: row.s.name.charAt(0).toUpperCase() + row.s.name.substring(1); font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold; color: app.th.text }
+                                    Text { textFormat: Text.PlainText; text: row.s.name.charAt(0).toUpperCase() + row.s.name.substring(1); font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold; color: app.th.text }
                                     Tag { visible: !!row.s.suggested; text: "Suggested" }
                                     Tag { visible: !!row.s.resting; text: "Resting"; ink: app.th.amberText; fill: app.th.amberSoft } }
                                 Sub { text: row.s.note }

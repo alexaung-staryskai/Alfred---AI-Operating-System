@@ -71,7 +71,7 @@ Panel {
                 }
             }
         }
-        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: fp.strengthWords
+        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: fp.strengthWords
                font.family: app.th.font; font.pixelSize: app.fs(12.5); color: app.th.muted }
         Text { Layout.topMargin: 2; text: "Type it again"; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold
                color: app.th.text }
@@ -84,7 +84,7 @@ Panel {
                    text: "Write it down somewhere safe. If you forget it, you can't change locked settings until you reset it from the boot menu, which needs the computer in front of you."
                    font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.amberText }
         }
-        Text { visible: fp.err !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: fp.err
+        Text { textFormat: Text.PlainText; visible: fp.err !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: fp.err
                font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.danger }
         Btn { Layout.alignment: Qt.AlignRight; text: fp.busy ? "Saving..." : "Save password"; kind: "primary"
               enabled: fp.canSave; opacity: enabled ? 1 : 0.55; onClicked: fp.save() }

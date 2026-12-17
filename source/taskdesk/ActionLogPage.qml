@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
 import "taskwords.js" as Words
+import "esc.js" as Esc
 
 // Action log: everything the AI did, who allowed it, and Undo where the change can be put back.
 Item {
@@ -163,14 +164,14 @@ Item {
         border.width: 1; border.color: on ? app.th.primary : app.th.line
         Row {
             id: fr; anchors.centerIn: parent; spacing: 6
-            Text { text: app.th.up(fb.text); font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; font.letterSpacing: app.th.caps ? 0.8 : 0
+            Text { textFormat: Text.PlainText; text: app.th.up(fb.text); font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; font.letterSpacing: app.th.caps ? 0.8 : 0
                    color: fb.on ? app.th.inkAccent : app.th.text }
-            Text { text: fb.n; anchors.verticalCenter: parent.verticalCenter; font.family: app.th.font; font.pixelSize: app.fs(11); opacity: 0.75
+            Text { textFormat: Text.PlainText; text: fb.n; anchors.verticalCenter: parent.verticalCenter; font.family: app.th.font; font.pixelSize: app.fs(11); opacity: 0.75
                    color: fb.on ? app.th.inkAccent : app.th.text }
         }
         MouseArea { id: fma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: fb.clicked() }
     }
-    component Cell: Text {
+    component Cell: Text { textFormat: Text.PlainText;
         font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted; elide: Text.ElideRight
         Layout.alignment: Qt.AlignVCenter
     }
@@ -202,14 +203,14 @@ Item {
                         Row {
                             visible: !tile.narrow
                             anchors.verticalCenter: parent.verticalCenter; x: 12; spacing: 8
-                            Text { text: modelData[0]; font.family: app.th.font; font.pixelSize: app.fs(22); font.weight: Font.Bold; color: app.th.text }
-                            Text { anchors.baseline: parent.children[0].baseline; text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                            Text { textFormat: Text.PlainText; text: modelData[0]; font.family: app.th.font; font.pixelSize: app.fs(22); font.weight: Font.Bold; color: app.th.text }
+                            Text { textFormat: Text.PlainText; anchors.baseline: parent.children[0].baseline; text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                         }
                         Column {
                             visible: tile.narrow
                             anchors.verticalCenter: parent.verticalCenter; x: 10; width: parent.width - 16
-                            Text { text: modelData[0]; font.family: app.th.font; font.pixelSize: app.fs(20); font.weight: Font.Bold; color: app.th.text }
-                            Text { width: parent.width; elide: Text.ElideRight; text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
+                            Text { textFormat: Text.PlainText; text: modelData[0]; font.family: app.th.font; font.pixelSize: app.fs(20); font.weight: Font.Bold; color: app.th.text }
+                            Text { textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight; text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                         }
                     }
                 }
@@ -232,7 +233,7 @@ Item {
                 Btn { small: true; text: "Export"; onClicked: al.exportLog() }   // what the page shows, as a CSV file in Documents
                 Btn { small: true; text: al.narrow ? "Check" : "Check the log"; onClicked: al.checkSeal() }
                 Item { Layout.fillWidth: true; Layout.minimumWidth: 0 }
-                Text { visible: al.total > al.rows.length; elide: Text.ElideRight; Layout.maximumWidth: 260
+                Text { textFormat: Text.PlainText; visible: al.total > al.rows.length; elide: Text.ElideRight; Layout.maximumWidth: 260
                        text: "Showing the newest " + al.rows.length + " of " + al.total + ". Narrow the dates or search to see older ones; Export saves them all."
                        wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
             }
@@ -248,7 +249,7 @@ Item {
                             anchors.fill: parent; anchors.leftMargin: 15; anchors.rightMargin: 12; spacing: 8
                             Repeater {
                                 model: [["Time", 54], ["", 26], ["What", -1], ["Task", al.taskW], ["Allowed", al.howW], ["", 84]]
-                                Text { visible: !(al.narrow && index === 3); Layout.preferredWidth: modelData[1] > 0 ? modelData[1] : -1; Layout.fillWidth: modelData[1] < 0
+                                Text { textFormat: Text.PlainText; visible: !(al.narrow && index === 3); Layout.preferredWidth: modelData[1] > 0 ? modelData[1] : -1; Layout.fillWidth: modelData[1] < 0
                                        text: modelData[0].toUpperCase(); font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.Bold
                                        font.letterSpacing: 0.6; color: app.th.muted }
                             }
@@ -269,14 +270,14 @@ Item {
                             RowLayout {
                                 anchors.fill: parent; anchors.leftMargin: 15; anchors.rightMargin: 12; spacing: 8
                                 Cell { Layout.preferredWidth: 54; text: al.when(modelData.ts); font.family: app.th.mono }
-                                Text { Layout.preferredWidth: 26; text: al.icon(modelData); font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold
+                                Text { textFormat: Text.PlainText; Layout.preferredWidth: 26; text: al.icon(modelData); font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold
                                        color: al.iconColor(modelData); horizontalAlignment: Text.AlignHCenter }
                                 ColumnLayout {
                                     Layout.fillWidth: true; spacing: 1
-                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: al.tilde(modelData.summary)
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: al.tilde(modelData.summary)
                                            font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text
                                            font.strikeout: !!modelData.undone }
-                                    Text { Layout.fillWidth: true; elide: Text.ElideRight
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight
                                            text: al.kindLabel(modelData.kind) + (modelData.undo_note && !modelData.undone ? " · No undo: " + modelData.undo_note.charAt(0).toLowerCase() + modelData.undo_note.slice(1) : "")
                                            font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                                 }
@@ -289,7 +290,7 @@ Item {
                             MouseArea { id: rma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                         onClicked: { al.sel = modelData.id; al.asking = false } }
                         }
-                        Text { visible: al.loaded && al.shown.length === 0; x: 16; y: 16; width: lv.width - 32; wrapMode: Text.WordWrap
+                        Text { textFormat: Text.PlainText; visible: al.loaded && al.shown.length === 0; x: 16; y: 16; width: lv.width - 32; wrapMode: Text.WordWrap
                                text: al.q.trim() || al.group !== "all" ? "Nothing in the log matches." : "Nothing in the log yet. When a task saves, moves or runs something, it shows here."
                                font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                     }
@@ -307,23 +308,23 @@ Item {
                     Layout.fillWidth: true; stripe: al.cur ? al.iconColor(al.cur) : app.th.c1
                     ColumnLayout {
                         width: parent.width; spacing: 8
-                        Text { visible: !al.cur; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: al.loaded ? "Pick an action to see it here." : "Reading the log…"
+                        Text { textFormat: Text.PlainText; visible: !al.cur; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: al.loaded ? "Pick an action to see it here." : "Reading the log…"
                                font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                         RowLayout {
                             visible: !!al.cur; Layout.fillWidth: true; spacing: 8
-                            Text { Layout.alignment: Qt.AlignTop; text: al.cur ? al.icon(al.cur) : ""; font.family: app.th.font; font.pixelSize: app.fs(18); font.weight: Font.Bold
+                            Text { textFormat: Text.PlainText; Layout.alignment: Qt.AlignTop; text: al.cur ? al.icon(al.cur) : ""; font.family: app.th.font; font.pixelSize: app.fs(18); font.weight: Font.Bold
                                    color: al.cur ? al.iconColor(al.cur) : app.th.muted }
-                            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: al.cur ? al.tilde(al.cur.summary) : ""
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: al.cur ? al.tilde(al.cur.summary) : ""
                                    font.family: app.th.font; font.pixelSize: app.fs(17); font.weight: Font.Bold; color: app.th.text }
                         }
                         GridLayout {
                             visible: !!al.cur; Layout.fillWidth: true; columns: 2; columnSpacing: 8; rowSpacing: 4
                             Cell { Layout.preferredWidth: 86; text: "Kind"; font.pixelSize: app.fs(13) }
-                            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: al.cur ? al.kindLabel(al.cur.kind) : ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: al.cur ? al.kindLabel(al.cur.kind) : ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                             Cell { Layout.preferredWidth: 86; text: "When"; font.pixelSize: app.fs(13) }
-                            Text { Layout.fillWidth: true; text: al.cur ? al.whenLong(al.cur.ts) : ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: al.cur ? al.whenLong(al.cur.ts) : ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                             Cell { Layout.preferredWidth: 86; text: "Task"; font.pixelSize: app.fs(13) }
-                            Text { Layout.fillWidth: true; elide: Text.ElideRight
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight
                                    readonly property bool linked: !!al.cur && !!al.cur.task_id && app.taskById(al.cur.task_id).id !== undefined
                                    text: al.cur ? (al.cur.task_title || "None: done by you") : ""
                                    font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: linked ? Font.DemiBold : Font.Normal
@@ -331,7 +332,7 @@ Item {
                                    MouseArea { anchors.fill: parent; enabled: parent.linked; cursorShape: parent.linked ? Qt.PointingHandCursor : Qt.ArrowCursor
                                                onClicked: app.openDetails(al.cur.task_id) } }
                             Cell { Layout.preferredWidth: 86; text: "Allowed"; font.pixelSize: app.fs(13) }
-                            Text { Layout.fillWidth: true; text: al.cur ? al.who(al.cur) : ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: al.cur ? al.who(al.cur) : ""; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                         }
                         Rectangle {
                             visible: !!al.cur && !!al.cur.detail
@@ -340,7 +341,7 @@ Item {
                             ScrollView {
                                 anchors.fill: parent; anchors.margins: 8; clip: true
                                 contentWidth: availableWidth
-                                Text { id: dt; width: parent.width; wrapMode: Text.WrapAnywhere; text: al.cur ? al.tilde(al.cur.detail) : ""
+                                Text { textFormat: Text.PlainText; id: dt; width: parent.width; wrapMode: Text.WrapAnywhere; text: al.cur ? al.tilde(al.cur.detail) : ""
                                        font.family: al.cur && /^(---|@@|\+|-)/m.test(al.cur.detail || "") ? app.th.mono : app.th.font
                                        font.pixelSize: app.fs(12); color: app.th.text }
                             }
@@ -353,14 +354,14 @@ Item {
                             color: app.th.amberSoft; border.width: 1; border.color: app.th.amber
                             ColumnLayout {
                                 id: ua; x: 12; y: 10; width: parent.width - 24; spacing: 8
-                                Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: al.cur ? al.undoAsk(al.cur) : ""
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: al.cur ? al.undoAsk(al.cur) : ""
                                        font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.amberText }
                                 RowLayout { spacing: 8
                                     Btn { small: true; kind: "primary"; text: al.undoing ? "Undoing…" : "Undo"; enabled2: !al.undoing; onClicked: al.undo() }
                                     Btn { small: true; text: "Keep it"; onClicked: al.asking = false } }
                             }
                         }
-                        Text { visible: !!al.cur && !al.cur.can_undo; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: al.cur ? al.noUndo(al.cur) : ""
+                        Text { textFormat: Text.PlainText; visible: !!al.cur && !al.cur.can_undo; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: al.cur ? al.noUndo(al.cur) : ""
                                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                     }
                 }
@@ -375,7 +376,7 @@ Item {
                                     ["Checked tool calls:", "each request from the model is checked against the tool's form. A broken one gets one repair try; if it still fails, nothing runs."],
                                     ["Outside text is data:", "words from web pages, mail and files can't start actions. After a task reads them, saves and web use ask every time."]]
                             Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; textFormat: Text.StyledText
-                                   text: "<b><font color='" + app.th.text + "'>" + modelData[0] + "</font></b> " + modelData[1]
+                                   text: "<b><font color='" + app.th.text + "'>" + Esc.esc(modelData[0]) + "</font></b> " + Esc.esc(modelData[1])
                                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                         }
                     }

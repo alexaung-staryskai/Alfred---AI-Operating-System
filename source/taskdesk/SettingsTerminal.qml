@@ -27,8 +27,8 @@ ColumnLayout {
     onVisibleChanged: if (visible) load()
     Component.onCompleted: if (visible) load()
 
-    component Line: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text }
-    component Sub: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12.5); color: app.th.muted }
+    component Line: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text }
+    component Sub: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12.5); color: app.th.muted }
 
     // ---- who can change this
     Panel {
@@ -85,7 +85,7 @@ ColumnLayout {
                                 Rectangle { anchors.centerIn: parent; width: 8; height: 8; radius: 4; visible: parent.parent.cur; color: app.th.primary } }
                     ColumnLayout {
                         id: fcol; x: 40; y: 10; width: parent.width - 52; spacing: 2
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: modelData[1] + (modelData[0] === "offer" ? "  (default)" : "")
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: modelData[1] + (modelData[0] === "offer" ? "  (default)" : "")
                                font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: parent.parent.cur ? Font.DemiBold : Font.Normal; color: app.th.text }
                         Sub { text: modelData[2] }
                     }
@@ -113,7 +113,7 @@ ColumnLayout {
                     Rectangle {
                         Layout.fillWidth: true; implicitHeight: cmdText.implicitHeight + 14; radius: app.th.radius; color: app.th.codeBg
                         border.width: 1; border.color: app.th.line
-                        Text { id: cmdText; x: 10; y: 7; width: parent.width - 20; wrapMode: Text.WrapAnywhere; text: modelData
+                        Text { textFormat: Text.PlainText; id: cmdText; x: 10; y: 7; width: parent.width - 20; wrapMode: Text.WrapAnywhere; text: modelData
                                font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.text }
                     }
                     Btn { small: true; kind: "ghost"; text: "Remove"; enabled2: ts.busy === ""

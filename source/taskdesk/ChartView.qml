@@ -18,7 +18,7 @@ Rectangle {
         return (Math.round(v * 100) / 100).toString()
     }
 
-    Text {
+    Text { textFormat: Text.PlainText;
         id: ttl
         x: 12; y: 10; width: parent.width - 24
         text: app.th.up(cv.c.title || "")
@@ -99,7 +99,7 @@ Rectangle {
             }
         }
     }
-    Text {
+    Text { textFormat: Text.PlainText;
         x: 12; anchors.bottom: parent.bottom; anchors.bottomMargin: 7; width: parent.width - 24
         text: "From " + (cv.c.src || "what the AI read") + " · drawn on this computer"
         font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted; elide: Text.ElideRight

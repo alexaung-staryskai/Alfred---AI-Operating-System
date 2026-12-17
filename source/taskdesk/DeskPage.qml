@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Basic
+import "esc.js" as Esc
 
 // Desk: one desk, several views. The switch in the top bar picks Home (v0.5, the first screen),
 // Dashboard (pinned answers), Deck (the status dial) or History. (v0.8: the Map is gone; the Home ring draws links.)
@@ -60,7 +61,7 @@ Item {
                             var st = desk.ip.steps || [], cur = desk.ip.step_index !== undefined ? desk.ip.step_index : st.indexOf(desk.ip.step), out = []
                             for (var i = 0; i < st.length; i++) {
                                 var c = i < cur ? app.th.good : i === cur ? app.th.text : app.th.muted
-                                var t = (i < cur ? "✓ " : i === cur ? "● " : "○ ") + st[i]
+                                var t = (i < cur ? "✓ " : i === cur ? "● " : "○ ") + Esc.esc(st[i])
                                 out.push("<font color='" + c + "'>" + (i === cur ? "<b>" + t + "</b>" : t) + "</font>")
                             }
                             return out.join("&nbsp;&nbsp;&nbsp; ")

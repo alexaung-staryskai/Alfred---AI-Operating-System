@@ -6,6 +6,7 @@ import QtQuick.Controls.Basic
 Item {
     id: skp
     function openWizard(n) { panel.openWizard(n) }   // n: test pictures only, open at step n with an example filled in
+    function showYours() { panel.src = "yours" }       // test pictures only: just your own skills
     ScrollView {
         anchors.fill: parent; anchors.margins: 18; clip: true
         contentWidth: availableWidth

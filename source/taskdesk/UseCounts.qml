@@ -15,7 +15,7 @@ Row {
         delegate: Row {
             spacing: 4
             Text { visible: index > 0; text: "·"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
-            Text {
+            Text { textFormat: Text.PlainText;
                 text: modelData[1] + " " + modelData[2] + (modelData[1] === 1 ? "" : "s")
                 font.family: app.th.font; font.pixelSize: app.fs(12); font.underline: cma.containsMouse; color: app.th.muted
                 MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor

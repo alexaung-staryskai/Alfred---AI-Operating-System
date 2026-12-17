@@ -70,12 +70,12 @@ ColumnLayout {
         }
     }
 
-    component Sub: Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
-    component Lab: Text { font.family: app.th.font; font.pixelSize: app.fs(12.5); font.weight: Font.DemiBold; color: app.th.text; text: app.th.up(t); property string t: "" }
+    component Sub: Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+    component Lab: Text { textFormat: Text.PlainText; font.family: app.th.font; font.pixelSize: app.fs(12.5); font.weight: Font.DemiBold; color: app.th.text; text: app.th.up(t); property string t: "" }
     component Pill: Rectangle {
         property string t: ""; property color ink: app.th.muted
         implicitWidth: pl.implicitWidth + 16; implicitHeight: 22; radius: 11; color: app.th.soft; border.width: 1; border.color: ink
-        Text { id: pl; anchors.centerIn: parent; text: parent.t; font.family: app.th.font; font.pixelSize: app.fs(11.5); font.weight: Font.DemiBold; color: parent.ink }
+        Text { textFormat: Text.PlainText; id: pl; anchors.centerIn: parent; text: parent.t; font.family: app.th.font; font.pixelSize: app.fs(11.5); font.weight: Font.DemiBold; color: parent.ink }
     }
     function tone(then) { return then === "block" ? app.th.danger : then === "ask" ? app.th.amberText : then === "local" ? app.th.good : app.th.accent }
 
@@ -86,7 +86,7 @@ ColumnLayout {
         RowLayout {
             id: tr; x: 14; y: 10; width: parent.width - 28; spacing: 10
             LineIcon { width: 18; height: 18; name: "lock"; ink: pg.busy ? app.th.amberText : app.th.good }
-            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13)
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.family: app.th.font; font.pixelSize: app.fs(13)
                    color: pg.busy ? app.th.text : pg.msgBad ? app.th.danger : app.th.text
                    text: pg.busy ? "Waiting for the system password box. Type your computer password there; the AI can't see it or press its buttons."
                          : pg.msg !== "" ? pg.msg
@@ -113,7 +113,7 @@ ColumnLayout {
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 3
                             RowLayout { spacing: 8; Layout.fillWidth: true
-                                Text { text: modelData.name; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold
+                                Text { textFormat: Text.PlainText; text: modelData.name; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold
                                        color: modelData.on ? app.th.text : app.th.muted; elide: Text.ElideRight; Layout.maximumWidth: 330 }
                                 Pill { t: modelData.then_short; ink: modelData.on ? pg.tone(modelData.then) : app.th.muted } }
                             Sub { text: modelData.summary + (modelData.scope_words && modelData.scope_words !== "Everything" ? " · " + modelData.scope_words : "") }
@@ -133,7 +133,7 @@ ColumnLayout {
             Layout.fillWidth: true; Layout.preferredWidth: 10; Layout.alignment: Qt.AlignTop; stripe: app.th.c4
             ColumnLayout {
                 width: parent.width; spacing: 10
-                Text { Layout.fillWidth: true; text: pg.isNew ? "New policy" : "Edit policy"; font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold; color: app.th.text }
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: pg.isNew ? "New policy" : "Edit policy"; font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold; color: app.th.text }
                 Sub { visible: !!pg.ed && !pg.isNew && !!pg.ed.starter; text: "A starter policy. You can change it, turn it off or delete it." }
                 Lab { t: "Name" }
                 Field { Layout.fillWidth: true; text: pg.ed ? pg.ed.name : ""; maximumLength: 80; placeholder: "For example: Falcon stays secret"
@@ -145,7 +145,7 @@ ColumnLayout {
                             readonly property bool on: !!pg.ed && pg.ed.when === modelData.id
                             width: wl.implicitWidth + 20; height: 30; radius: app.th.radius
                             color: on ? app.th.primary : app.th.button; border.width: 1; border.color: on ? app.th.primary : app.th.line
-                            Text { id: wl; anchors.centerIn: parent; text: modelData.label; font.family: app.th.font; font.pixelSize: app.fs(12.5)
+                            Text { textFormat: Text.PlainText; id: wl; anchors.centerIn: parent; text: modelData.label; font.family: app.th.font; font.pixelSize: app.fs(12.5)
                                    color: parent.on ? app.th.inkAccent : app.th.text }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pg.setEd("when", modelData.id) } } } }
                 Field { Layout.fillWidth: true; text: pg.ed ? pg.ed.what : ""; maximumLength: 300
@@ -160,8 +160,8 @@ ColumnLayout {
                             Layout.fillWidth: true; implicitHeight: tc.implicitHeight + 14; radius: app.th.radius
                             color: on ? app.th.soft : app.th.card; border.width: on ? 2 : 1; border.color: on ? pg.tone(modelData.id) : app.th.line
                             ColumnLayout { id: tc; x: 10; y: 7; width: parent.width - 20; spacing: 1
-                                Text { text: modelData.label; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
-                                Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: modelData.about; font.family: app.th.font; font.pixelSize: app.fs(11.5); color: app.th.muted } }
+                                Text { textFormat: Text.PlainText; text: modelData.label; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: modelData.about; font.family: app.th.font; font.pixelSize: app.fs(11.5); color: app.th.muted } }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pg.setEd("then", modelData.id) } } } }
                 Lab { t: "Applies to" }
                 Flow { Layout.fillWidth: true; spacing: 6
@@ -170,7 +170,7 @@ ColumnLayout {
                             readonly property bool on: !!pg.ed && (pg.ed.scope || ["all"]).indexOf(modelData.id) >= 0
                             width: sl2.implicitWidth + 20; height: 28; radius: 14
                             color: on ? app.th.primary : app.th.button; border.width: 1; border.color: on ? app.th.primary : app.th.line
-                            Text { id: sl2; anchors.centerIn: parent; text: modelData.label; font.family: app.th.font; font.pixelSize: app.fs(12)
+                            Text { textFormat: Text.PlainText; id: sl2; anchors.centerIn: parent; text: modelData.label; font.family: app.th.font; font.pixelSize: app.fs(12)
                                    color: parent.on ? app.th.inkAccent : app.th.text }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: pg.toggleScope(modelData.id) } } } }
                 Lab { t: "Try a prompt" }
@@ -184,7 +184,7 @@ ColumnLayout {
                     Layout.fillWidth: true; implicitHeight: trc.implicitHeight + 16; radius: app.th.radius
                     color: app.th.codeBg; border.width: 1; border.color: pg.tryRes && pg.tryRes.match ? pg.tone(pg.ed ? pg.ed.then : "") : app.th.line
                     ColumnLayout { id: trc; x: 10; y: 8; width: parent.width - 20; spacing: 3
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: pg.tryRes ? pg.tryRes.head : ""; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: pg.tryRes ? pg.tryRes.head : ""; font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold
                                color: pg.tryRes && pg.tryRes.match ? pg.tone(pg.ed ? pg.ed.then : "") : app.th.text }
                         Sub { text: pg.tryRes ? pg.tryRes.text : ""; color: app.th.text }
                         Sub { visible: !!(pg.tryRes && pg.tryRes.masked); text: pg.tryRes && pg.tryRes.masked ? "The AI would read: " + pg.tryRes.masked : "" }
