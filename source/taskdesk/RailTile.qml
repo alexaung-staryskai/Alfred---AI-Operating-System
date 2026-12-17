@@ -31,10 +31,10 @@ Item {
             x: parent.width - width / 2 - 4; y: -6
             width: Math.max(18, bt.implicitWidth + 8); height: 18; radius: 9
             color: tl.badgeColor
-            Text { id: bt; anchors.centerIn: parent; text: tl.badge; font.family: app.th.font; font.pixelSize: 11; font.weight: Font.Bold; color: tl.badgeInk }
+            Text { textFormat: Text.PlainText; id: bt; anchors.centerIn: parent; text: tl.badge; font.family: app.th.font; font.pixelSize: 11; font.weight: Font.Bold; color: tl.badgeInk }
         }
     }
-    Text {
+    Text { textFormat: Text.PlainText;
         anchors.top: box.bottom; anchors.topMargin: 3; anchors.horizontalCenter: parent.horizontalCenter
         width: parent.width - 2; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
         text: tl.cap; font.family: app.th.font; font.pixelSize: 11; color: app.th.muted

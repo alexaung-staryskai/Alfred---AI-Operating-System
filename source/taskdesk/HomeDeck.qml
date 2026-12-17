@@ -233,8 +233,8 @@ Item {
                 Rectangle { visible: pl.glyph === "done"; anchors.centerIn: parent; width: 12; height: 12; radius: 6; color: app.th.good
                             Text { anchors.centerIn: parent; text: "✓"; font.pixelSize: 8; font.weight: Font.Bold; color: app.th.inkGood } }
             }
-            Text { text: pl.text; anchors.verticalCenter: parent.verticalCenter; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
-            Text { visible: pl.n !== ""; text: pl.n; anchors.verticalCenter: parent.verticalCenter; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
+            Text { textFormat: Text.PlainText; text: pl.text; anchors.verticalCenter: parent.verticalCenter; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
+            Text { textFormat: Text.PlainText; visible: pl.n !== ""; text: pl.n; anchors.verticalCenter: parent.verticalCenter; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.muted }
         }
         MouseArea { id: pma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: pl.clicked() }
     }
@@ -370,7 +370,7 @@ Item {
                                 border.width: modelData[0] === "need" ? 2.5 : modelData[0] === "hollow" ? 2 : modelData[0] === "app" ? 1 : 0
                                 border.color: modelData[0] === "need" ? app.th.amber : modelData[0] === "hollow" ? app.th.muted : app.th.line
                             }
-                            Text { anchors.verticalCenter: parent.verticalCenter; text: modelData[1]
+                            Text { textFormat: Text.PlainText; anchors.verticalCenter: parent.verticalCenter; text: modelData[1]
                                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                         }
                     }
@@ -395,7 +395,7 @@ Item {
                     delegate: Rectangle {
                         Layout.fillWidth: true; Layout.preferredHeight: 40; Layout.topMargin: 4
                         radius: app.th.radius; color: stma2.containsMouse ? app.th.hover : app.th.soft; border.width: 1; border.color: app.th.line
-                        Text { x: 12; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 24; elide: Text.ElideRight; text: modelData
+                        Text { textFormat: Text.PlainText; x: 12; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 24; elide: Text.ElideRight; text: modelData
                                font.family: app.th.font; font.pixelSize: app.fs(14); color: app.th.text }
                         MouseArea { id: stma2; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                                     onClicked: index === 1 ? app.fillBox("Summarise ") : app.ask(modelData) }
@@ -414,9 +414,9 @@ Item {
         radius: app.th.radius; color: app.th.card; border.width: 1; border.color: app.th.line
         RowLayout {
             id: hrow; anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 6; spacing: 10
-            Text { text: app.th.up("Your agent"); font.family: app.th.font; font.pixelSize: app.fs(16); font.weight: Font.Bold
+            Text { textFormat: Text.PlainText; text: app.th.up("Your agent"); font.family: app.th.font; font.pixelSize: app.fs(16); font.weight: Font.Bold
                    font.letterSpacing: app.th.caps ? 1.5 : 0; color: app.th.text }
-            Text { Layout.fillWidth: true; Layout.maximumWidth: 420; elide: Text.ElideRight; text: hm.cview === "rings" ? ring.sub : hm.agentLine
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; Layout.maximumWidth: 420; elide: Text.ElideRight; text: hm.cview === "rings" ? ring.sub : hm.agentLine
                    font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
             Rectangle {
                 implicitWidth: cvRow.implicitWidth + 6; implicitHeight: 30; radius: app.th.radius
@@ -435,7 +435,7 @@ Item {
                             Accessible.role: Accessible.PageTab; Accessible.name: modelData[1]; Accessible.checked: on
                             Keys.onReturnPressed: hm.cview = modelData[0]
                             Keys.onSpacePressed: hm.cview = modelData[0]
-                            Text { id: cvl; anchors.centerIn: parent; text: app.th.up(modelData[1]); font.family: app.th.font; font.pixelSize: app.fs(12)
+                            Text { textFormat: Text.PlainText; id: cvl; anchors.centerIn: parent; text: app.th.up(modelData[1]); font.family: app.th.font; font.pixelSize: app.fs(12)
                                    font.weight: parent.on ? Font.Bold : Font.Normal; color: app.th.text }
                             MouseArea { id: cvma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: hm.cview = modelData[0] }
                         }
@@ -452,7 +452,7 @@ Item {
         radius: app.th.radius; color: app.th.card; border.width: 1; border.color: app.th.line
         RowLayout {
             id: wrow; anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
-            Text { Layout.fillWidth: true; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted
                    text: { var w = (hm.graph || {}).window; if (!w) return ""; return w.words + (w.left_off > 0 ? " · " + w.left_off + " older left off" : "") } }
             Link { visible: (((hm.graph || {}).window || {}).failed || 0) > 0
                    text: ((hm.graph || {}).window || {}).failed + " didn't finish"
@@ -490,7 +490,7 @@ Item {
                        font.family: app.th.mono; font.pixelSize: 16; font.weight: Font.DemiBold; color: app.th.text
                        Timer { interval: 1000; running: hm.visible && !leftRail.open; repeat: true; triggeredOnStart: true
                                onTriggered: { var s = Qt.formatTime(new Date(), "hh:mm"); if (slimClock.text !== s) slimClock.text = s } } }
-                Text { anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(new Date(), "ddd d")
+                Text { textFormat: Text.PlainText; anchors.horizontalCenter: parent.horizontalCenter; text: Qt.formatDate(new Date(), "ddd d")
                        font.family: app.th.font; font.pixelSize: 11; color: app.th.muted }
             }
             Rectangle { anchors.horizontalCenter: parent.horizontalCenter; width: 32; height: 1; color: app.th.line }
@@ -513,7 +513,7 @@ Item {
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 0
                         Lab { text: app.th.up("Today") }
-                        Text { Layout.fillWidth: true; elide: Text.ElideRight
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight
                                text: hm.today.date_line || Qt.formatDate(new Date(), "dddd d MMMM yyyy")
                                font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                         Text {
@@ -524,7 +524,7 @@ Item {
                         Flow {
                             Layout.fillWidth: true; spacing: 0
                             readonly property var started: (app.st.session || {}).started || hm.today.started
-                            Text { visible: !!parent.started; text: "Svareon started at " + (typeof parent.started === "number" ? app.hm(parent.started) : parent.started) + " · "
+                            Text { textFormat: Text.PlainText; visible: !!parent.started; text: "Svareon started at " + (typeof parent.started === "number" ? app.hm(parent.started) : parent.started) + " · "
                                    font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                             Link { text: "see this session"; font.pixelSize: app.fs(13); onClicked: app.showInHistory("", "", "session") }
                         }
@@ -536,8 +536,8 @@ Item {
                             model: (hm.today.coming || []).slice(0, 4)
                             delegate: RowLayout {
                                 Layout.fillWidth: true; spacing: 10
-                                Text { Layout.preferredWidth: 46; text: modelData.time || ""; elide: Text.ElideRight; font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.muted }
-                                Text { Layout.fillWidth: true; text: modelData.title || ""; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
+                                Text { textFormat: Text.PlainText; Layout.preferredWidth: 46; text: modelData.time || ""; elide: Text.ElideRight; font.family: app.th.mono; font.pixelSize: app.fs(13); color: app.th.muted }
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: modelData.title || ""; elide: Text.ElideRight; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                             }
                         }
                         Text { visible: !(hm.today.coming || []).length; text: "Nothing on your calendar today."
@@ -560,14 +560,14 @@ Item {
                                     Rectangle { anchors.bottom: dl.top; anchors.bottomMargin: 3; width: parent.width; radius: 3
                                                 height: Math.max(3, (wk.n || 0) / wkRow.mx * (parent.height - dl.height - 6))
                                                 color: parent.isToday ? app.th.primary : (app.th.aurora ? "#2A4B72" : app.th.dark ? "#3a3229" : "#cfc8bb") }
-                                    Text { id: dl; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
+                                    Text { textFormat: Text.PlainText; id: dl; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
                                            text: String(wk.d || "").charAt(0); font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                                     ToolTip.visible: wma.containsMouse; ToolTip.text: (wk.d || "") + ": " + (wk.n || 0)
                                     MouseArea { id: wma; anchors.fill: parent; hoverEnabled: true }
                                 }
                             }
                         }
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap
                                text: hm.today.week_line || (hm.weekTotal ? hm.weekTotal + (hm.weekTotal === 1 ? " task finished" : " tasks finished") + " this week" : "Your week fills in as tasks finish.")
                                font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
                     }
@@ -586,10 +586,10 @@ Item {
                                     readonly property string val: bars ? "" : String(modelData.value === undefined || modelData.value === null ? "" : modelData.value)
                                     ColumnLayout {
                                         id: pcol; x: 12; y: 10; width: parent.width - 24; spacing: 2
-                                        Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.title || ""; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
-                                        Text { visible: !parent.parent.bars && parent.parent.val.length <= 8; Layout.fillWidth: true; elide: Text.ElideRight
+                                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.title || ""; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
+                                        Text { textFormat: Text.PlainText; visible: !parent.parent.bars && parent.parent.val.length <= 8; Layout.fillWidth: true; elide: Text.ElideRight
                                                text: parent.parent.val; font.family: app.th.mono; font.pixelSize: 24; font.weight: Font.DemiBold; color: app.th.text }
-                                        Text { visible: !parent.parent.bars && parent.parent.val.length > 8; Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                                        Text { textFormat: Text.PlainText; visible: !parent.parent.bars && parent.parent.val.length > 8; Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                                                text: parent.parent.val; font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                                         RowLayout {
                                             visible: parent.parent.bars; Layout.fillWidth: true; Layout.preferredHeight: 30; Layout.topMargin: 4; Layout.bottomMargin: 4; spacing: 4
@@ -601,7 +601,7 @@ Item {
                                                                 height: Math.max(2, parent.height * modelData / parent.parent.mx) } }
                                             }
                                         }
-                                        Text { visible: !!modelData.when; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.when || ""
+                                        Text { textFormat: Text.PlainText; visible: !!modelData.when; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.when || ""
                                                font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                                     }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: hm.openTask(modelData.id) }
@@ -620,8 +620,8 @@ Item {
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10; spacing: 8
                             LineIcon { width: 16; height: 16; name: "shieldPlain"; ink: app.frozen ? app.th.danger : app.th.good }
-                            Text { id: sfText; Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: hm.safetyLine; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
-                            Text { text: app.th.up("Safety"); font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.dark ? app.th.primary : app.th.accent }
+                            Text { textFormat: Text.PlainText; id: sfText; Layout.fillWidth: true; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; text: hm.safetyLine; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
+                            Text { textFormat: Text.PlainText; text: app.th.up("Safety"); font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.dark ? app.th.primary : app.th.accent }
                         }
                         MouseArea { id: sfma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: app.page = "safety" }
                     }
@@ -642,7 +642,7 @@ Item {
                                     Column {
                                         anchors.centerIn: parent; width: parent.width - 6; spacing: 3
                                         LineIcon { anchors.horizontalCenter: parent.horizontalCenter; name: hm.iconFor(sk); ink: app.th.primary }
-                                        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: sk.label || sk.name || ""
+                                        Text { textFormat: Text.PlainText; width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: sk.label || sk.name || ""
                                                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
                                     }
                                     MouseArea { id: skma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -695,11 +695,11 @@ Item {
                             radius: app.th.cardRadius; color: app.th.amberSoft; border.width: 1.5; border.color: app.th.amber
                             ColumnLayout {
                                 id: ncol; x: 12; y: 12; width: parent.width - 24; spacing: 2
-                                Text { Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                                        text: hm.needTitle(parent.parent.p); font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.amberText }
-                                Text { Layout.fillWidth: true; elide: Text.ElideRight; visible: text !== ""; wrapMode: Text.Wrap; maximumLineCount: 3
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; visible: text !== ""; wrapMode: Text.Wrap; maximumLineCount: 3
                                        text: hm.needSub(parent.parent.p); font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
-                                Text { Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.Wrap; visible: text !== ""
+                                Text { textFormat: Text.PlainText; Layout.fillWidth: true; Layout.topMargin: 4; wrapMode: Text.Wrap; visible: text !== ""
                                        text: hm.needWarn(parent.parent.p); font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold
                                        color: app.th.amberText }
                                 // v0.7: a policy's Ask me: two buttons only you can press (the AI can't, and a routine waits)
@@ -744,7 +744,7 @@ Item {
                         ColumnLayout {
                             id: rcol; x: 12; y: 12; width: parent.width - 24; spacing: 8
                             Text { text: "Remember this?"; font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.text }
-                            Text { Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
                                    text: hm.ask ? hm.ask.title + " is done. Should I keep what it learned in Memory?" : ""
                                    font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                             Text { Layout.fillWidth: true; visible: !!hm.ask && hm.ask.tainted; wrapMode: Text.Wrap
@@ -754,7 +754,7 @@ Item {
                                 Layout.fillWidth: true; spacing: 2; leftPadding: 4
                                 Repeater {
                                     model: hm.askLines || []
-                                    delegate: Text { width: rcol.width - 4; wrapMode: Text.Wrap; maximumLineCount: 4; elide: Text.ElideRight; text: "• " + modelData
+                                    delegate: Text { textFormat: Text.PlainText; width: rcol.width - 4; wrapMode: Text.Wrap; maximumLineCount: 4; elide: Text.ElideRight; text: "• " + modelData
                                                      font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                                 }
                                 Text { visible: hm.askLines === null; text: "Picking what is worth keeping…"
@@ -773,7 +773,7 @@ Item {
                                     onPicked: function(v) { hm.setPref(v) }
                                 }
                             }
-                            Text { Layout.fillWidth: true; wrapMode: Text.Wrap
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap
                                    text: ((hm.rem.pref || "ask") === "ask" ? "I will ask after each one-time task."
                                          : hm.rem.pref === "always" ? "One-time tasks will be remembered without asking. You can still delete any note in Memory."
                                          : "One-time tasks will not be remembered. You can still save one by hand.") + " Nothing is saved until you choose."
@@ -794,7 +794,7 @@ Item {
                         RowLayout {
                             id: lrow; x: 10; width: parent.width - 20; anchors.verticalCenter: parent.verticalCenter; spacing: 8
                             Rectangle { visible: !!parent.parent.last && parent.parent.last.state === "yes"; width: 8; height: 8; radius: 4; color: ring.col.mem }
-                            Text { Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                                    text: !parent.parent.last ? "" : parent.parent.last.state === "yes" ? "Saved to Memory: " + parent.parent.last.name
                                          : "Not saved. Nothing from this task went to Memory."
                                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
@@ -812,10 +812,10 @@ Item {
                                 readonly property string stt: app.frozen ? "Frozen" : String(modelData.state || "")
                                 RowLayout {
                                     Layout.fillWidth: true; spacing: 6
-                                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.title || ""
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.title || ""
                                            font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text
                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: hm.openTask(modelData.id) } }
-                                    Text { Layout.maximumWidth: 140; elide: Text.ElideRight; text: parent.parent.stt
+                                    Text { textFormat: Text.PlainText; Layout.maximumWidth: 140; elide: Text.ElideRight; text: parent.parent.stt
                                            font.family: app.th.font; font.pixelSize: app.fs(12)
                                            color: parent.parent.stt === "Frozen" ? app.th.danger : /^(Typing|Waiting)/.test(parent.parent.stt) ? app.th.amberText : app.th.muted }
                                 }
@@ -845,12 +845,12 @@ Item {
                                 Layout.fillWidth: true; spacing: 0
                                 RowLayout {
                                     Layout.fillWidth: true; Layout.topMargin: 5; Layout.bottomMargin: 5; spacing: 8
-                                    Text { Layout.fillWidth: true; Layout.preferredWidth: 52; elide: Text.ElideRight; text: modelData.title || ""
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; Layout.preferredWidth: 52; elide: Text.ElideRight; text: modelData.title || ""
                                            font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Medium; color: app.th.text
                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: hm.openTask(modelData.id) } }
-                                    Text { Layout.fillWidth: true; Layout.preferredWidth: 26; elide: Text.ElideRight; text: modelData.when || ""
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; Layout.preferredWidth: 26; elide: Text.ElideRight; text: modelData.when || ""
                                            font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
-                                    Text { Layout.fillWidth: true; Layout.preferredWidth: 22; elide: Text.ElideRight; text: modelData.next || ""
+                                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; Layout.preferredWidth: 22; elide: Text.ElideRight; text: modelData.next || ""
                                            font.family: modelData.next === "Done" ? app.th.font : app.th.mono; font.pixelSize: app.fs(13)
                                            color: modelData.next === "Done" ? app.goodText : app.th.text }
                                 }

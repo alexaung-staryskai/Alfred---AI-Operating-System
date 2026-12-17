@@ -81,12 +81,12 @@ Rectangle {
                 PathIcon { Layout.preferredWidth: 20; Layout.preferredHeight: 20; d: Ico.chip; ink: app.th.primary }
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 1
-                    Text { Layout.fillWidth: true; elide: Text.ElideRight; text: mb.name
+                    Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: mb.name
                            font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold; color: app.th.text }
                     Row {
                         spacing: 6
                         Rectangle { width: 8; height: 8; radius: 4; color: mb.dot; anchors.verticalCenter: parent.verticalCenter }
-                        Text { text: [mb.word, mb.speed, mb.size].filter(function(x) { return x }).join(" · ")
+                        Text { textFormat: Text.PlainText; text: [mb.word, mb.speed, mb.size].filter(function(x) { return x }).join(" · ")
                                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                     }
                 }
@@ -108,8 +108,8 @@ Rectangle {
                     PathIcon { Layout.alignment: Qt.AlignTop; Layout.preferredWidth: 18; Layout.preferredHeight: 18; d: Ico.reload }
                     ColumnLayout {
                         Layout.fillWidth: true; spacing: 1
-                        Text { text: app.th.up("Reload model"); font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.text }
-                        Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                        Text { textFormat: Text.PlainText; text: app.th.up("Reload model"); font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; color: app.th.text }
+                        Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap
                                text: mb.reloading ? "Reloading now. Tasks wait, then carry on." : "Restarts the AI engine. Use it if answers stop or slow down."
                                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                     }
@@ -139,9 +139,9 @@ Rectangle {
                         PathIcon { Layout.preferredWidth: 16; Layout.preferredHeight: 16; d: row.on ? Ico.tick : ""; ink: app.th.primary; line: 2.4 }
                         ColumnLayout {
                             Layout.fillWidth: true; spacing: 0
-                            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.name
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.name
                                    font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.DemiBold; color: app.th.text }
-                            Text { Layout.fillWidth: true; elide: Text.ElideRight
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight
                                    text: [modelData.drafting ? "Helper draft model" : "", modelData.size_h || "", modelData.fits === false ? "Too big for this computer" : ""]
                                          .filter(function(x) { return x }).join(" · ") || (row.on ? "In use" : "Installed")
                                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
@@ -172,7 +172,7 @@ Rectangle {
                 spacing: 14
                 Text { text: "AI settings"; font.family: app.th.font; font.pixelSize: app.fs(13); font.underline: asm.containsMouse; color: app.th.text
                        MouseArea { id: asm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { menu.close(); app.openSettings("ai") } } }
-                Text { text: "Access you gave" + ((app.st.grants || []).length ? " · " + (app.st.grants || []).length : ""); font.family: app.th.font; font.pixelSize: app.fs(13)
+                Text { textFormat: Text.PlainText; text: "Access you gave" + ((app.st.grants || []).length ? " · " + (app.st.grants || []).length : ""); font.family: app.th.font; font.pixelSize: app.fs(13)
                        font.underline: agm.containsMouse; color: app.th.text
                        MouseArea { id: agm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { menu.close(); app.page = "access" } } }
             }

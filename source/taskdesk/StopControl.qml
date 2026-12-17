@@ -52,7 +52,7 @@ Rectangle {
             }
             Rectangle { visible: sc.mode === "stopped"; anchors.centerIn: parent; width: 10; height: 10; radius: 2; color: sc.ink }
         }
-        Text {
+        Text { textFormat: Text.PlainText;
             text: app.th.up(sc.label); anchors.verticalCenter: parent.verticalCenter
             font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Bold; font.letterSpacing: app.th.caps ? 1 : 0
             color: sc.ink

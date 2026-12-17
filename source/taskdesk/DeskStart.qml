@@ -43,7 +43,7 @@ Rectangle {
             sourceSize.width: 192; sourceSize.height: 144
             Accessible.ignored: true
         }
-        Text {
+        Text { textFormat: Text.PlainText;
             id: line
             Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             text: ds.stuck ? (app.online ? "Svareon couldn't read your account." : "The Svareon service isn't answering yet.")

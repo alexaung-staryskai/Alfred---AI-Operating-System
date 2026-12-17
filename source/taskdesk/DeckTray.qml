@@ -75,8 +75,8 @@ Item {
             id: tcol; x: 16; y: 12; width: parent.width - 32; spacing: 10
             RowLayout {
                 Layout.fillWidth: true; spacing: 8
-                Text { text: app.th.up("Deck"); font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold; font.letterSpacing: app.th.caps ? 1 : 0; color: app.th.text }
-                Text { text: dt.cards.length + (dt.cards.length === 1 ? " card" : " cards"); font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted; Layout.rightMargin: 6 }
+                Text { textFormat: Text.PlainText; text: app.th.up("Deck"); font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold; font.letterSpacing: app.th.caps ? 1 : 0; color: app.th.text }
+                Text { textFormat: Text.PlainText; text: dt.cards.length + (dt.cards.length === 1 ? " card" : " cards"); font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted; Layout.rightMargin: 6 }
                 Repeater {
                     model: dt.chips
                     delegate: Rectangle {
@@ -88,7 +88,7 @@ Item {
                         Accessible.role: Accessible.RadioButton; Accessible.name: modelData[1]; Accessible.checked: on
                         Keys.onReturnPressed: { dt.chip = modelData[0]; dt.page = 0 }
                         Keys.onSpacePressed: { dt.chip = modelData[0]; dt.page = 0 }
-                        Text { id: chl; anchors.centerIn: parent; text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(12)
+                        Text { textFormat: Text.PlainText; id: chl; anchors.centerIn: parent; text: modelData[1]; font.family: app.th.font; font.pixelSize: app.fs(12)
                                color: parent.on ? app.th.inkAccent : app.th.text }
                         MouseArea { id: chm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { dt.chip = modelData[0]; dt.page = 0 } }
                     }
@@ -138,13 +138,13 @@ Item {
                             Rectangle {
                                 implicitWidth: cst.implicitWidth + 14; implicitHeight: 20; radius: app.th.helm ? 3 : 5
                                 color: cd.needs ? app.th.amberSoft : app.th.soft
-                                Text { id: cst; anchors.centerIn: parent; text: cd.t ? app.stateName(cd.t) : ""; font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold
+                                Text { textFormat: Text.PlainText; id: cst; anchors.centerIn: parent; text: cd.t ? app.stateName(cd.t) : ""; font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold
                                        color: cd.needs ? app.th.amberText : app.th.text }
                             }
-                            Text { Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
                                    text: cd.t ? String(cd.t.title || "").replace(/\s+/g, " ") : ""
                                    font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Bold; color: app.th.text }
-                            Text { Layout.fillWidth: true; elide: Text.ElideRight; text: cd.t ? dt.meta(cd.t) : ""
+                            Text { textFormat: Text.PlainText; Layout.fillWidth: true; elide: Text.ElideRight; text: cd.t ? dt.meta(cd.t) : ""
                                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                         }
                         MouseArea { id: cma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: if (cd.t) dt.pick(cd.t.id)
@@ -152,7 +152,7 @@ Item {
                     }
                 }
             }
-            Text { visible: dt.pageCards.length === 0; Layout.fillWidth: true; Layout.preferredHeight: 60; verticalAlignment: Text.AlignVCenter
+            Text { textFormat: Text.PlainText; visible: dt.pageCards.length === 0; Layout.fillWidth: true; Layout.preferredHeight: 60; verticalAlignment: Text.AlignVCenter
                    text: dt.chip === "all" ? "No cards yet. Tasks you start show here." : "No cards here."
                    font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.muted }
             RowLayout {
@@ -191,10 +191,10 @@ Item {
                 Rectangle {
                     visible: dt.needN > 0 && !dt.wide
                     x: 12; y: -8; width: Math.max(16, bn.implicitWidth + 7); height: 16; radius: 8; color: app.th.amber
-                    Text { id: bn; anchors.centerIn: parent; text: dt.needN; font.family: app.th.font; font.pixelSize: 10; font.weight: Font.Bold; color: app.th.inkAmber }
+                    Text { textFormat: Text.PlainText; id: bn; anchors.centerIn: parent; text: dt.needN; font.family: app.th.font; font.pixelSize: 10; font.weight: Font.Bold; color: app.th.inkAmber }
                 }
             }
-            Text { text: app.th.up("Deck"); anchors.verticalCenter: parent.verticalCenter; opacity: dt.wide ? 1 : 0
+            Text { textFormat: Text.PlainText; text: app.th.up("Deck"); anchors.verticalCenter: parent.verticalCenter; opacity: dt.wide ? 1 : 0
                    font.family: app.th.font; font.pixelSize: app.fs(14); font.weight: Font.Bold; font.letterSpacing: app.th.caps ? 1 : 0; color: app.th.text }
             Row {
                 anchors.verticalCenter: parent.verticalCenter; spacing: 4; opacity: dt.wide ? 1 : 0
@@ -205,7 +205,7 @@ Item {
                 visible: dt.needN > 0; opacity: dt.wide ? 1 : 0
                 anchors.verticalCenter: parent.verticalCenter
                 width: nt.implicitWidth + 14; height: 20; radius: 10; color: app.th.amberSoft
-                Text { id: nt; anchors.centerIn: parent; text: dt.needN === 1 ? "1 needs you" : dt.needN + " need you"
+                Text { textFormat: Text.PlainText; id: nt; anchors.centerIn: parent; text: dt.needN === 1 ? "1 needs you" : dt.needN + " need you"
                        font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.amberText }
             }
             PathIcon { anchors.verticalCenter: parent.verticalCenter; width: 16; height: 16; line: 2; opacity: dt.wide ? 1 : 0; d: dt.open ? Ico.down : Ico.up }

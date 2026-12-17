@@ -80,13 +80,13 @@ Item {
         Rectangle { anchors.fill: parent; anchors.margins: 10; radius: width / 2; color: app.th.soft }
         Column {
             anchors.centerIn: parent; width: parent.width - 24; spacing: 2
-            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: app.th.up(cv.centreWord)
+            Text { textFormat: Text.PlainText; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: app.th.up(cv.centreWord)
                    font.family: app.th.font; font.pixelSize: app.fs(11); font.weight: Font.DemiBold; font.letterSpacing: app.th.caps ? 1 : 0.4; color: app.th.muted }
-            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: cv.centreName || "No model"
+            Text { textFormat: Text.PlainText; width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: cv.centreName || "No model"
                    font.family: app.th.font; font.pixelSize: app.fs(15); font.weight: Font.Bold; color: app.th.text }
-            Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: cv.working ? cv.working + " working" : "Nothing running"
+            Text { textFormat: Text.PlainText; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: cv.working ? cv.working + " working" : "Nothing running"
                    font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
-            Text { visible: cv.needs > 0; width: parent.width; horizontalAlignment: Text.AlignHCenter
+            Text { textFormat: Text.PlainText; visible: cv.needs > 0; width: parent.width; horizontalAlignment: Text.AlignHCenter
                    text: cv.needs === 1 ? "1 needs you" : cv.needs + " need you"
                    font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.amberText }
         }
@@ -118,10 +118,10 @@ Item {
                     width: parent.width; spacing: 7
                     Rectangle { width: 8; height: 8; radius: 4; anchors.verticalCenter: parent.verticalCenter
                                 color: card.needs ? app.th.amber : card.it.kind === "work" ? app.th.primary : card.it.kind === "done" ? app.th.good : app.th.muted }
-                    Text { width: parent.width - 15; elide: Text.ElideRight; text: card.it.title || ""
+                    Text { textFormat: Text.PlainText; width: parent.width - 15; elide: Text.ElideRight; text: card.it.title || ""
                            font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.Bold; color: app.th.text }
                 }
-                Text { width: parent.width; elide: Text.ElideRight; text: card.it.line || ""
+                Text { textFormat: Text.PlainText; width: parent.width; elide: Text.ElideRight; text: card.it.line || ""
                        font.family: app.th.font; font.pixelSize: app.fs(12)
                        color: card.needs ? app.th.amberText : app.th.muted }
             }
@@ -138,7 +138,7 @@ Item {
         activeFocusOnTab: true
         Accessible.role: Accessible.Button; Accessible.name: mt.text
         Keys.onReturnPressed: cv.showMore()
-        Text { id: mt; anchors.centerIn: parent; text: cv.more + " more in the Deck"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
+        Text { textFormat: Text.PlainText; id: mt; anchors.centerIn: parent; text: cv.more + " more in the Deck"; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text }
         MouseArea { id: mma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: cv.showMore() }
     }
 }

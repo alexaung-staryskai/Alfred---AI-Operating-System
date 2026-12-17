@@ -40,14 +40,14 @@ ColumnLayout {
               enabled: !sc.running && !!(sc.info && sc.info.can_run)
               onClicked: sc.run() }
     }
-    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+    Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap
            text: (sc.info && sc.info.line) || "Not checked yet."
            font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.text }
-    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+    Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap
            visible: text !== ""
            text: sc.msg || (sc.info && sc.info.more) || ""
            font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
-    Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+    Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap
            text: "It times the installed model with no speed-up, with the helper draft model (12 GB or more) and with " +
                  "multi-token prediction when the model file has it, and keeps the fastest that fits in memory. It takes " +
                  "a few minutes; tasks wait meanwhile. Nothing is downloaded."

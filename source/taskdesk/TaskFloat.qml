@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import QtQuick.Controls.Basic
 import "homeicons.js" as Ico
 import "ringopen.js" as RingOpen
+import "esc.js" as Esc
 
 Rectangle {
     id: tf
@@ -96,14 +97,14 @@ Rectangle {
             Layout.fillWidth: true; Layout.leftMargin: 16; Layout.rightMargin: 12; spacing: 6
             Rectangle {
                 implicitWidth: kt.implicitWidth + 16; implicitHeight: 22; radius: app.th.helm ? 3 : 6; color: app.th.soft
-                Text { id: kt; anchors.centerIn: parent; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text
+                Text { textFormat: Text.PlainText; id: kt; anchors.centerIn: parent; font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.text
                        text: tf.isTask ? (app.repeats(tf.t) ? "Routine" : tf.think.kind_label || "Task") : (tf.node && tf.node.kind === "dot" ? ({ apps: "App", skills: "Skill", memory: "Memory", tools: "Tool", routines: "Routine" })[tf.node.ring] || "Item" : "Item") }
             }
             Rectangle {
                 visible: tf.stWord !== ""
                 implicitWidth: sw.implicitWidth + 16; implicitHeight: 22; radius: app.th.helm ? 3 : 6
                 color: tf.needs ? app.th.amberSoft : app.th.soft; border.width: tf.needs ? 1 : 0; border.color: app.th.amber
-                Text { id: sw; anchors.centerIn: parent; text: tf.stWord; font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: tf.stColor }
+                Text { textFormat: Text.PlainText; id: sw; anchors.centerIn: parent; text: tf.stWord; font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: tf.stColor }
             }
             Item { Layout.fillWidth: true }
             Rectangle {
@@ -117,7 +118,7 @@ Rectangle {
                 MouseArea { id: xma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: tf.closed() }
             }
         }
-        Text {
+        Text { textFormat: Text.PlainText;
             Layout.fillWidth: true; Layout.leftMargin: 16; Layout.rightMargin: 16
             wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
             text: tf.isTask ? (tf.t.title || "") : ((tf.node || {}).name || "")
@@ -127,18 +128,18 @@ Rectangle {
             visible: tf.isTask && tf.understood !== ""
             Layout.fillWidth: true; Layout.leftMargin: 16; Layout.rightMargin: 16; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
             textFormat: Text.StyledText
-            text: "<b>Understood as:</b> " + String(tf.understood).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+            text: "<b>Understood as:</b> " + Esc.esc(tf.understood)
             font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text
         }
         Text {
             visible: tf.isTask && tf.uses !== ""
             Layout.fillWidth: true; Layout.leftMargin: 16; Layout.rightMargin: 16; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
             textFormat: Text.StyledText
-            text: "<b>Uses:</b> " + String(tf.uses).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+            text: "<b>Uses:</b> " + Esc.esc(tf.uses)
             font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text
         }
         // a ring item: what it is
-        Text {
+        Text { textFormat: Text.PlainText;
             visible: !tf.isTask && !!tf.node
             Layout.fillWidth: true; Layout.leftMargin: 16; Layout.rightMargin: 16; wrapMode: Text.Wrap; maximumLineCount: 4; elide: Text.ElideRight
             text: { var n = tf.node || {}, r = n.ring
@@ -150,7 +151,7 @@ Rectangle {
             font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text
         }
         // the latest step or the answer
-        Text {
+        Text { textFormat: Text.PlainText;
             visible: tf.isTask && text !== ""
             Layout.fillWidth: true; Layout.leftMargin: 16; Layout.rightMargin: 16; wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
             text: { if (!tf.isTask) return ""
@@ -166,9 +167,9 @@ Rectangle {
             Layout.fillWidth: true; Layout.leftMargin: 16; Layout.rightMargin: 16; spacing: 6
             RowLayout {
                 Layout.fillWidth: true
-                Text { Layout.fillWidth: true; text: "Steps " + Math.min(tf.stepNo, tf.total) + " of " + tf.total
+                Text { textFormat: Text.PlainText; Layout.fillWidth: true; text: "Steps " + Math.min(tf.stepNo, tf.total) + " of " + tf.total
                        font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
-                Text { text: tf.isTask ? app.timeLine(tf.t) : ""; elide: Text.ElideLeft; Layout.maximumWidth: 150
+                Text { textFormat: Text.PlainText; text: tf.isTask ? app.timeLine(tf.t) : ""; elide: Text.ElideLeft; Layout.maximumWidth: 150
                        font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
             }
             Row {

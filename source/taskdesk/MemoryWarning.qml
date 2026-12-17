@@ -20,10 +20,10 @@ Rectangle {
         id: mcol; x: 16; y: 11; width: parent.width - 30; spacing: 10
         ColumnLayout {
             Layout.fillWidth: true; spacing: 3
-            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap
                    text: app.th.up(mw.w ? mw.w.title : "")
                    font.family: app.th.font; font.pixelSize: app.fs(13); font.weight: Font.DemiBold; color: app.th.amberText }
-            Text { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: mw.w ? mw.w.text : ""
+            Text { textFormat: Text.PlainText; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: mw.w ? mw.w.text : ""
                    font.family: app.th.font; font.pixelSize: app.fs(12); lineHeight: 1.15; color: app.th.text }
         }
         Text { Layout.alignment: Qt.AlignTop; text: "×"; font.pixelSize: app.fs(16); color: app.th.muted
