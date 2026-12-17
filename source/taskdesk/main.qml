@@ -85,7 +85,7 @@ ApplicationWindow {
         ["microsoft", "Microsoft 365", "Settings › AI › Tools and connections", "apps", "microsoft outlook calendar onedrive connect"],
         ["zoom", "Zoom", "Settings › AI › Tools and connections", "meeting", "zoom meetings recordings connect"],
         ["git", "Code and git", "Settings › AI › Tools and connections", "flow", "github gitlab git repository code pull request branch ssh"],
-        ["settings/appearance", "Themes: Default, HUD, Helm, Aurora", "Settings › Look › Appearance and themes", "palette", "theme colours colors dark light look aurora"],
+        ["settings/appearance", "Themes: Default, Helm, Aurora", "Settings › Look › Appearance and themes", "palette", "theme colours colors dark light look aurora"],
         ["settings", "Settings", "Menu", "gear", "preferences"],
         ["!help", "Help and problem report", "Footer bar · Help", "help", "problem report bug"],
         ["!power", "Power and log out", "Footer bar · Power, also on the top bar", "powerIcon", "shut down restart lock log out"]].concat(SettingsNavList.searchRows({ "models": "model", "skills": "skill", "routines": "routine", "tools": "tools", "safety": "shieldPlain",
@@ -265,7 +265,8 @@ ApplicationWindow {
 
     // ------------------------------------------------------------------ theme
     property QtObject th: QtObject {
-        readonly property bool hud: app.themeName === "hud"
+        // v0.8.2: the HUD theme is gone (a saved "hud" opens as Default); kept false so older checks still read
+        readonly property bool hud: false
         readonly property bool helm: app.themeName === "helm"
         // v0.7 Aurora: midnight blue, emerald teal for actions, champagne gold for "needs you" (gold takes amber's job)
         readonly property bool aurora: app.themeName === "aurora"
@@ -276,11 +277,12 @@ ApplicationWindow {
         // Helm palette: warm black, amber, teal, rust, steel blue, olive
         readonly property color c1: "#D4A84B"
         readonly property color c2: "#3FA7A0"
-        readonly property color c3: "#C9553D"
+        readonly property color c3: "#DB6A50"          // v0.8.2: lighter rust, so dark ink on it passes 4.5:1
         readonly property color c4: "#6F8FB8"
         readonly property color c5: "#9FB06A"
         readonly property var blocks: [c1, c2, c5, c4, c3]
-        // pick(default, hud, helm, aurora)
+        // pick(default, hud, helm, aurora); the hud value is no longer used (v0.8.2)
+        // v0.8.2 (#98): every text colour passes 4.5:1 on every surface of its theme (tests/look082_test.py)
         function pick(d, h, m, a) { return hud ? h : helm ? m : aurora ? a : d }
         readonly property color bg: pick("#ebe8e2", "#05090f", "#0A0908", "#071B33")
         readonly property color card: pick("#ffffff", "#0a1622", "#15120F", "#0D2747")
@@ -288,35 +290,36 @@ ApplicationWindow {
         readonly property color line: pick("#d6d1c7", "#1d4d61", Qt.rgba(0.91, 0.80, 0.65, 0.18), "#2A4B72")
         readonly property color soft: pick("#f3f0ea", "#0c1c2a", Qt.rgba(0.91, 0.80, 0.65, 0.08), "#12304F")
         readonly property color text: pick("#1f1d1a", "#d4f4ff", "#F3E8D8", "#E8EDF3")
-        readonly property color muted: pick("#6b665e", "#6fa8bd", "#B4A58F", "#A9B8CB")
-        readonly property color accent: pick("#2d5be3", "#33d6ff", c2, "#00BFA5")
+        readonly property color muted: pick("#605b53", "#6fa8bd", "#B4A58F", "#A9B8CB")
+        readonly property color accent: pick("#2851cc", "#33d6ff", c2, "#00BFA5")
         readonly property color primary: helm ? c1 : accent
         readonly property color inkAccent: pick("#ffffff", "#041018", "#120E0A", "#071B33")
-        readonly property color amber: pick("#e09a12", "#ffb020", "#E8A048", "#D4AF37")
+        readonly property color amber: pick("#875600", "#ffb020", "#E8A048", "#D4AF37")
         readonly property color amberSoft: pick("#fff4da", "#241a06", "#1E1710", "#2A2716")
-        readonly property color amberText: pick("#8a5a00", "#ffcf6e", "#FFDDB0", "#E9CD6E")
-        readonly property color inkAmber: pick("#1f1400", "#1f1400", "#120E0A", "#071B33")
+        readonly property color amberText: pick("#7a4e00", "#ffcf6e", "#FFDDB0", "#E9CD6E")
+        readonly property color inkAmber: pick("#ffffff", "#1f1400", "#120E0A", "#071B33")
         readonly property color dangerSoft: pick("#fde8ea", "#2a1410", "#2a1410", "#3A1A28")
-        // ink on a filled danger, done or chart colour (Aurora's are light, so they take dark ink)
-        readonly property color inkDanger: aurora ? "#071B33" : "#ffffff"
-        readonly property color inkGood: aurora ? "#071B33" : "#ffffff"
-        readonly property color inkSeries: aurora ? "#071B33" : "#ffffff"
-        readonly property color danger: pick("#c8384a", "#ff5a6e", "#D2614A", "#FF8A80")
-        readonly property color good: pick("#2f8f57", "#4dffb0", "#9FB86A", "#7ADB8F")
+        // ink on a filled danger, done or chart colour (Helm's and Aurora's are light, so they take dark ink)
+        readonly property color inkDanger: pick("#ffffff", "#ffffff", "#120E0A", "#071B33")
+        readonly property color inkGood: pick("#ffffff", "#ffffff", "#120E0A", "#071B33")
+        readonly property color inkSeries: pick("#ffffff", "#ffffff", "#120E0A", "#071B33")
+        readonly property color danger: pick("#b02e3e", "#ff5a6e", "#E2745E", "#FF8A80")
+        readonly property color good: pick("#216b46", "#4dffb0", "#9FB86A", "#7ADB8F")
         readonly property color button: pick("#f6f4f0", "#0e2232", "#1C1814", "#11314F")
         readonly property color hover: pick("#ece8e1", "#143247", "#2A241D", "#1A3D63")
         readonly property color rail: pick("#e2ded6", "#07111b", "#0A0908", "#051528")
         readonly property color codeBg: pick("#f3f0ea", "#06101a", "#0F0D0B", "#0A2240")
         readonly property color topBar: pick("#f7f5f1", "#07131e", "#000000", "#051528")
+        // v0.8.2 (#98): a switch's off track, at least 3:1 against the card it sits on
+        readonly property color switchOff: pick("#7c766b", "#6fa8bd", "#776c5c", "#5f7fa3")
         readonly property int radius: hud ? 2 : helm ? 4 : 8
         readonly property int cardRadius: hud ? 2 : helm ? 4 : 12
         // colours for calendar events and charts
-        readonly property var series: helm ? [c2, c1, c4, c5, c3, "#B98BD0"] : hud ? ["#33d6ff", "#ffb020", "#4dffb0", "#ff5a6e", "#b48cff", "#e0e0e0"]
+        readonly property var series: helm ? [c2, c1, c4, c5, c3, "#B98BD0"]
                                     : aurora ? ["#00BFA5", "#D4AF37", "#7ADB8F", "#FF8A80", "#B79CFF", "#8FB3E0"]
-                                    : ["#2d5be3", "#e09a12", "#2f8f57", "#c8384a", "#7b4bd6", "#5f6b7a"]
-        // v0.7: the four themes for the Themes side menu and Settings: [id, name, note, preview bg, card, action, needs-you]
-        readonly property var all: [["default", "Default", "Light and calm, for daytime", "#ebe8e2", "#ffffff", "#2d5be3", "#e09a12"],
-                                    ["hud", "HUD", "Dark with cyan lines", "#05090f", "#0a1622", "#33d6ff", "#ffb020"],
+                                    : ["#2851cc", "#875600", "#216b46", "#b02e3e", "#6b40c4", "#56616e"]
+        // the themes for Settings (v0.8.2: three; HUD removed): [id, name, note, preview bg, card, action, needs-you]
+        readonly property var all: [["default", "Default", "Light and calm, for daytime", "#ebe8e2", "#ffffff", "#2851cc", "#875600"],
                                     ["helm", "Helm", "Dark with warm gold", "#0A0908", "#15120F", "#D4A84B", "#E8A048"],
                                     ["aurora", "Aurora", "Midnight blue, teal and gold", "#071B33", "#0D2747", "#00BFA5", "#D4AF37"]]
         function nameOf(id) { for (var i = 0; i < all.length; i++) if (all[i][0] === id) return all[i][1]; return "Default" }
@@ -957,7 +960,7 @@ ApplicationWindow {
         property bool on: false
         signal toggled()
         width: 44; height: 26; radius: 13
-        color: on ? app.th.primary : app.th.line
+        color: on ? app.th.primary : app.th.switchOff
         Rectangle { width: 20; height: 20; radius: 10; y: 3; x: sw.on ? 21 : 3; color: "#ffffff"
                     Behavior on x { enabled: app.motion; NumberAnimation { duration: 120 } } }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sw.toggled() }

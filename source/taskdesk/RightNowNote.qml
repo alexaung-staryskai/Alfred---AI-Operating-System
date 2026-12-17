@@ -24,7 +24,7 @@ ColumnLayout {
             Text { text: "Right now"; font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.text }
             TextEdit { id: nt; width: parent.width; readOnly: true; selectByMouse: true; wrapMode: TextEdit.Wrap
                        text: rn.note ? rn.note.text : ""; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.text
-                       selectionColor: app.th.primary; selectedTextColor: "#ffffff" }
+                       selectionColor: app.th.primary; selectedTextColor: app.th.inkAccent }
         }
     }
     Text {

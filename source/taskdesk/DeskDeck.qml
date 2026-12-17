@@ -826,7 +826,7 @@ Item {
                 id: snapRow
                 anchors.verticalCenter: parent.verticalCenter; spacing: 6
                 Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter; width: 32; height: 18; radius: 9; color: deck.ds.snap ? app.th.primary : app.th.line
+                    anchors.verticalCenter: parent.verticalCenter; width: 32; height: 18; radius: 9; color: deck.ds.snap ? app.th.primary : app.th.switchOff
                     Rectangle { y: 3; x: deck.ds.snap ? 17 : 3; width: 12; height: 12; radius: 6; color: "#ffffff" }
                 }
                 Text { anchors.verticalCenter: parent.verticalCenter; text: "Snap to grid"; font.family: app.th.font; font.pixelSize: app.fs(12); font.weight: Font.DemiBold; color: app.th.text }
@@ -1093,7 +1093,7 @@ Item {
                                font.family: app.th.font; font.pixelSize: app.fs(12); color: app.th.muted }
                     }
                     Rectangle {
-                        width: 40; height: 22; radius: 11; color: deck.clean ? app.th.primary : app.th.line
+                        width: 40; height: 22; radius: 11; color: deck.clean ? app.th.primary : app.th.switchOff
                         Rectangle { y: 3; x: deck.clean ? 21 : 3; width: 16; height: 16; radius: 8; color: "#ffffff"
                                     Behavior on x { enabled: app.motion; NumberAnimation { duration: 150 } } }
                     }
