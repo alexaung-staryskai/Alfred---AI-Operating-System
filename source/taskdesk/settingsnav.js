@@ -31,7 +31,7 @@ var GROUPS = [
                 ["settings/terminal", "Terminal", true, "terminal ai help plain english f1 ai fix recorder secrets"],
                 ["settings/policies", "Policies", true, "policy rules prompts data"],
                 ["settings/privacy", "Privacy", true, "privacy history keep delete"]]],
-    ["Look", [["settings/appearance", "Appearance and themes", false, "theme themes default hud helm aurora wallpaper colours dark light text size motion"],
+    ["Look", [["settings/appearance", "Appearance and themes", false, "theme themes default helm aurora wallpaper colours dark light text size motion"],
               ["settings/display", "Display", false, "screen scale resolution time zone"],
               ["settings/home", "Home", false, "home circle ring close finished tasks"]]],
     ["System", [["settings/network", "Network", false, "wifi wi-fi internet wireless wired"],

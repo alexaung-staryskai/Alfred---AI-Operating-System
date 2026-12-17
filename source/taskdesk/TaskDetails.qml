@@ -283,7 +283,7 @@ Rectangle {
         property bool on: false
         signal toggled()
         implicitWidth: 40; implicitHeight: 22; radius: 11
-        color: on ? app.th.good : app.th.line
+        color: on ? app.th.good : app.th.switchOff
         Rectangle { width: 18; height: 18; radius: 9; y: 2; x: sw.on ? 20 : 2; color: "#ffffff"
                     Behavior on x { enabled: app.motion; NumberAnimation { duration: 120 } } }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sw.toggled() }

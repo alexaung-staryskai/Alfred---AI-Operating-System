@@ -213,8 +213,8 @@ else:
 # 10. settings, apps, theme
 s = call("GET", "/api/settings")
 check("settings list connectors as stubs", len(s["connectors"]) == 3)
-call("POST", "/api/settings", {"theme": "hud"})
-check("theme switch saved", call("GET", "/api/state")["theme"] == "hud")
+call("POST", "/api/settings", {"theme": "helm"})    # v0.8.2: HUD is gone (Default, Helm, Aurora)
+check("theme switch saved", call("GET", "/api/state")["theme"] == "helm")
 call("POST", "/api/settings", {"theme": "default"})
 apps = call("GET", "/api/apps")["apps"]
 check("apps listed", len(apps) >= 4, ", ".join(f"{a['name']}={'yes' if a['installed'] else 'no'}" for a in apps))

@@ -229,6 +229,28 @@ stage_pack() {
   ls -la "$pd"
 }
 
+# v0.8.2 (#81, BS-4): on ARM64 the start-up logo stayed dark in UTM (ramfb and virtio-gpu-pci): Plymouth ignores the
+# firmware screen (simpledrm) until its display wait runs out, and the real driver loads late under emulation. So the
+# ARM64 image lets Plymouth draw on the firmware screen at once (plymouth.use-simpledrm on the Start entry) and waits
+# longer for a display (DeviceTimeout). amd64 keeps its settings.
+ARM64_PLYMOUTH_ARG="plymouth.use-simpledrm"
+ARM64_DEVICE_TIMEOUT=30
+
+arm64_boot_settings() {  # arm64_boot_settings <rootfs>: the ARM64 display wait in plymouthd.conf (nothing on amd64)
+  [ "$ARCH" = arm64 ] || return 0
+  sed -i "s/^DeviceTimeout=.*/DeviceTimeout=$ARM64_DEVICE_TIMEOUT/" "$1/etc/plymouth/plymouthd.conf"
+}
+
+live_grub_cfg() {  # live_grub_cfg <out>: the live boot menu for $ARCH and $VERSION
+  cp "$HERE/build/grub.cfg" "$1"
+  sed -i "s/@VERSION@/$VERSION/g" "$1"
+  if [ "$ARCH" = arm64 ]; then
+    # Apple Silicon and other arm64 machines start from UEFI only; the serial port is ttyAMA0.
+    sed -i 's/console=ttyS0,115200/console=ttyAMA0,115200/' "$1"
+    sed -i "s/ quiet splash / quiet splash $ARM64_PLYMOUTH_ARG /" "$1"
+  fi
+}
+
 stage_install() {
   log "install Svareon files into the image"
   [ -d "$WORK/llama-install" ] || { echo "run the llama stage first" >&2; exit 1; }
@@ -239,6 +261,7 @@ stage_install() {
   # that isn't owned by root, and /, /etc, /usr must stay root's).
   cp -a --no-preserve=ownership "$HERE/overlay/." "$ROOTFS/"
   ( cd "$HERE/overlay" && find . -print0 ) | ( cd "$ROOTFS" && xargs -0 chown -h 0:0 )
+  arm64_boot_settings "$ROOTFS"     # v0.8.2 (#81): before update-initramfs below, which copies plymouthd.conf
   mkdir -p "$ROOTFS/opt/aios"
   # sign the OS skills (the private key stays on the build machine, never in the ISO)
   bash "$HERE/build/sign-skills.sh"
@@ -357,13 +380,10 @@ stage_iso() {
   # zstd: a little bigger than xz, but much faster to read, so the OS starts and runs faster.
   mksquashfs "$ROOTFS" "$ISODIR/live/filesystem.squashfs" -comp zstd -Xcompression-level 19 -b 1M -noappend \
     -e boot/vmlinuz-"$kver" -e boot/initrd.img-"$kver" -wildcards -e 'proc/*' -e 'sys/*' -e 'dev/*' -e 'run/*' -e 'tmp/*'
-  cp "$HERE/build/grub.cfg" "$ISODIR/boot/grub/grub.cfg"
-  sed -i "s/@VERSION@/$VERSION/g" "$ISODIR/boot/grub/grub.cfg"
+  live_grub_cfg "$ISODIR/boot/grub/grub.cfg"
   stage_grub_theme
   local out="$DIST/svareon-$VERSION-$DISTRO-$ARCH.iso"
   if [ "$ARCH" = arm64 ]; then
-    # Apple Silicon and other arm64 machines start from UEFI only; the serial port is ttyAMA0.
-    sed -i 's/console=ttyS0,115200/console=ttyAMA0,115200/' "$ISODIR/boot/grub/grub.cfg"
     grub-mkrescue -d "$ROOTFS/usr/lib/grub/arm64-efi" -o "$out" "$ISODIR" -- -volid AIOS_LIVE
   else
     grub-mkrescue -o "$out" "$ISODIR" -- -volid AIOS_LIVE

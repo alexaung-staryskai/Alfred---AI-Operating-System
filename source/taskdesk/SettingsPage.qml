@@ -244,7 +244,7 @@ Item {
         property bool on: false
         signal toggled()
         implicitWidth: 44; implicitHeight: 26; radius: 13
-        color: on ? app.th.primary : app.th.line
+        color: on ? app.th.primary : app.th.switchOff
         Rectangle { width: 20; height: 20; radius: 10; y: 3; x: sw.on ? 21 : 3; color: "#ffffff" }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sw.toggled() }
     }
@@ -499,7 +499,7 @@ Item {
                     ColumnLayout {
                         width: parent.width; spacing: 8
                         SectionHead { text: "Theme"; block: app.th.c1 }
-                        Flow {      // v0.7: four themes, each with a small preview (also in the menu under Look)
+                        Flow {      // the themes (v0.8.2: three), each with a small preview
                             Layout.fillWidth: true; spacing: 10
                             Repeater {
                                 model: app.th.all
@@ -786,7 +786,7 @@ Item {
                                     id: pathEdit
                                     Layout.fillWidth: true; readOnly: true; selectByMouse: true; wrapMode: TextEdit.WrapAnywhere
                                     text: modelData.path; font.family: app.th.mono; font.pixelSize: app.fs(12); color: app.th.text
-                                    selectionColor: app.th.primary; selectedTextColor: "#ffffff"
+                                    selectionColor: app.th.primary; selectedTextColor: app.th.inkAccent
                                 }
                                 Note { text: modelData.note }
                             }

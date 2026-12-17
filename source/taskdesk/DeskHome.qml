@@ -223,7 +223,7 @@ Item {
             Item {
                 visible: pl.glyph !== ""; width: 16; height: 16; anchors.verticalCenter: parent.verticalCenter
                 Rectangle { visible: pl.glyph === "need"; anchors.centerIn: parent; width: 14; height: 14; radius: 7; color: app.th.amber
-                            Text { anchors.centerIn: parent; text: "!"; font.pixelSize: 10; font.weight: Font.Black; color: app.th.aurora ? app.th.inkAmber : "#ffffff" } }
+                            Text { anchors.centerIn: parent; text: "!"; font.pixelSize: 10; font.weight: Font.Black; color: app.th.inkAmber } }
                 Rectangle { visible: pl.glyph === "run"; anchors.centerIn: parent; width: 13; height: 13; radius: 6.5; color: "transparent"; border.width: 1.5; border.color: app.th.primary
                             Rectangle { anchors.centerIn: parent; width: 7; height: 7; radius: 3.5; color: app.th.primary } }
                 Rectangle { visible: pl.glyph === "sched"; anchors.centerIn: parent; width: 10; height: 10; radius: 5; color: app.th.card; border.width: 2; border.color: app.th.muted }

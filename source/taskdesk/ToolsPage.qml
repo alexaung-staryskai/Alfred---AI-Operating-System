@@ -118,7 +118,7 @@ Item {
         property bool part: false            // some tools in a group on, some off
         signal toggled()
         implicitWidth: 36; implicitHeight: 20; radius: app.th.helm ? 3 : 10
-        color: on ? (part ? Qt.rgba(app.th.good.r, app.th.good.g, app.th.good.b, 0.5) : app.th.good) : app.th.line
+        color: on ? (part ? Qt.rgba(app.th.good.r, app.th.good.g, app.th.good.b, 0.5) : app.th.good) : app.th.switchOff
         Rectangle { width: 16; height: 16; radius: app.th.helm ? 2 : 8; y: 2; x: sw.on ? 18 : 2; color: "#ffffff"
                     Behavior on x { enabled: app.motion; NumberAnimation { duration: 120 } } }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: sw.toggled() }

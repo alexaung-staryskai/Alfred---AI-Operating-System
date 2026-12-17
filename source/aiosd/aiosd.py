@@ -85,6 +85,7 @@ import syshelpers  # noqa: E402
 import sec08  # noqa: E402   (v0.8: account password, desk-only settings, Always OKs in the locked store)
 import loadstats  # noqa: E402
 import look  # noqa: E402
+import frames  # noqa: E402  (v0.8.2: window frames follow the theme)
 import openapps  # noqa: E402  (v0.8 desk: every open window on the Open apps button)
 import engine  # noqa: E402  (v0.8.1: the AI engine stopped, said plainly and started again)
 import taskuse  # noqa: E402  (v0.8 desk: a task window's Skills, Apps and Tools tabs)
@@ -6726,6 +6727,7 @@ class Service:
     def __init__(self):
         self.store = Store()
         look.settle_theme(self.store, self.store.fresh)
+        frames.sync(look.theme(self.store))      # v0.8.2: labwc frames in this theme's colours (frames.py)
         self.embedder = Embedder(LLAMA_BIN, EMBED_PORT, os.path.join(data_dir(), "embedder.log"), threads=2)
         self.memory = Memory(self.store, self)
         self.skills = Skills(self, [SKILLS_DIR, os.path.join(data_dir(), "skills")])
@@ -10066,6 +10068,8 @@ class Handler(BaseHTTPRequestHandler):
                             continue
                         v = b[k]
                         v = (v if isinstance(v, bool) else str(v).lower() in ("1", "true", "yes", "on")) if typ is bool else typ(v)
+                        if k == "theme":
+                            v = look.normalize(v)       # v0.8.2: a retired theme (HUD) becomes Default
                         if k in CHOICES and v not in CHOICES[k]:
                             raise ValueError(f"{k} must be one of {', '.join(map(str, CHOICES[k]))}")
                         if k == "search_engine":
@@ -10098,6 +10102,8 @@ class Handler(BaseHTTPRequestHandler):
                         s.store.set_setting(k, v)
                     if "search_engine" in b:
                         s.search.changed()      # v0.7: saved search results are for the old server
+                    if "theme" in b:
+                        frames.sync(look.theme(s.store))     # v0.8.2: open windows recolour at once
                     if "spoken_answers" in b and s.voice is not None:
                         v = b["spoken_answers"]
                         s.voice.set_speak(v if isinstance(v, bool) else str(v).lower() in ("1", "true", "yes", "on"))

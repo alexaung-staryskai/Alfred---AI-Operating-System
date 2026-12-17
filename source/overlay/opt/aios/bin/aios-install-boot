@@ -18,6 +18,9 @@
 # would not start, and 3 when only the other one failed (the disk starts here, but not on a computer of the other
 # kind). Before v0.8.2 the installer piped grub-install through tail, so a failed BIOS install looked fine.
 # CHROOT can name another command that runs a program in the target (for the tests).
+# v0.8.2 (#81, BS-4): on ARM64, setup also adds plymouth.use-simpledrm to GRUB_CMDLINE_LINUX_DEFAULT, so the start-up
+# logo draws on the firmware screen at once (UTM's ramfb and virtio-gpu-pci), as on the ARM64 live ISO. amd64 is left
+# as it is. AIOS_BOOT_ARCH can name the architecture (the tests); otherwise dpkg says.
 #
 # check reads what was written and prints one plain line per problem ("Boot screen: ..."). It exits 0 when all is
 # well and 1 when the boot screen may not show; the computer still starts either way, so aios-install reports the
@@ -30,6 +33,9 @@ THEME_REL=boot/grub/themes/svareon
 # Display drivers that must be in the start-up files so the start-up screen can draw from the first second.
 # At least one of these is in every Ubuntu kernel Svareon ships (amd64 and arm64).
 VM_DRM_MAIN="virtio-gpu bochs"
+ARM64_PLYMOUTH_ARG="plymouth.use-simpledrm"
+
+boot_arch() { printf '%s\n' "${AIOS_BOOT_ARCH:-$(dpkg --print-architecture 2>/dev/null)}"; }
 
 say() { printf '%s\n' "$*"; }
 
@@ -73,6 +79,13 @@ setup() {
   fi
   set_line "$T/etc/default/grub" GRUB_GFXMODE "GRUB_GFXMODE='\${svareon_gfxmode}'"
   set_key "$T/etc/default/grub" GRUB_GFXPAYLOAD_LINUX keep
+  if [ "$(boot_arch)" = arm64 ]; then
+    local cur
+    cur="$(sed -n 's/^GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"$/\1/p' "$T/etc/default/grub" | tail -n 1)"
+    [ -n "$cur" ] || cur="quiet splash"
+    case " $cur " in *" $ARM64_PLYMOUTH_ARG "*) ;; *) cur="$cur $ARM64_PLYMOUTH_ARG" ;; esac
+    set_line "$T/etc/default/grub" GRUB_CMDLINE_LINUX_DEFAULT "GRUB_CMDLINE_LINUX_DEFAULT=\"$cur\""
+  fi
   return 0
 }
 
@@ -95,6 +108,9 @@ check() {
     grep -q "set theme=.*themes/svareon/theme.txt" "$cfg" || problem "the boot menu doesn't load the Svareon theme."
     grep -q "set svareon_gfxmode=1024x768x32" "$cfg" || problem "the boot menu has no BIOS screen mode, so it may freeze on some display cards."
     grep -Eq "linux[[:space:]].*vmlinuz-$kver.*[[:space:]]splash" "$cfg" || problem "the boot menu's Svareon entry has no 'splash', so the start-up screen won't show."
+    if [ "$(boot_arch)" = arm64 ]; then
+      grep -Eq "linux[[:space:]].*vmlinuz-$kver.*[[:space:]]$ARM64_PLYMOUTH_ARG" "$cfg" || problem "the boot menu's Svareon entry has no '$ARM64_PLYMOUTH_ARG', so on ARM64 the start-up screen may stay dark."
+    fi
     grep -q "menuentry 'Safe graphics" "$cfg" || problem "the boot menu has no Safe graphics entry."
     grep -Eq "linux[[:space:]].*nomodeset.*plymouth\.enable=0" "$cfg" || problem "the Safe graphics entry doesn't turn the start-up screen and the display drivers off."
   fi

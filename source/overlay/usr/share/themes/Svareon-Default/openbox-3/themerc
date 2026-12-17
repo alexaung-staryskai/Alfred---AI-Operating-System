@@ -1,0 +1,20 @@
+# Svareon Default: window frames for labwc (made from aiosd/frames.py; Apache-2.0)
+border.width: 2
+padding.height: 4
+window.active.border.color: #2a55d6
+window.inactive.border.color: #d6d1c7
+window.active.title.bg.color: #e2ded6
+window.inactive.title.bg.color: #f3f0ea
+window.active.label.text.color: #1f1d1a
+window.inactive.label.text.color: #5c574f
+window.label.text.justify: center
+window.active.button.unpressed.image.color: #1f1d1a
+window.inactive.button.unpressed.image.color: #5c574f
+menu.items.bg.color: #ffffff
+menu.items.text.color: #1f1d1a
+menu.items.active.bg.color: #2a55d6
+menu.items.active.text.color: #ffffff
+menu.separator.color: #d6d1c7
+osd.bg.color: #ffffff
+osd.border.color: #2a55d6
+osd.label.text.color: #1f1d1a
