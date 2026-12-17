@@ -1,0 +1,17 @@
+{
+ "safety": {
+  "frozen": false,
+  "blocked_today": 2,
+  "guard_on": true,
+  "sandbox_on": true,
+  "seal": {
+   "ok": true
+  },
+  "acting": {
+   "task": "t-notes",
+   "title": "Write the weekly notes",
+   "what": "typing in Writer",
+   "kind": "input"
+  }
+ }
+}

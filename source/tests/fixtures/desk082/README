@@ -1,0 +1,2 @@
+v0.8.2 desk tests (tests/desk082_test.py): only states, so everything else comes from the live test service.
+acting.json and frozen.json are copies of v05/states.

@@ -382,7 +382,8 @@ Item {
             width: 24 * Math.max(0.8, rm.s); height: width; radius: width / 2
             x: rm.px(rm.radii.tasks, a) - width / 2; y: rm.py(rm.radii.tasks, a) - height / 2
             color: "transparent"; border.width: 2; border.color: rm.kindColor(modelData.kind)
-            SequentialAnimation on opacity { running: app.motion; loops: Animation.Infinite
+            // v0.8.2 DK-1: pulses only while the map is on screen and nothing is frozen (no endless animation when idle or hidden)
+            SequentialAnimation on opacity { running: app.motion && rm.visible && parent.visible && !app.frozen; loops: Animation.Infinite
                 NumberAnimation { to: 0.2; duration: 700 } NumberAnimation { to: 1; duration: 700 } }
         }
     }

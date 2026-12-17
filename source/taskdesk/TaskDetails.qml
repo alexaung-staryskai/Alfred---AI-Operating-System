@@ -22,7 +22,7 @@ Rectangle {
     readonly property string tid: t.id || ""
     readonly property bool live: ["thinking", "running", "needs_you"].indexOf(t.status) >= 0
     readonly property bool active: live || t.status === "queued"
-    readonly property var ld: t.load || ({})
+    readonly property var ld: app.taskLoad[t.id] || t.load || ({})   // v0.8.2: kept fresh while idle
     readonly property var now: ld.now || ({})
     readonly property var peak: ld.peak || ({})
     readonly property var turns: t.turns || []
@@ -453,7 +453,7 @@ Rectangle {
                             Repeater {
                                 model: [
                                     ["Started", d.t.started ? d.when(d.t.started) : (d.t.status === "queued" ? "Not yet" : d.when(d.t.created))],
-                                    [d.t.finished ? "Took" : "Elapsed", d.t.started ? app.dur(d.t.elapsed) : "–"],
+                                    [d.t.finished ? "Took" : "Elapsed", d.t.started ? app.dur(app.el(d.t)) : "–"],
                                     d.recurring ? ["Runs", String(d.t.runs || 0)] : ["Turns", String(d.answerCount)],
                                     ["Model", d.t.model || "–"]
                                 ]

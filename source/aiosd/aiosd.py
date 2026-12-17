@@ -88,6 +88,7 @@ import loadstats  # noqa: E402
 import look  # noqa: E402
 import frames  # noqa: E402  (v0.8.2: window frames follow the theme)
 import openapps  # noqa: E402  (v0.8 desk: every open window on the Open apps button)
+import statediff  # noqa: E402  (v0.8.2 DK-1: the desk gets only what changed)
 import engine  # noqa: E402  (v0.8.1: the AI engine stopped, said plainly and started again)
 import taskuse  # noqa: E402  (v0.8 desk: a task window's Skills, Apps and Tools tabs)
 import editor  # noqa: E402  (v0.8 desk: the built-in Markdown editor)
@@ -8948,6 +8949,8 @@ class Handler(BaseHTTPRequestHandler):
             if r is not None:
                 return self.send(*r)
             if method == "GET" and p == "/api/state":
+                if one("since") is not None:          # v0.8.2 DK-1: the desk asks only for what changed
+                    return self.send(200, statediff.answer(s.state(), one("since")))
                 return self.send(200, s.state())
             if (p.startswith("/api/mail") or p.startswith("/api/connectors/google/") or p.endswith("/browser")) \
                     and conntools.route(self, method, p, s):

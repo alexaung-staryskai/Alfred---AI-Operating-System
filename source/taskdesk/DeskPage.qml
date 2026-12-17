@@ -9,7 +9,7 @@ import "esc.js" as Esc
 Item {
     id: desk
     readonly property var ip: app.st.install_progress || null
-    function homeHook(what) { deskHome.hook(what) }   // tests: pictures of the Home board
+    function homeHook(what) { deskHome.hook(what) }   // tests: pictures of the Home board (v0.8.2: HomeDeck.qml)
 
     ColumnLayout {
         anchors.fill: parent
@@ -69,8 +69,8 @@ Item {
                     }
                     ColumnLayout {
                         Layout.preferredWidth: 190; spacing: 3
-                        Meter { Layout.fillWidth: true; k: "CPU"; v: (app.st.load || {}).cpu; tint: app.th.accent }
-                        Meter { Layout.fillWidth: true; k: "RAM"; v: (app.st.load || {}).mem; tint: app.th.amber }
+                        Meter { Layout.fillWidth: true; k: "CPU"; v: (app.liveLoad || {}).cpu; tint: app.th.accent }
+                        Meter { Layout.fillWidth: true; k: "RAM"; v: (app.liveLoad || {}).mem; tint: app.th.amber }
                     }
                 }
             }
@@ -78,7 +78,7 @@ Item {
 
         Item {
             Layout.fillWidth: true; Layout.fillHeight: true
-            DeskHome { id: deskHome; anchors.fill: parent; visible: app.deskView === "home" }
+            HomeDeck { id: deskHome; anchors.fill: parent; visible: app.deskView === "home" }   // v0.8.2: Home with the Deck (DeskHome.qml is no longer used)
             HistoryPage { anchors.fill: parent; visible: app.deskView === "history" }
             DeskDashboard { anchors.fill: parent; visible: app.deskView === "dashboard" }
             DeskDeck { anchors.fill: parent; visible: app.deskView === "deck" }
