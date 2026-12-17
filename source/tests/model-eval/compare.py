@@ -36,6 +36,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import run_eval  # noqa: E402  (also puts aiosd/ on the path and imports toolcheck)
 import toolcheck  # noqa: E402
+try:                # v0.8.2: the tools Svareon sends for each kind of ask, the calculator and the repeat stop
+    import calc  # noqa: E402
+    import intent  # noqa: E402
+    import toolsets  # noqa: E402
+except ImportError:  # an older Svareon: every tool, as before
+    toolsets = None
 
 GB = 1024 ** 3
 
@@ -369,17 +375,51 @@ def score_multi(sc, calls, ended, text):
     return why
 
 
-def run_scenario(port, sc, tools, system, timeout, speed):
+def complete_once(port, timeout):
+    """Svareon's short grammar-bound call (intent.sort_ask uses it to sort an ask), against the test server."""
+    def complete(msgs, grammar=None, max_tokens=8):
+        body = {"messages": msgs, "temperature": 0, "max_tokens": max_tokens, "stream": False,
+                "chat_template_kwargs": {"enable_thinking": False}, "cache_prompt": True}
+        if grammar:
+            body["grammar"] = grammar
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions", data=json.dumps(body).encode(),
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read())["choices"][0]["message"].get("content") or ""
+    return complete
+
+
+def scenario_tools(port, sc, tools, system, timeout):
+    """(kind, tools, system) the way Svareon 0.8.2 starts a task: the ask is sorted (by the model, words as the
+    fallback), the model gets that kind's tools and the core ones, and the prompt gets the tool note and examples."""
+    if toolsets is None:
+        return None, list(tools), system
+    kind = intent.sort_ask_how(sc["prompt"], complete_once(port, timeout))[0]
+    sent = toolsets.select(kind, tools, sc["prompt"])
+    return kind, sent, system + toolsets.system_extra(kind, sent)
+
+
+def run_scenario(port, sc, tools, system, timeout, speed, all_tools=False):
+    """One multi-step task. As in Svareon 0.8.2 (unless all_tools): the kind's tools are sent, a real tool the model
+    asks for that wasn't sent comes back, more_tools adds a group, calculate is worked out for real, and an identical
+    call that came back empty is not run again (the first repeat gets a note, the second asks the user)."""
+    full = list(tools)
+    kind, sent, system = (None, full, system) if all_tools else scenario_tools(port, sc, full, system, timeout)
+    st = types.SimpleNamespace(_tools=sent, _tools_full=full, _tools_added=(), step=lambda *a, **k: None)
+    reps = toolsets.Repeats() if toolsets else None
     msgs = [{"role": "system", "content": system}, {"role": "user", "content": sc["prompt"]}]
     calls, repairs, text, ended, n = [], 0, "", "max", 0
     for step in range(sc.get("max_steps", 6)):
-        text, raw, _ = ask(port, msgs, tools, timeout, 1024, speed)
+        wire = toolsets.wire(st._tools) if toolsets else st._tools
+        text, raw, _ = ask(port, msgs, wire, timeout, 1024, speed)
         if not raw:
             ended = "ask" if "::ask" in text else "answer"
             break
         good, bad = [], []
         for c in raw:
-            args, _fixes, problem = toolcheck.check(c, tools)
+            if toolsets and not all_tools:
+                toolsets.restore(st, c)
+            args, _fixes, problem = toolcheck.check(c, st._tools)
             if problem:
                 bad.append((c, problem))
             else:
@@ -390,7 +430,7 @@ def run_scenario(port, sc, tools, system, timeout, speed):
             # what Svareon does: ask the model to write the call again, at most twice
             repairs += 1
             msgs.append({"role": "assistant", "content": text or ""})
-            msgs.append({"role": "user", "content": toolcheck.repair_prompt(bad[0][0], bad[0][1], tools)})
+            msgs.append({"role": "user", "content": toolcheck.repair_prompt(bad[0][0], bad[0][1], st._tools)})
             if not good:
                 continue
         elif bad and not good:
@@ -404,7 +444,25 @@ def run_scenario(port, sc, tools, system, timeout, speed):
             if name == "ask_user" and sc.get("end") == "ask":
                 asked = True
                 break
-            msgs.append({"role": "tool", "tool_call_id": c["id"], "content": canned(sc, name, args)})
+            held = reps.before(c) if reps else None
+            if held == "ask":
+                # Svareon asks the user itself after a second identical empty call
+                if sc.get("end") == "ask":
+                    asked = True
+                    break
+                out = ("[Svareon asked the user for you, because the same call kept finding nothing.] "
+                       "The user answered: I don't know more than that.")
+            elif held == "again":
+                out = toolsets.AGAIN_NOTE
+            elif toolsets and name == "calculate":
+                out = calc.tool(st, args)
+            elif toolsets and name == "more_tools":
+                out = toolsets.more_tools(st, args)
+            else:
+                out = canned(sc, name, args)
+            if reps and not held:
+                reps.after(c, out)
+            msgs.append({"role": "tool", "tool_call_id": c["id"], "content": out})
         if asked:
             ended = "ask"
             break
@@ -455,7 +513,8 @@ def test_model(label, path, a, mod, tools, system, cases, scenarios, settings, i
         for i, sc in enumerate(scenarios, 1):
             t0 = time.time()
             try:
-                calls, ended, text, repairs = run_scenario(port, sc, tools, system, a.timeout, speed)
+                calls, ended, text, repairs = run_scenario(port, sc, tools, system, a.timeout, speed,
+                                                           all_tools=getattr(a, "all_tools", False))
                 why = score_multi(sc, calls, ended, text)
             except Exception as ex:  # noqa: BLE001
                 calls, repairs, why = [], 0, [f"error: {ex}"]
@@ -542,7 +601,9 @@ def report(results, cases, scenarios, settings, verdict_line, total_cases, mod):
               "context, threads, GPU setting and draft model). Requests use Svareon's system prompt and tools, "
               "thinking off, at temperature 0 so a run can be repeated. Multi-step tasks get canned tool results "
               "and end at a final answer or their step limit; a broken call is sent back for repair at most twice, as "
-              "Svareon does. Speeds are llama-server's own timings summed over all requests; memory is the peak "
+              "Svareon does. From v0.8.2 a multi-step task is sorted by kind and gets that kind's tools, as Svareon "
+              "sends them (a tool asked for that wasn't sent comes back; the same empty call isn't run again); "
+              "--all-tools sends every tool instead. Speeds are llama-server's own timings summed over all requests; memory is the peak "
               "resident size (VmHWM) of the llama-server process.", ""]
     return "\n".join(lines)
 
@@ -558,6 +619,8 @@ def main():
     ap.add_argument("--ctx", type=int, default=0, help="context size (default: what Svareon uses)")
     ap.add_argument("--no-draft", action="store_true", help="don't use a draft model, even where Svareon would")
     ap.add_argument("--force", action="store_true", help="run even when free memory looks too small")
+    ap.add_argument("--all-tools", action="store_true",
+                    help="send every tool in the multi-step tasks (before v0.8.2), not the tools for each kind of ask")
     a = ap.parse_args()
     if len(a.models) < 2:
         say("Give at least two models, the current default first, e.g.: aios-model-compare qwen3.5-4b gemma-4-e4b")

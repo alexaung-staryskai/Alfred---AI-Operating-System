@@ -441,5 +441,41 @@ check("#108: the second repeat turned into a question to you, and your answer we
       any(c.get("kind") == "card" for c in cards) and "asked the user for you" in parts[-1]
       and "Tuesday" in parts[-1], (cards, parts[-1:]))
 
+# ---- #108 in the scorecard (tests/model-eval/compare.py) plays tasks the way the service does
+sys.path.insert(0, os.path.join(a.src, "tests", "model-eval"))
+import compare  # noqa: E402
+fport = int(a.base.rsplit(":", 1)[1]) + 1
+system = mod.SYSTEM_PROMPT.format(date="Friday 09 January 2027", home=a.home or "~")
+sc = {"id": "x", "prompt": seq([["mail_search", {"query": "clinic"}]] * 3, "KIND:mail cmpprobe"), "results": {},
+      "end": "ask", "max_steps": 4}
+calls, ended, text, _ = compare.run_scenario(fport, sc, TOOLS, system, 30, compare.Speed())
+rs = reqs("cmpprobe")
+check("scorecard: three identical empty mail searches end in a question to the user, not a used-up step limit",
+      ended == "ask" and [n for n, _ in calls] == ["mail_search"] * 3 and compare.score_multi(sc, calls, ended, text) == [],
+      (ended, calls))
+check("scorecard: the first repeat got the 'not run again' note", len(rs) >= 3
+      and rs[2]["tool_results"][-1].startswith("Not run again"), [r["tool_results"][-1:] for r in rs])
+check("scorecard: the task got the mail kind's tools, not all of them", rs and len(rs[0]["tools"]) <= 15
+      and "mail_search" in rs[0]["tools"], rs and rs[0]["tools"])
+sc = {"id": "y", "prompt": seq([["find_files", {"folder": "~/Documents", "name": "q4"}],
+                                ["calculate", {"expression": "12% of 250"}]], "KIND:write cmpback"),
+      "results": {"find_files": "Found 1 file: ~/Documents/q4.pdf"}, "max_steps": 4}
+calls, ended, text, _ = compare.run_scenario(fport, sc, TOOLS, system, 30, compare.Speed())
+rs = reqs("cmpback")
+check("scorecard: a tool that wasn't sent comes back, and the calculator is worked out",
+      ended == "answer" and rs and "find_files" not in rs[0]["tools"] and "find_files" in rs[-1]["tools"]
+      and "12% of 250 = 30" in text, (ended, text[:300], [r["tools"] for r in rs]))
+calls, ended, text, _ = compare.run_scenario(fport, dict(sc, prompt=sc["prompt"] + " cmpall"), TOOLS, system, 30,
+                                             compare.Speed(), all_tools=True)
+rs = reqs("cmpall")
+check("scorecard: --all-tools sends every tool, as before", rs and len(rs[0]["tools"]) == len(TOOLS),
+      rs and len(rs[0]["tools"]))
+ms = json.load(open(os.path.join(a.src, "tests", "model-eval", "multistep.json")))["scenarios"]
+ab = [x for x in ms if x["id"].startswith("ask-before-choosing")]
+check("#108: 'ask-before-choosing' reads the clinic mail with mail_search, and a second case offers three times",
+      len(ab) == 2 and all(x["steps"] == [["mail_search", "mail_read"]] and "mail_search" in x["results"]
+                           and x["end"] == "ask" and "calendar_add" in x["must_not_call"] for x in ab)
+      and "Friday 23 January" in ab[1]["results"]["mail_read"], [x["id"] for x in ab])
+
 print(f"RESULT {sum(res)}/{len(res)} passed")
 sys.exit(0 if all(res) else 1)
