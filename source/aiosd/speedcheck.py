@@ -302,6 +302,18 @@ def _stop(proc):
                 pass
 
 
+def _popen(args, port, log_path, **kw):
+    """Start a timed engine the way the service starts its own: through enginelife.popen when that module is there
+    (it stops the engine when the service is gone), else a plain Popen."""
+    try:
+        import enginelife
+    except ImportError:
+        enginelife = None
+    if enginelife is not None and hasattr(enginelife, "popen"):
+        return enginelife.popen(args, port, log_path, **kw)
+    return subprocess.Popen(args, **kw)
+
+
 def _tail(path, n=3):
     try:
         with open(path, "rb") as f:
@@ -327,7 +339,7 @@ def measure(svc, path, c, deadline):
             if not rt.checking:
                 out["why"] = "stopped: the model was changed"
                 return out
-            proc = subprocess.Popen(args, stdout=logf, stderr=subprocess.STDOUT, start_new_session=True)
+            proc = _popen(args, port, rt.log_path, stdout=logf, stderr=subprocess.STDOUT, start_new_session=True)
             rt.proc = proc            # so a shutdown stops it
     try:
         t0 = time.time()
