@@ -307,7 +307,8 @@ def _tail(path, n=3):
         with open(path, "rb") as f:
             f.seek(0, 2)
             f.seek(max(0, f.tell() - 3000))
-            return " ".join(f.read().decode("utf-8", "replace").strip().splitlines()[-n:])[:400]
+            lines = [x for x in f.read().decode("utf-8", "replace").strip().splitlines() if not x.startswith("====")]
+            return " ".join(lines[-n:])[:400]
     except OSError:
         return ""
 
@@ -332,7 +333,8 @@ def measure(svc, path, c, deadline):
         t0 = time.time()
         while True:
             if proc.poll() is not None:
-                out["why"] = "the engine didn't start this way: " + (_tail(rt.log_path) or f"exit code {proc.returncode}")
+                out["why"] = "the engine didn't start this way"
+                out["detail"] = _tail(rt.log_path) or f"exit code {proc.returncode}"      # for the log, not Settings
                 return out
             if time.time() - t0 > LOAD_TIMEOUT or time.time() > deadline:
                 out["why"] = "it took too long to load"
@@ -364,7 +366,8 @@ def measure(svc, path, c, deadline):
             out["why"] = "the engine gave no timing"
         return out
     except (urllib.error.URLError, OSError, ValueError) as e:
-        out["why"] = f"the timed answer failed ({str(e)[:160]})"
+        out["why"] = "the timed answer failed"
+        out["detail"] = str(e)[:300]
         return out
     finally:
         with rt.lock:
@@ -478,8 +481,16 @@ def line(svc, path):
         first = f"Fastest here: no speed-up, {base.get('tps')} word-pieces a second. Checked {when}."
     else:
         first = f"The speed check couldn't time the model ({base.get('why') or 'no answer'}). Checked {when}."
-    rest = [f"{x['label']}: {x['why']}" for x in r.get("results") or [] if x["id"] != r.get("chosen") and x.get("why")
-            and x["id"] != "off"]
+    rest = []
+    for x in r.get("results") or []:
+        if x["id"] == r.get("chosen") or x["id"] == "off" or not x.get("why"):
+            continue
+        if x["id"].startswith("mtp") and not x.get("ok"):         # one line for MTP that couldn't run at all
+            t = f"multi-token prediction: {x['why']}"
+        else:
+            t = f"{x['label']}: {x['why']}"
+        if t not in rest:
+            rest.append(t)
     rest += [f"{x['label']}: {x['why']}" for x in r.get("skipped") or []]
     if path and r.get("fp") != fingerprint(svc, path):
         rest.insert(0, "This was for another model or computer setup; it is checked again on the next start.")

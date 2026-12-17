@@ -26,7 +26,7 @@ run_service() {   # name port ram_gib auto speeds
     AIOS_SKILLS="$SRC/skills" AIOS_DATA_DISK="$d/nodisk" AIOS_IMPORT_DIR="$d/noimport" AIOS_TRUSTED_KEYS="$SRC/keys/trusted" \
     AIOS_PORT=$port AIOS_LLAMA_PORT=$((port+1)) AIOS_EMBED_PORT=$((port+2)) AIOS_TOKEN="$TOK" AIOS_LAUNCH_WAIT=1 \
     AIOS_WEB_TEST=http://127.0.0.1:9 AIOS_SEARCH_TEST=http://127.0.0.1:9 FAKE_SECRET_DIR="$d/home" \
-    AIOS_FAKE_RAM_GB=$ram AIOS_SPEEDCHECK_AUTO=$auto FAKE_ARGS_DIR="$d/args" FAKE_REQ_LOG="$d/req.log" \
+    AIOS_TOKEN_FILE="$d/token" AIOS_FAKE_RAM_GB=$ram AIOS_SPEEDCHECK_AUTO=$auto FAKE_ARGS_DIR="$d/args" FAKE_REQ_LOG="$d/req.log" \
     FAKE_SPEED_FILE="$d/speed.json" AIOS_TEST_TIMEOUT_SCALE="${AIOS_TEST_TIMEOUT_SCALE:-1}" \
     AIOS_TEST_MODE=1 AIOS_PROTECTED_DIR="$d/guard" AIOS_GUARD_HELPER="$SRC/tests/fake_guard_helper.py" \
     python3 "$SRC/aiosd/aiosd.py" > "$d/aiosd.log" 2>&1 &
@@ -38,6 +38,9 @@ run_service() {   # name port ram_gib auto speeds
   python3 "$SRC/tests/engine082_test.py" --part "$name" --base "http://127.0.0.1:$port" --src "$SRC" \
     --llama-port $((port+1)) --args-dir "$d/args" --req-log "$d/req.log" --speed-file "$d/speed.json" --home "$d/home"
   local r=$?
+  # the Settings line in the desk, drawn by Qt against this service (pictures kept in $ENGINE082_OUT if set)
+  python3 "$SRC/tests/engine082_test.py" --part qml --base "http://127.0.0.1:$port" --src "$SRC" --token-file "$d/token" \
+    --out "${ENGINE082_OUT:-}" --label "$name" --themes "${ENGINE082_THEMES:-default,aurora}" || r=1
   if [ $r -ne 0 ]; then echo "--- last lines of the $name service log:"; tail -n 40 "$d/aiosd.log"; rc=1; fi
   kill "$pid" 2>/dev/null
   wait "$pid" 2>/dev/null

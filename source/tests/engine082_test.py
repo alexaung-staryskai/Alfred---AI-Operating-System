@@ -79,6 +79,10 @@ ap.add_argument("--req-log", default="")
 ap.add_argument("--speed-file", default="")
 ap.add_argument("--home", default="")
 ap.add_argument("--make-models", default="")
+ap.add_argument("--token-file", default="")     # qml: the service's key
+ap.add_argument("--out", default="")            # qml: a folder for its pictures (else they are deleted)
+ap.add_argument("--themes", default="")
+ap.add_argument("--label", default="main")
 a = ap.parse_args()
 if a.make_models:
     make_models(a.make_models)
@@ -403,6 +407,37 @@ def clear_reqs():
     open(a.req_log, "w").close()
 
 
+# ================================================================ D. the Settings line in the desk (Qt, offscreen)
+if a.part == "qml":
+    import re  # noqa: E402
+    import subprocess  # noqa: E402
+    QML = "/usr/lib/qt6/bin/qml"
+    td = os.path.join(a.src, "taskdesk")
+    row = open(os.path.join(td, "SpeedCheckRow.qml")).read()
+    page = open(os.path.join(td, "SettingsPage.qml")).read()
+    check("D. Settings › On-device AI has the speed check row", "SpeedCheckRow {" in page and "sp.d.speed_check" in page)
+    check("D. its button is the desk's own call to the desk-only route", '"POST", "/api/models/speedcheck"' in row
+          and "Run speed check again" in row)
+    if not os.path.isfile(QML):
+        print("SKIP Qt's qml isn't installed; no pictures")
+        done()
+    env = dict(os.environ, QT_QPA_PLATFORM="offscreen", QML_XHR_ALLOW_FILE_READ="1",
+               XDG_RUNTIME_DIR=os.environ.get("XDG_RUNTIME_DIR") or "/tmp")
+    for theme in [x for x in (a.themes or "default,aurora").split(",") if x]:
+        png = os.path.join(a.out or tempfile.gettempdir(), f"engine082-{a.label}-ai-{theme}.png")
+        p = subprocess.run([QML, os.path.join(td, "main.qml"), "--", "--api=" + B, "--token-file=" + a.token_file,
+                            "--size=1280x1500", f"--snapshot={png}:6000:settings/ai:{theme}:"], env=env, capture_output=True,
+                           text=True, timeout=120 * SCALE, cwd=td)
+        errs = [x for x in p.stderr.splitlines() if re.search(r"(Error|TypeError|ReferenceError|is not defined|Cannot assign|"
+                                                               r"Unable to assign|not a type|failed to load)", x)
+                and ("SpeedCheckRow" in x or "SettingsPage" in x)]
+        check(f"D. Settings › On-device AI draws with the speed check row ({theme}, {a.label})",
+              "snapshot saved true" in p.stderr + p.stdout and not errs and os.path.getsize(png) > 10000, errs[:4] or p.stderr[-400:])
+        if not a.out:
+            os.remove(png)
+    done()
+
+
 # ================================================================ C. below the 8 GB floor
 if a.part == "low":
     check("C. the model loads", wait(ready, 60), model())
@@ -495,6 +530,12 @@ r = (st or {}).get("result") or {}
 m1 = [x for x in r.get("results") or [] if x["id"].startswith("mtp")]
 check("B3. when multi-token prediction won't start, it says why and nothing is kept",
       r.get("chosen") == "off" and m1 and all(not x["ok"] and "didn't start" in x.get("why", "") for x in m1), r)
+more = (call("GET", "/api/settings").get("speed_check") or {}).get("more", "")
+check("B3. ...in plain words, once (the engine's own log lines stay in its log)",
+      more.count("multi-token prediction: the engine didn't start this way") == 1 and "common_" not in more
+      and "====" not in more, more)
+check("B3. the engine's own words are kept with the result", "failed to create MTP context" in (m1[0].get("detail") or "")
+      if m1 else False, m1[:1])
 g = engine_args()
 check("B3. the engine runs again with no speed-up", "-md" not in g and "--spec-type" not in g and model().get("status") == "ready", g)
 check("B3. the engine isn't left stopped or loading", ready())
@@ -574,4 +615,12 @@ time.sleep(1)
 s_after = {k: call("GET", "/api/settings").get(k) for k in s_before}
 check("B5. ...and nothing changed (settings, no new speed check)", s_after == s_before and not sc_state().get("running")
       and (sc_state().get("result") or {}).get("when") == c_before, (s_before, s_after))
+
+# ---- B6. back to multi-token prediction (and the picture of Settings shows it)
+speed(draft_x=1.1, mtp_x="1.1,1.4,1.3")
+t0 = time.time()
+call("POST", "/api/models/speedcheck")
+r = (checked(t0, 120) or {}).get("result") or {}
+check("B6. run again, multi-token prediction 2 is kept again and used", r.get("chosen") == "mtp2"
+      and flag(engine_args(), "--spec-draft-n-max") == "2" and model().get("mtp") == 2, r.get("chosen"))
 done()
