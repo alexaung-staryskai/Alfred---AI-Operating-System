@@ -464,6 +464,47 @@ def msgs_last_assistant(body):
     return bool(m) and m[-1].get("role") == "assistant" and not m[-1].get("tool_calls")
 
 
+def _req_tokens(body):
+    """About how many tokens a request is once the chat template lays it out: the text of every message (with the
+    names and arguments of tool calls) plus the tool list, at 3.2 characters a token, and 20 a message for the
+    template's own marks. JSON quoting of the messages is left out, as the template doesn't send it."""
+    n = 0
+    for m in body.get("messages") or []:
+        c = m.get("content")
+        n += len(c if isinstance(c, str) else json.dumps(c or "", ensure_ascii=False)) + 20 * 3
+        for tc in m.get("tool_calls") or []:
+            f = tc.get("function") or {}
+            n += len(f.get("name") or "") + len(f.get("arguments") or "") + 30
+    tools = json.dumps(body.get("tools") or [], ensure_ascii=False) if body.get("tools") else ""
+    return int((n + len(tools)) / 3.2)
+
+
+def _log_request(body):
+    """v0.8.2 (tests/ai082_test.py): one line per chat request in $FAKE_REQ_LOG: the ask, the tools sent and the size."""
+    msgs = body.get("messages") or []
+    users = [m.get("content") or "" for m in msgs if m.get("role") == "user"]
+    with open(os.environ["FAKE_REQ_LOG"], "a") as f:
+        f.write(json.dumps({"first": (users[0] if users else "")[:4000], "last": (users[-1] if users else "")[:400],
+                            "tools": [t["function"]["name"] for t in body.get("tools") or []],
+                            "grammar": bool(body.get("grammar")), "tokens": _req_tokens(body),
+                            "system": next((m.get("content") or "" for m in msgs if m.get("role") == "system"), ""),
+                            "tool_results": [m.get("content") or "" for m in msgs if m.get("role") == "tool"]}) + "\n")
+
+
+def _too_long(body):
+    """v0.8.2: "CTXLIMIT=<tokens>" in the first user message makes this stand-in refuse a longer request the way
+    llama-server does (HTTP 400, exceed_context_size_error), for the context-budget tests."""
+    first = next((m.get("content") or "" for m in body.get("messages") or [] if m.get("role") == "user"), "")
+    m = re.search(r"CTXLIMIT=(\d+)", str(first))
+    if not m or body.get("grammar"):
+        return None
+    n, lim = _req_tokens(body), int(m.group(1))
+    if n <= lim:
+        return None
+    return {"error": {"code": 400, "message": "the request exceeds the available context size, try increasing it",
+                      "type": "exceed_context_size_error", "n_prompt_tokens": n, "n_ctx": lim}}
+
+
 class H(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -491,6 +532,11 @@ class H(BaseHTTPRequestHandler):
                 return self.send({"error": "not an embedding server"}, 501)
             inp = body["input"] if isinstance(body["input"], list) else [body["input"]]
             return self.send({"data": [{"index": i, "embedding": embed(t)} for i, t in enumerate(inp)]})
+        if os.environ.get("FAKE_REQ_LOG") and self.path.startswith("/v1/chat"):
+            _log_request(body)
+        err = _too_long(body)
+        if err:
+            return self.send(err, 400)
         out = script(body)
         if not body.get("stream"):
             msg = {"role": "assistant", "content": out.get("content", "")}

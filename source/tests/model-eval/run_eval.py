@@ -63,6 +63,10 @@ def ask(port, msgs, tools, timeout):
 def score(case, text, calls, tools):
     e, why = case["expect"], []
     names = [c.get("function", {}).get("name", "") for c in calls]
+    if e.get("or_tool") and names and set(names) == {e["or_tool"]}:
+        # v0.8.2: a sum may go to the calculator instead (no card); the call must carry the numbers
+        hay = json.dumps([c.get("function", {}).get("arguments", "") for c in calls])
+        return [] if all(w in hay for w in e.get("or_tool_args", [])) else [f"{e['or_tool']} without {e['or_tool_args']}"]
     first = calls[0] if calls else None
     low = text.lower()
     if "tool" in e and (not names or names[0] != e["tool"]):
