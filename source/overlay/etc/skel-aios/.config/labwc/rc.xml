@@ -5,13 +5,16 @@
   <focus><followMouse>no</followMouse></focus>
   <keyboard>
     <default />
+    <!-- v0.8.2 (DK-2): Alt+F4 closes any window but the desk ("Svareon"), which is the desktop itself -->
+    <keybind key="A-F4"><action name="If"><query title="Svareon" /><else><action name="Close" /></else></action></keybind>
     <keybind key="W-Return"><action name="Execute" command="foot" /></keybind>
     <keybind key="W-e"><action name="Execute" command="pcmanfm-qt" /></keybind>
     <!-- Stop: freezes every AI action at once (the same as the Stop button on the desk). -->
     <keybind key="W-Escape"><action name="Execute" command="/opt/aios/bin/aios-stop" /></keybind>
   </keyboard>
   <windowRules>
-    <windowRule title="Svareon" serverDecoration="no">
+    <!-- v0.8.2 (DK-2): the desk is not in the Alt+Tab list; it also refuses any close request itself (main.qml onClosing) -->
+    <windowRule title="Svareon" serverDecoration="no" skipWindowSwitcher="yes">
       <action name="Maximize" />
     </windowRule>
     <!-- v0.8: task windows and the Markdown editor ("<name> · Svareon") are normal windows with a title bar -->
