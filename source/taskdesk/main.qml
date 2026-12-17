@@ -1133,7 +1133,7 @@ ApplicationWindow {
                 }
                 // v0.8.2: Home, Dashboard and History as icons, and the search that grows when you point at it
                 NavIcons { id: viewSwitch; Layout.leftMargin: 4 }
-                GrowSearch { id: growSearch; Layout.leftMargin: 4; Layout.maximumWidth: Math.max(36, topbar.width * 0.3) }
+                GrowSearch { id: growSearch; Layout.leftMargin: 4; openWidth: Math.max(220, Math.min(420, topbar.width * 0.3)) }
                 Item { Layout.fillWidth: true; Layout.minimumWidth: 4; Layout.preferredWidth: 4 }
                 // v0.8.2: the model as one round icon with a status dot; a click opens Reload and Change model
                 ModelButton { id: statusPill; onShowLoading: loadPop.open() }
