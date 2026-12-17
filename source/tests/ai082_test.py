@@ -17,6 +17,8 @@ Part 2 drives the service against tests/fake_llama.py and reads what the model w
   the tools per kind, the settings guard for every kind, cards still shown for a tool brought back, more_tools, the
   calculator with no card, a follow-up getting the mail tools, a long multi-read task that fits, a context error
   that keeps the tools on, and a repeated empty call that turns into a question to you.
+  The scorecard (tests/model-eval/compare.py) plays multi-step tasks the same way, and the tool-call format check
+  (tests/model-eval/toolformat.py, A8) and its aios-bench hook (tests/bench.d/toolcall_format.py) are checked.
 Prints "RESULT n/m passed" and exits non-zero when anything fails.
 Licensed under the Apache License, Version 2.0.
 """
@@ -476,6 +478,62 @@ check("#108: 'ask-before-choosing' reads the clinic mail with mail_search, and a
       len(ab) == 2 and all(x["steps"] == [["mail_search", "mail_read"]] and "mail_search" in x["results"]
                            and x["end"] == "ask" and "calendar_add" in x["must_not_call"] for x in ab)
       and "Friday 23 January" in ab[1]["results"]["mail_read"], [x["id"] for x in ab])
+
+# ---- A8: the tool-call format check (tests/model-eval/toolformat.py) and its aios-bench hook
+import subprocess  # noqa: E402
+import toolformat  # noqa: E402
+fake_url = f"http://127.0.0.1:{fport}"
+wired = toolsets.wire(toolsets.select("mail", TOOLS, ""))
+
+
+def answer(content="", calls=None, finish="tool_calls"):
+    return {"choices": [{"message": {"role": "assistant", "content": content, "tool_calls": calls or []},
+                         "finish_reason": finish}]}
+
+
+good = {"id": "c1", "type": "function", "function": {"name": "mail_search", "arguments": '{"query": "clinic"}'}}
+check("A8 format: a proper call passes", toolformat.call_problems(answer(calls=[good]), wired) == [])
+bad_cases = {
+    "a call written as text": answer('<tool_call>{"name": "mail_search", "arguments": {}}</tool_call>', finish="stop"),
+    "arguments as an object": answer(calls=[dict(good, function={"name": "mail_search", "arguments": {"query": "x"}})]),
+    "arguments not JSON": answer(calls=[dict(good, function={"name": "mail_search", "arguments": "query=x"})]),
+    "no id": answer(calls=[dict(good, id="")]),
+    "a tool that wasn't sent": answer(calls=[dict(good, function={"name": "run_command", "arguments": "{}"})]),
+    "finish_reason stop": answer(calls=[good], finish="stop"),
+}
+for what, out in bad_cases.items():
+    check(f"A8 format: {what} is caught", toolformat.call_problems(out, wired) != [], what)
+check("A8 format: text after the tool result passes; tags in it don't",
+      toolformat.reply_problems(answer("Tuesday at 09:30.", finish="stop")) == []
+      and toolformat.reply_problems(answer("<tool_call>x</tool_call>", finish="stop")) != [])
+fres = []
+for c in toolformat.CASES:
+    args = {"general-calc": {"expression": "18% of 2450"}, "mail": {"query": "clinic"},
+            "files": {"path": "~/Documents/plan.txt"}, "site": {"url": "https://example.com"},
+            "system": {"level": 40}, "write": {"path": "~/Documents/todo.txt", "content": "buy milk"}}.get(c["id"], {})
+    fres += toolformat.run(fake_url, TOOLS, system, cases=[c], timeout=30, prefix=seq([[c["want"][0], args]]).split("\n")[0])
+check("A8 format: every kind's ask round-trips with the stand-in model (call, result, text answer)",
+      len(fres) == len(toolformat.CASES) and all(r["ok"] and r["good_pick"] for r in fres)
+      and all(r["tools"] <= toolsets.MAX_TOOLS + 1 for r in fres), fres)
+hook = os.path.join(a.src, "tests", "bench.d", "toolcall_format.py")
+env = dict(os.environ, AIOS_SRC=a.src, PYTHONPATH=os.path.join(a.src, "tests", "model-eval"))
+
+
+def run_hook(**extra):
+    p = subprocess.run([sys.executable, hook], env=dict(env, **extra), capture_output=True, text=True, timeout=600)
+    try:
+        return json.loads(p.stdout.strip().splitlines()[-1])["measures"]
+    except (ValueError, IndexError, KeyError):
+        return [{"error": p.stdout[-300:] + p.stderr[-300:]}]
+
+
+m = run_hook(AIOS_BENCH_MODEL_URL=fake_url, AIOS_BENCH_STANDIN="1")
+check("A8 bench hook: skipped on the stand-in model, saying why", m[0].get("status") == "skipped"
+      and "device" in m[0].get("detail", ""), m)
+m = run_hook(AIOS_BENCH_MODEL_URL=fake_url, AIOS_BENCH_STANDIN="0")
+check("A8 bench hook: with a model it reports toolcall_format as a count of the asks",
+      m[0].get("id") == "toolcall_format" and m[0].get("total") == len(toolformat.CASES)
+      and isinstance(m[0].get("value"), int) and m[0].get("better") == "higher", m)
 
 print(f"RESULT {sum(res)}/{len(res)} passed")
 sys.exit(0 if all(res) else 1)
