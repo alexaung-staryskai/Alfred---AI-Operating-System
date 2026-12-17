@@ -408,23 +408,23 @@ ApplicationWindow {
     property int stApplies: 0           // how often st was replaced (tests: none while idle)
     property int stPolls: 0
     property real stAt: 0               // when the tasks in st were read (s); a running task's time counts on from here
-    property real clock: 0              // whole seconds, moved by every answer, for whatever shows a running time
+    property real tickS: 0              // whole seconds, moved by every answer, for whatever shows a running time
     function el(t) {                    // a task's elapsed seconds, counted on while it runs
         if (!t) return 0
         if (!t.started || t.finished || t.paused) return t.elapsed || 0
-        return (t.elapsed || 0) + Math.max(0, clock - stAt)
+        return (t.elapsed || 0) + Math.max(0, app.tickS - app.stAt)
     }
     property var taskLoad: ({})         // each running task's load figures, refreshed at most every 3 s (Task details)
     property real taskLoadAt: 0
     property var liveLoad: ({})         // the load figures, refreshed at most every 3 s for whatever shows them
     property real liveLoadAt: 0
     function foldVolatile(c) {
-        clock = Math.floor(Date.now() / 1000)
-        if (c.task_load !== undefined && Date.now() - taskLoadAt > 3000) { taskLoad = c.task_load; taskLoadAt = Date.now() }
-        if (c.time !== undefined) st.time = c.time
+        app.tickS = Math.floor(Date.now() / 1000)
+        if (c.task_load !== undefined && Date.now() - taskLoadAt > 3000) { app.taskLoad = c.task_load; app.taskLoadAt = Date.now() }
+        if (c.time !== undefined) app.st.time = c.time
         if (c.load !== undefined) {
-            st.load = c.load
-            if (Date.now() - liveLoadAt > 3000) { liveLoad = c.load; liveLoadAt = Date.now() }
+            app.st.load = c.load
+            if (Date.now() - liveLoadAt > 3000) { app.liveLoad = c.load; app.liveLoadAt = Date.now() }
         }
     }
     function refresh() {
@@ -458,7 +458,7 @@ ApplicationWindow {
             ;["tasks", "pending", "grants", "downloads", "models"].forEach(function(n) { if (!s[n]) s[n] = [] })
             ;["model", "load", "net"].forEach(function(n) { if (!s[n]) s[n] = {} })
             if (!s.cloud) s.cloud = { providers: [] }
-            if (freshTasks) { app.stAt = Date.now() / 1000; app.clock = Math.floor(app.stAt); app.taskLoad = ({}); app.taskLoadAt = 0 }
+            if (freshTasks) { app.stAt = Date.now() / 1000; app.tickS = Math.floor(app.stAt); app.taskLoad = ({}); app.taskLoadAt = 0 }
             app.online = true; app.st = s; app.stApplies++; app.liveLoad = s.load; app.liveLoadAt = Date.now(); app.checkNotices()
         })
     }
@@ -478,7 +478,8 @@ ApplicationWindow {
             onTriggered: app.noteToasts = app.noteToasts.filter(function(x) { return x.until > Date.now() }) }
     function refreshWindows() {
         if (winsDemo) return
-        api("GET", "/api/windows", null, function(o, code) { if (code === 200 && o) app.wins = o.windows || [] })
+        api("GET", "/api/windows", null, function(o, code) {     // v0.8.2 DK-1: replaced only when a window changed
+            if (code === 200 && o && JSON.stringify(o.windows || []) !== JSON.stringify(app.wins)) app.wins = o.windows || [] })
     }
     function ask(text, files, meta) {
         text = text.trim()
@@ -700,6 +701,10 @@ ApplicationWindow {
             else if (o === "try-close") { app.close(); closeLog.start() }
             else if (o === "desk-start") { deskStart.skip = false; deskStart.waiting = true }
             else if (o === "contrast") console.log("CONTRAST " + JSON.stringify(app.contrastPairs()))
+            // stop-log[-acting|-frozen|-still] (Stop in that state; -still: reduced motion) | model-log (the model menu open)
+            else if (o.indexOf("stop-log") === 0) { var sm = o.substring(9); if (sm === "still") { app.motion = false; sm = "acting" }
+                                                    if (sm) snapState(sm); stateLog.start() }
+            else if (o === "model-log") { statusPill.openMenuNow(); stateLog.start() }
             else if (o.indexOf("state-") === 0) snapState(o.substring(6))
             else if (o === "first-password" || o === "first-password-typed") { app.acct = { needs_password: true, live: false, installed: true }
                                                                                if (o === "first-password-typed") firstPw.fill("Blue-harbour7", "Blue-harbour7") }
@@ -716,8 +721,12 @@ ApplicationWindow {
     }
     Timer { id: loadTimer; interval: 300; onTriggered: if (app.loading) loadPop.open() }
     Timer { id: idleRep; repeat: true; onTriggered: console.log("IDLE applies=" + app.stApplies + " polls=" + app.stPolls + " t=" + Date.now()) }
+    Timer { id: stateLog; interval: 1200; onTriggered: console.log("STOPLOG " + JSON.stringify({ mode: stopBtn.mode, label: stopBtn.label, pulsing: stopBtn.pulsing,
+            width: stopBtn.width, motion: app.motion, menu: statusPill.menuOpen, word: statusPill.word, rows: statusPill.chats.length })) }
     Timer { id: closeLog; interval: 300; onTriggered: console.log("CLOSE refused=" + app.closeRefused + " visible=" + app.visible) }
     // v0.8.2 tests: the text and background colours the new Home and bars use, for the contrast check
+    // v0.8.2: green as text (Default's green is too light on white for 4.5:1)
+    readonly property color goodText: th.dark ? th.good : "#246f44"
     function contrastPairs() {
         var t = th, w = "#ffffff", ink = t.dark ? t.inkAccent : w
         function c(x) { return String(x) }
@@ -726,7 +735,10 @@ ApplicationWindow {
                 ["text on hover", c(t.text), c(t.hover)], ["muted on soft", c(t.muted), c(t.soft)], ["text on soft", c(t.text), c(t.soft)],
                 ["needs on amber soft", c(t.amberText), c(t.amberSoft)], ["needs on card", c(t.amberText), c(t.card)],
                 ["badge on amber", c(t.inkAmber), c(t.amber)], ["sparkle", c(t.inkAccent), c(t.accent)], ["chip on", c(t.inkAccent), c(t.primary)],
-                ["badge on danger", c(t.inkDanger), c(t.danger)], ["text on bar", c(t.text), c(t.topBar)], ["muted on bar", c(t.muted), c(t.topBar)]]
+                ["badge on danger", c(ink), c(t.danger)], ["text on bar", c(t.text), c(t.topBar)], ["muted on bar", c(t.muted), c(t.topBar)],
+                ["link on card", c(t.dark ? t.primary : t.accent), c(t.card)], ["waiting word on card", c(t.amberText), c(t.card)],
+                ["frozen word on card", c(t.danger), c(t.card)], ["done word on card", c(app.goodText), c(t.card)],
+                ["text on bg", c(t.text), c(t.bg)], ["muted on bg", c(t.muted), c(t.bg)], ["text on rail", c(t.text), c(t.rail)]]
     }
     Timer { id: welcomeHook; interval: 500; onTriggered: welcomeBox.step = "tz" }
     Timer { id: apprTimer; interval: 300; onTriggered: apprPop.open() }

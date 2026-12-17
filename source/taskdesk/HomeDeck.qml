@@ -265,7 +265,7 @@ Item {
     readonly property url imageUrl: onPicture ? deckDs.picture_url : photoFile ? Qt.resolvedUrl("wallpapers/" + photoFile) : ""
     onVisibleChanged: if (visible) loadDeck()
     Component.onCompleted: if (visible) loadDeck()
-    function loadDeck() { if (app.fixtureDirs.length) return
+    function loadDeck() {   // a fixture run reads it from the fixture when it has one, else from the service
                           app.api("GET", "/api/deck", null, function(o, code) { if (code === 200 && o && JSON.stringify(o) !== JSON.stringify(hm.deckDs)) hm.deckDs = o }) }
     DeckWall { anchors.fill: parent; kind: hm.imageUrl != "" ? "calm" : (hm.deckDs.wall && !hm.photoFile && hm.deckDs.wall !== "picture" ? hm.deckDs.wall : "calm") }
     Image {
@@ -497,7 +497,7 @@ Item {
             RailTile { d: Ico.today; cap: "Today"; label: "Coming up"; onActivated: leftRail.openNow() }
             RailTile { d: Ico.week; cap: "Week"; label: "This week"; badge: hm.weekTotal ? String(hm.weekTotal) : ""; onActivated: leftRail.openNow() }
             RailTile { d: Ico.shield; cap: "Safety"; label: "Safety today"
-                       badge: (app.safety.blocked_today || 0) > 0 ? String(app.safety.blocked_today) : ""; badgeColor: app.th.danger; badgeInk: app.th.inkDanger
+                       badge: (app.safety.blocked_today || 0) > 0 ? String(app.safety.blocked_today) : ""; badgeColor: app.th.danger; badgeInk: app.th.dark ? app.th.inkAccent : "#ffffff"
                        onActivated: leftRail.openNow() }
             RailTile { d: Ico.skills; cap: "Skills"; label: "Everyday skills"; onActivated: leftRail.openNow() }
             RailTile { visible: hm.pinned.length > 0; d: Ico.pin; cap: "Pinned"; label: "Pinned results"; badge: String(hm.pinned.length); onActivated: leftRail.openNow() }
@@ -559,7 +559,7 @@ Item {
                                     readonly property bool isToday: wk.today !== undefined ? !!wk.today : index === hm.week.length - 1
                                     Rectangle { anchors.bottom: dl.top; anchors.bottomMargin: 3; width: parent.width; radius: 3
                                                 height: Math.max(3, (wk.n || 0) / wkRow.mx * (parent.height - dl.height - 6))
-                                                color: parent.isToday ? app.th.primary : (app.th.hud ? "#1d4258" : app.th.aurora ? "#2A4B72" : app.th.dark ? "#3a3229" : "#cfc8bb") }
+                                                color: parent.isToday ? app.th.primary : (app.th.aurora ? "#2A4B72" : app.th.dark ? "#3a3229" : "#cfc8bb") }
                                     Text { id: dl; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
                                            text: String(wk.d || "").charAt(0); font.family: app.th.font; font.pixelSize: app.fs(11); color: app.th.muted }
                                     ToolTip.visible: wma.containsMouse; ToolTip.text: (wk.d || "") + ": " + (wk.n || 0)
@@ -817,7 +817,7 @@ Item {
                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: hm.openTask(modelData.id) } }
                                     Text { Layout.maximumWidth: 140; elide: Text.ElideRight; text: parent.parent.stt
                                            font.family: app.th.font; font.pixelSize: app.fs(12)
-                                           color: parent.parent.stt === "Frozen" ? app.th.danger : /^(Typing|Waiting)/.test(parent.parent.stt) ? app.th.amber : app.th.muted }
+                                           color: parent.parent.stt === "Frozen" ? app.th.danger : /^(Typing|Waiting)/.test(parent.parent.stt) ? app.th.amberText : app.th.muted }
                                 }
                                 Rectangle { Layout.fillWidth: true; Layout.preferredHeight: 5; radius: 3; color: app.th.soft; clip: true
                                             Rectangle { height: parent.height; radius: 3; color: app.frozen ? app.th.danger : app.th.primary
@@ -852,7 +852,7 @@ Item {
                                            font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
                                     Text { Layout.fillWidth: true; Layout.preferredWidth: 22; elide: Text.ElideRight; text: modelData.next || ""
                                            font.family: modelData.next === "Done" ? app.th.font : app.th.mono; font.pixelSize: app.fs(13)
-                                           color: modelData.next === "Done" ? app.th.good : app.th.text }
+                                           color: modelData.next === "Done" ? app.goodText : app.th.text }
                                 }
                                 Rectangle { visible: index < hm.routines.length - 1; Layout.fillWidth: true; Layout.preferredHeight: 1; color: app.th.line }
                             }

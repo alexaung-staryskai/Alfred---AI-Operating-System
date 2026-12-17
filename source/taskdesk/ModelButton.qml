@@ -1,8 +1,8 @@
 // Licensed under the Apache License, Version 2.0. See LICENSE.
 // v0.8.2 top bar: the model as one round icon with a status dot (ready, loading, error). Its name, state and speed
 // are in the tooltip. A click opens a small menu: the model's name, state, speed and size, Reload model, the models
-// installed on this computer to change to (only those; getting new ones is in the Model library), and Open Model
-// library. Changing or reloading the model is the person's: these calls need the desk's own key (sec08.py), so the
+// installed on this computer to change to (only those; getting new ones is in the Model library; cloud mode with your
+// own key is in Settings › AI, linked at the foot), and Open Model library. Changing or reloading the model is the person's: these calls need the desk's own key (sec08.py), so the
 // AI can't make them.
 import QtQuick
 import QtQuick.Layouts
@@ -149,21 +149,6 @@ Rectangle {
                     }
                     MouseArea { id: rwa; anchors.fill: parent; hoverEnabled: true; cursorShape: row.on ? Qt.ArrowCursor : Qt.PointingHandCursor
                                 onClicked: if (!row.on) mb.use(modelData.path) }
-                }
-            }
-            // a cloud model with your own key (Settings › AI) stays one click away, as in the old status panel
-            Repeater {
-                model: (mb.cl.providers || []).filter(function(p) { return p.has_key && p.model })
-                delegate: Rectangle {
-                    readonly property bool on: mb.cl.active === modelData.id
-                    Layout.fillWidth: true; implicitHeight: 36; radius: app.th.radius
-                    color: on ? app.th.soft : (cwa.containsMouse ? app.th.hover : "transparent")
-                    border.width: 1; border.color: on ? app.th.primary : app.th.line
-                    Text { anchors.verticalCenter: parent.verticalCenter; x: 36; width: parent.width - 46; elide: Text.ElideRight
-                           text: modelData.name.split(" (")[0] + " · " + modelData.model + " · in the cloud, paid"
-                           font.family: app.th.font; font.pixelSize: app.fs(13); color: app.th.text }
-                    MouseArea { id: cwa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: { menu.close(); app.api("POST", "/api/settings", { ai_mode: "cloud", cloud_provider: modelData.id }, app.refresh) } }
                 }
             }
             Rectangle {
