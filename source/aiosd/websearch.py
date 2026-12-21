@@ -424,6 +424,10 @@ class Search:
             return (f"{' and '.join(resting)} {'is' if len(resting) == 1 else 'are'} skipped for now because of a lesson you "
                     "saved (Settings, What the AI learned, where you can clear it). " + FIX_KEY)
         if tried and kinds <= {"network"}:
+            if _online():
+                return ("This computer is online, but the search service couldn't be reached from the AI's web reader. "
+                        "Try again in a minute; if it keeps failing, a Tavily or Brave key in Settings, Search and news "
+                        "searches without the reader.")
             return "Web search needs an internet connection; check it and ask again."
         bad_key = [t for t in tried if t["kind"] == "key"]
         if bad_key:
@@ -681,7 +685,30 @@ class Search:
 def _stopped_words(task):
     return (f"Web search is not working for this task ({getattr(task, '_search_off', '')}). Do not search again. "
             "Finish with what you have, say what you could not look up, and tell the user: "
-            + (getattr(task, "_search_fix", "") or FIX_KEY))
+            + (getattr(task, "_search_fix", "") or FIX_KEY)
+            + " (If the user asks for a web page or for Firefox, read_web_page still works: it uses Firefox.)")
+
+
+def _online():
+    """True when this computer has a link that is up and a default route (the desk's "online"). A search that failed
+    for want of a network while the computer is online is the AI's own reader failing, not the internet: Firefox can
+    still help then (v0.8.2: a name lookup bug in the reader's sandbox stopped every plan B)."""
+    try:
+        import rightnow
+        return bool(rightnow.network().get("online"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def planb_allowed(task, tried, online=None):
+    """Plan B (feeds, then a search page in Firefox) is skipped for a policy, and for network failures only when this
+    computer is really offline."""
+    kinds = {t["kind"] for t in tried}
+    if getattr(task, "_policy_stop", None) or (tried and kinds <= {"policy"}):
+        return False
+    if tried and kinds <= {"network"}:
+        return _online() if online is None else bool(online)
+    return True
 
 
 def _format(results):
@@ -764,9 +791,9 @@ def tool(agent, task, query, refused_words, host_ok=None):
 def plan_b(agent, task, query, reasons, tried):
     """v0.8: web search can't run for this task. A news ask gets the headlines from the feeds instead of "add a key";
     any other ask gets a search page in the AI's Firefox tab (plan B), when Firefox is on this computer. Only technical
-    failures move on: a policy, or every service out for want of an internet connection, doesn't. None: no plan B."""
-    kinds = {t["kind"] for t in tried}
-    if getattr(task, "_policy_stop", None) or (tried and (kinds <= {"policy"} or kinds <= {"network"})):
+    failures move on: a policy, or every service out while this computer is offline, doesn't (planb_allowed).
+    None: no plan B."""
+    if not planb_allowed(task, tried):
         return None
     kind = "news" if getattr(task, "ask_kind", None) == "news" or intent._NEWS.search(query) else "general"
     svc = agent.svc

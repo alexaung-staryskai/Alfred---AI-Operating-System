@@ -51,9 +51,20 @@ def pasta_args(pasta, netns, userns, pidfile, test_ports=()):
          "--tcp-ports", "none", "--udp-ports", "none", "--tcp-ns", tcp_ns, "--udp-ns", "none",
          "--dns-forward", DNS_ADDR, "--pid", pidfile]
     if os.geteuid() == 0:
-        a += ["--runas", "0"]       # only in the build machine's tests: pasta would switch to nobody and lose the box
+        # only in the build machine's tests: pasta would switch to nobody and lose the box; the netns path is our fd
+        # there (see _netns_path), which pasta can't watch, so netbox stops pasta itself when the box ends
+        a += ["--runas", "0", "--no-netns-quit"]
     # userns None: the network belongs to the user namespace pasta is already in (a box started by root)
     return a + (["--userns", userns] if userns else ["--netns-only"]) + ["--netns", netns]
+
+
+def _netns_path(pid, fd):
+    """The path pasta gets for the box's network. pasta looks at it once a second and quits when it is gone, so it
+    must stay valid exactly while the box runs: the box's own /proc/PID/ns/net. A /proc/self/fd/N path (v0.8.2) is
+    gone as soon as pasta runs on its own, so pasta quit about a second after the box started and every name lookup
+    after that failed. Only root (the build machine's tests, where pasta drops its rights before it opens the path)
+    keeps the fd path; netbox stops that pasta itself (`--no-netns-quit` in pasta_args)."""
+    return f"/proc/self/fd/{fd}" if os.geteuid() == 0 else f"/proc/{int(pid)}/ns/net"
 
 
 def _owner_userns(netns_fd):
@@ -70,7 +81,7 @@ def _servers(path):
             w = l.split()
             if len(w) > 1 and w[0] == "nameserver":
                 out.append(w[1])
-            elif len(w) > 1 and w[0] in ("search", "domain") and not search:
+            elif len(w) > 1 and w[0] in ("search", "domain") and not search and w[1:] != ["."]:   # "." = none
                 search = " ".join(w[1:])[:250]
     except OSError:
         pass
@@ -81,18 +92,33 @@ def _loopback(addr):
     return addr.startswith("127.") or addr in ("::1", "0.0.0.0", "::") or addr.startswith("::ffff:127.")
 
 
+def _ipv4(addr):
+    return addr.count(".") == 3 and ":" not in addr
+
+
 def resolv_conf(paths=("/etc/resolv.conf", "/run/systemd/resolve/resolv.conf")):
-    """The box's resolv.conf. A resolver on this computer's loopback (systemd-resolved's 127.0.0.53) can't be
-    reached from the box, so the box asks the real name servers behind it, the same ones this computer uses, and
-    last DNS_ADDR, which pasta passes on to this computer's own resolver."""
-    real, search = [], ""
-    for path in paths:
-        ns, se = _servers(path)
-        search = search or se
-        real = [x for x in ns if not _loopback(x)]
-        if real:
-            break
-    lines = [f"nameserver {x}" for x in real[:2]] + [f"nameserver {DNS_ADDR}"]
+    """The box's resolv.conf. It never names this computer's loopback (systemd-resolved's 127.0.0.53 can't be reached
+    from the box anyway).
+
+    pasta, started with --dns-forward, reads this computer's own /etc/resolv.conf (`paths[0]`): when it names a name
+    server that isn't on the loopback (NetworkManager writes the DHCP one there, as on Svareon), pasta passes the
+    box's queries to DNS_ADDR on to that server, and it also answers every reply from that server as DNS_ADDR. So the
+    box must ask DNS_ADDR alone: a query sent straight to that server gets its answer from the wrong address, the
+    box's resolver throws it away and the lookup fails with "Temporary failure in name resolution" (v0.8.2 bug).
+    When this computer's resolv.conf names only the loopback (systemd-resolved), pasta has nowhere to forward to, so
+    the box asks the real name servers behind it instead, the same ones this computer uses."""
+    host, search = _servers(paths[0])
+    if any(_ipv4(x) and not _loopback(x) for x in host):
+        lines = [f"nameserver {DNS_ADDR}"]
+    else:
+        real = [x for x in host if not _loopback(x)]
+        for path in paths[1:]:
+            if real:
+                break
+            ns, se = _servers(path)
+            search = search or se
+            real = [x for x in ns if not _loopback(x)]
+        lines = [f"nameserver {x}" for x in real[:3]] or [f"nameserver {DNS_ADDR}"]
     if search:
         lines.append("search " + search)
     return "\n".join(lines) + "\n"
@@ -168,12 +194,14 @@ def run(bwrap_argv, pasta=None, timeout=15, test_ports=()):
             fds.append(os.open(f"/proc/{int(pid)}/ns/net", os.O_RDONLY | os.O_CLOEXEC))
             fds.append(_owner_userns(fds[0]))
             same = os.fstat(fds[1]).st_ino == os.stat("/proc/self/ns/user").st_ino
-            r = subprocess.run(pasta_args(pasta, f"/proc/self/fd/{fds[0]}", None if same else f"/proc/self/fd/{fds[1]}", pidfile,
+            r = subprocess.run(pasta_args(pasta, _netns_path(pid, fds[0]), None if same else f"/proc/self/fd/{fds[1]}", pidfile,
                                           test_ports),
                                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                                timeout=timeout, pass_fds=fds)
             if r.returncode != 0:
                 why = "pasta: " + (r.stderr.decode(errors="replace").strip().splitlines() or ["failed"])[-1][:200]
+            elif os.stat(_netns_path(pid, fds[0])).st_ino != os.fstat(fds[0]).st_ino:
+                why = "the box's network changed while it was being connected"
         except (OSError, ValueError, subprocess.TimeoutExpired) as e:
             why = f"pasta: {e}"
     for fd in fds:
