@@ -1,0 +1,35 @@
+Svareon 0.8.2 (beta): join the ISO parts
+
+Each ISO is split into parts of at most 95 MB so they fit on GitHub.
+Download only the ISO you need:
+  arm64 = Mac with Apple Silicon (M1 to M5) in UTM (choose Virtualize, then Linux), or ARM Linux
+  amd64 = Intel or AMD PC, Intel Mac, VirtualBox, VMware
+Put every .part file of that ISO and its .sha256 file in one folder, then join them.
+
+=== arm64 (13 parts) ===
+
+Mac or Linux (Terminal, in that folder):
+  cat svareon-0.8.2-ubuntu-arm64.iso.part-* > svareon-0.8.2-ubuntu-arm64.iso
+  shasum -a 256 -c svareon-0.8.2-ubuntu-arm64.iso.sha256      (on Linux: sha256sum -c svareon-0.8.2-ubuntu-arm64.iso.sha256)
+
+Windows (Command Prompt, in that folder):
+  copy /b svareon-0.8.2-ubuntu-arm64.iso.part-00 + svareon-0.8.2-ubuntu-arm64.iso.part-01 + svareon-0.8.2-ubuntu-arm64.iso.part-02 + svareon-0.8.2-ubuntu-arm64.iso.part-03 + svareon-0.8.2-ubuntu-arm64.iso.part-04 + svareon-0.8.2-ubuntu-arm64.iso.part-05 + svareon-0.8.2-ubuntu-arm64.iso.part-06 + svareon-0.8.2-ubuntu-arm64.iso.part-07 + svareon-0.8.2-ubuntu-arm64.iso.part-08 + svareon-0.8.2-ubuntu-arm64.iso.part-09 + svareon-0.8.2-ubuntu-arm64.iso.part-10 + svareon-0.8.2-ubuntu-arm64.iso.part-11 + svareon-0.8.2-ubuntu-arm64.iso.part-12 svareon-0.8.2-ubuntu-arm64.iso
+  certutil -hashfile svareon-0.8.2-ubuntu-arm64.iso SHA256
+
+The result should be 1229195264 bytes with this SHA-256:
+  7752a44986acc759dbca672eb9cff48df06f2e9f7f00e683afea1137f38288d7
+
+=== amd64 (13 parts) ===
+
+Mac or Linux (Terminal, in that folder):
+  cat svareon-0.8.2-ubuntu-amd64.iso.part-* > svareon-0.8.2-ubuntu-amd64.iso
+  shasum -a 256 -c svareon-0.8.2-ubuntu-amd64.iso.sha256      (on Linux: sha256sum -c svareon-0.8.2-ubuntu-amd64.iso.sha256)
+
+Windows (Command Prompt, in that folder):
+  copy /b svareon-0.8.2-ubuntu-amd64.iso.part-00 + svareon-0.8.2-ubuntu-amd64.iso.part-01 + svareon-0.8.2-ubuntu-amd64.iso.part-02 + svareon-0.8.2-ubuntu-amd64.iso.part-03 + svareon-0.8.2-ubuntu-amd64.iso.part-04 + svareon-0.8.2-ubuntu-amd64.iso.part-05 + svareon-0.8.2-ubuntu-amd64.iso.part-06 + svareon-0.8.2-ubuntu-amd64.iso.part-07 + svareon-0.8.2-ubuntu-amd64.iso.part-08 + svareon-0.8.2-ubuntu-amd64.iso.part-09 + svareon-0.8.2-ubuntu-amd64.iso.part-10 + svareon-0.8.2-ubuntu-amd64.iso.part-11 + svareon-0.8.2-ubuntu-amd64.iso.part-12 svareon-0.8.2-ubuntu-amd64.iso
+  certutil -hashfile svareon-0.8.2-ubuntu-amd64.iso SHA256
+
+The result should be 1258565632 bytes with this SHA-256:
+  3bfaabfb0408c8507fbf7c937f5684a579362a42d34b3f78692511d8fe800053
+
+Voice and screen reading are not in the ISO. Get them later in Settings > AI vision and voice (one download each).
