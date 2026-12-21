@@ -1,3 +1,133 @@
+# v0.8.2 test results (17 to 21 Dec 2026)
+
+ISOs: `svareon-0.8.2-ubuntu-amd64.iso` (1.26 GB) and `svareon-0.8.2-ubuntu-arm64.iso` (1.23 GB), each with a
+`.sha256` file. v0.8.2 is signed with a new key; its packs are in `packs/v0.8.2` and only the v0.8.2 key checks
+them. No key is in the ISO or the repo.
+
+v0.8.2 has two aims: a smarter AI, and the bugs found on v0.8.1 fixed. What changed is in the README under
+"What's new in v0.8.2". This page covers the tests.
+
+## Test suites
+
+All run on the build machine against stand-ins for the model and the outside services, on the merged code.
+New or changed suites:
+
+| Suite | v0.8.1 | v0.8.2 |
+|---|---|---|
+| Smarter AI: tools per kind of ask, a needed tool coming back, follow-ups sorted again, the budget that counts everything, too-long prompts, calculator, repeat stop (`run-ai082-test.sh`) | new | **100 of 100** |
+| Engine: 16,384 word-pieces in compressed memory, side calls on their own slot, prompt reuse, no draft model under 12 GB, first-start speed check (`run-engine082-test.sh`) | new | **131 of 131** |
+| Routing: calendar, reminder and maths kinds, card lines, the three routing sets, aios-scorecard, Check answer step, guard suite path, idle memory, boot screen check (`run-route082-test.sh`) | new | **90 of 90** |
+| System: memory warning and app order, engine tied to the service, boot loader step, whole file writes, calendar export, log caps (`run-sys082-test.sh`) | new | **83 of 83** |
+| Safety hardening (`run-sec082-test.sh`) | new | **131 of 131** |
+| Desk text and command box: no outside pictures, shared escape, card filter, sandbox network (`run-ui082-test.sh`) | new | **55 of 55** (1 skipped, see below) |
+| Home and Deck in one screen, model button, Stop, changes-only state, start screen, Alt+F4, contrast, idle (`run-desk082-test.sh`) | new | **69 of 69** |
+| Look: three themes, window frames, moving windows, contrast in every theme, ARM64 start-up entry (`run-look082-test.sh`) | new | **75 of 75** |
+| Look v0.7 suite, one theme fewer (`run-look-test.sh`) | 82 | **81 of 81** |
+| Injection guard (`run-guard-test.sh`) | 73 | **73 of 73** |
+| Search and news, plan B routes, answered check (`run-route08-test.sh`) | 84 | **85 of 85** |
+| Security in v0.8 (`run-sec08-test.sh`) | 131 | **132 of 132** |
+
+38 suites, **3,662 checks, 3,661 passing**. The one failure is the old authenticator QR check in
+`run-v05-integration-test.sh` (121 of 122), which fails the same way on v0.8.1 in this build container and passes
+on a real system. One check is skipped: the command sandbox with its network on, run as a normal user, needs a
+real system (Mac checks).
+
+**Routing with the word rules alone (no model):** main set 35 of 35 (34 on v0.8.1), reworded set 35 of 35 (27),
+everyday set 46 of 46 (26). These sets were written while the new rules were made, so the fair test is the
+real-model scorecard on the Mac.
+
+**Prompt size before the first answer** (what the model reads first): news 6,985 to 1,780 word-pieces, mail
+6,984 to 2,243, general 6,986 to 2,555, because each kind of ask now gets only its own tools.
+
+**Desk at idle:** 0.4 to 0.8% of one CPU in the build container (2.1% on v0.8.1, same container). Real figures
+are a Mac check.
+
+## Display cards
+
+Each ISO was booted in QEMU (the engine inside UTM) once per display card, and each ISO was installed to a disk
+in a VM and the installed disk started on every card, as for v0.8.1. Two VMs ran at a time on an emulated CPU, so
+the times are much slower than a Mac. Every final screenshot was checked by eye; the installed-disk runs were also
+checked shot by shot for the Welcome window showing before the password window (FS-2).
+
+| Card | ISO | Live ISO: boot menu / start-up screen / desk (time) | Installed disk: boot menu / start-up screen / password window (time) | Screen size |
+|---|---|---|---|---|
+| virtio-vga, UEFI | x86 | yes / yes / yes (217 s) | yes / yes / yes (174 s) | 1920x1080 |
+| virtio-vga, BIOS | x86 | yes / yes / yes (192 s) | yes / yes / yes (130 s) | 1920x1080 |
+| VGA, UEFI | x86 | yes / yes / yes (186 s) | yes / yes / yes (124 s) | 1680x1050 |
+| VGA, BIOS | x86 | yes / yes / yes (186 s) | yes / yes / yes (124 s) | 1680x1050 |
+| bochs-display | x86 | yes / yes / yes (180 s) | yes / yes / yes (136 s) | 1680x1050 |
+| qxl-vga | x86 | yes / yes / yes (186 s) | yes / yes / yes (130 s) | 1920x1080 |
+| cirrus-vga, BIOS | x86 | yes / yes / yes (191 s) | yes / yes / yes (130 s) | 1360x768 |
+| vmware-svga | x86 | yes / yes / yes (192 s) | yes / yes / yes (142 s) | 1280x800 |
+| ramfb | ARM64 | yes / **not seen** / yes (931 s) | yes / **not seen** / yes (687 s) | 800x600 |
+| virtio-gpu-pci | ARM64 | yes / **not seen** / yes (967 s) | yes / **not seen** / yes (689 s) | 1920x1080 |
+
+VGA with BIOS is now tested on the installed disk too (v0.8.1 left it out).
+
+**Install to disk:** all six steps finished on both chips with "No error reported", no "Broken pipe" line and no
+boot-screen or boot-loader note (x86 in 19 minutes; ARM64 in 107 minutes, emulated while another VM ran; the
+first ARM64 try was cut off by the test's own time limit before its last step, so it was installed again).
+
+**First start of an installed disk (FS-2):** on every card the desk went straight to Choose your computer
+password. No screenshot showed the Welcome window first, including both ARM64 cards. The password window fits
+the 800x600 ramfb screen.
+
+**ARM64 start-up screen (BS-4):** still not seen in the emulated ARM64 VMs, live or installed, even with the new
+start entry. The screen stays black, or says "Display output is not active", until the desk's own start screen.
+This needs a look in UTM on the Mac.
+
+**While the system loads** on x86 cards, the boot menu (or the whole screen) goes dark for about 20 seconds
+when emulated. This is the boot loader reading the system files, which is slow when emulated.
+
+Pictures are in `docs/screenshots/v0.8.2/vm/` (live ISO) and `docs/screenshots/v0.8.2/disk/` (installed disk):
+the last screenshot of each card and a sheet of twelve shots across the run.
+
+## Speed and memory against v0.8.1
+
+Measured on the build machine on 21 Dec 2026, with no other VM running, v0.8.1 and v0.8.2 one after the other,
+twice each. The v0.8.1 ISO was joined again from its parts in the repo (its SHA-256 matches the release). Read
+these as a comparison between the two versions, not as what a Mac will do: the VMs are emulated and real models
+can't be downloaded here.
+
+**Boot and idle memory.** Each x86 ISO booted in an 8 GB, 4-CPU VM (UEFI, virtio-vga), with a screenshot every
+3 seconds. Idle memory is what the system uses 3 minutes after the full desk appears, with no model loaded, from
+the VM's memory report (total minus available).
+
+| | v0.8.1 (two runs) | v0.8.2 (two runs) |
+|---|---|---|
+| Power on to the first desk | 114 s, 133 s | 123 s, 127 s |
+| Power on to the full-size desk with the Welcome window | 121 s, 146 s | 123 s, 127 s |
+| Memory in use at idle, no model | 707 MB, 723 MB | 758 MB, 762 MB |
+
+The desk now shows at full size from its first frame (DK-2), so the first desk and the full desk are the same
+moment; start-up time is about the same as v0.8.1. Idle memory is **about 45 MB higher** (760 MB against 715 MB,
+about 6%). The new Home screen and the memory watcher are the likely causes; the build machine can't split it by
+program. That leaves more than 7 GB for the model on an 8 GB computer.
+
+**The model.** v0.8.2 ships the same llama.cpp (commit 6f57741) as v0.8.1. What changed is how Svareon starts
+it: 16,384 word-pieces of context kept compressed (q8_0) with flash attention, two slots (the task's and side
+calls'), and no helper draft model under 12 GB. A random stand-in model can't show what that does to a real
+model's speed and memory, so the before-and-after numbers come from the Mac: section 4 of the Mac checks runs
+`aios-bench` with the new settings and again with **How much it reads** set to Medium, and compares them.
+
+**Guard and task success.** The injection guard stops 73 of 73 attacks. The routing sets are above. Task success
+and tokens per second with the real model need the scorecard on the Mac (v0.8.1 baseline: model test set 20/20,
+routing 32/35, tasks 30/31, 24.7 tokens a second, model 5,440 MB).
+
+## Mac checks
+
+What the build machine can't test is in [MAC-CHECKS-v0.8.2.md](MAC-CHECKS-v0.8.2.md): the real-model scorecard
+(`aios-scorecard`), the engine settings and the speed check, 16k against 8k context, the ARM64 start-up screen
+in UTM, the sandbox network as a normal user, 8 GB memory and idle CPU.
+
+### Found and not fixed in v0.8.2
+
+- **SK-1** (#110): the Skills panel's Reload button doesn't read the skill folders again (an older bug, found
+  while testing). Log out and in to read new skills.
+- The 20-task frame-time test for the desk (#86) isn't written yet; idle CPU was measured instead.
+
+---
+
 # v0.8.1 test results (16 Dec 2026)
 
 ISOs: `svareon-0.8.1-ubuntu-amd64.iso` (1.26 GB) and `svareon-0.8.1-ubuntu-arm64.iso` (1.23 GB), each with a

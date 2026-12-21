@@ -57,7 +57,7 @@ ASI07 (inter-agent communication) and ASI08 (cascading failures) are covered onl
 AI runs on the computer's own processor, with no GPU and no cloud, on machines with
 8 GB of memory. Cloud mode with your own Claude or ChatGPT key is an option.
 
-> **v0.8.1 is the current test build** ([download it from Releases](https://github.com/alexaung-staryskai/Alfred---AI-Operating-System/releases)).
+> **v0.8.2 is the current test build** ([download it from Releases](https://github.com/alexaung-staryskai/Alfred---AI-Operating-System/releases)).
 > `main` holds the latest version; `beta` keeps the add-on packs of the last three versions.
 
 You work on the **desk**: type what you want in the box at the bottom, keep each
@@ -65,7 +65,7 @@ task going as a conversation, and approve every file read, file write, command,
 mail draft, calendar answer and install on a **Needs you** card. A red **Stop**
 button (or Super+Esc) freezes every AI action at once.
 
-![Svareon v0.8.1 desk on first start](docs/screenshots/v0.8.1/vm/x86-virtio-vga.png)
+![Svareon v0.8.2 desk on first start](docs/screenshots/v0.8.2/vm/x86-virtio-vga.png)
 
 ## Download
 
@@ -75,16 +75,16 @@ One file per computer, no joining, and no need to clone the repo.
 
 | Your computer | File | Size |
 |---|---|---|
-| Mac with Apple Silicon (M1 to M5), in UTM **Virtualize** | `svareon-0.8.1-ubuntu-arm64.iso` | 1.23 GB |
-| Windows or Linux PC, Intel Mac | `svareon-0.8.1-ubuntu-amd64.iso` | 1.26 GB |
+| Mac with Apple Silicon (M1 to M5), in UTM **Virtualize** | `svareon-0.8.2-ubuntu-arm64.iso` | 1.23 GB |
+| Windows or Linux PC, Intel Mac | `svareon-0.8.2-ubuntu-amd64.iso` | 1.26 GB |
 
 Check the download with its `.sha256` file from the same release. On a Mac:
 
 ```
-shasum -a 256 -c svareon-0.8.1-ubuntu-arm64.iso.sha256
+shasum -a 256 -c svareon-0.8.2-ubuntu-arm64.iso.sha256
 ```
 
-On Linux use `sha256sum -c`, and on Windows `certutil -hashfile svareon-0.8.1-ubuntu-amd64.iso SHA256`
+On Linux use `sha256sum -c`, and on Windows `certutil -hashfile svareon-0.8.2-ubuntu-amd64.iso SHA256`
 (the expected value is in the `.sha256` file).
 
 The repo holds the source, docs and add-on packs only. ISOs up to v0.8.0 were also kept in the
@@ -95,9 +95,9 @@ On a Mac with Apple Silicon, create the VM with **Virtualize > Linux** in UTM an
 the display card as UTM sets it. The [VM guide](docs/VM-HOWTO.md) has a table of every
 display card that was tested.
 
-v0.8.1 is signed with a new Svareon key, so v0.8.0 add-ons don't install on it. Voice (speech to text) and screen reading
+v0.8.2 is signed with a new Svareon key, so v0.8.1 add-ons don't install on it. Voice (speech to text) and screen reading
 aren't in the ISO, to keep it small. Get them in **Settings > AI vision and voice**;
-they download from [packs/v0.8.1](packs/v0.8.1) and are checked against the new
+they download from [packs/v0.8.2](packs/v0.8.2) and are checked against the new
 signature before they install.
 
 The live system has a random password for each start, and an installed system asks you to choose
@@ -108,9 +108,53 @@ a computer password on its first start.
 - [Try it in a virtual machine](docs/VM-HOWTO.md): UTM, VirtualBox, VMware and QEMU settings, display cards, first start, install to disk, troubleshooting
 - [Admin guide](docs/ADMIN.md): settings, the locked system prompt and profile, Policies, the hosts Svareon contacts, tokens, Stop, the action log, phone and Telegram, Apps inventory, comparing models
 - [Security in v0.8](docs/SECURITY-v0.8.md): what is locked, how the injection guard works, and the routes that are still open
-- [v0.8 checks for a Mac](docs/MAC-CHECKS-v0.8.md): what to try in UTM that the build machine couldn't
+- [v0.8.2 checks for a Mac](docs/MAC-CHECKS-v0.8.2.md): the scorecard with the real model and what to try in UTM that the build machine couldn't ([v0.8](docs/MAC-CHECKS-v0.8.md))
 - [Connect Google, Microsoft 365, Zoom, Thunderbird and git](docs/CONNECTORS.md)
 - [Test results](docs/TEST-RESULTS.md) and review findings ([v0.6](docs/FINDINGS-v0.6.md))
+
+## What's new in v0.8.2
+
+v0.8.2 has two aims: a smarter assistant on the same 8 GB computer, and the bugs found in the v0.8.1 review fixed.
+
+**Smarter**
+
+- **The right tools for each ask.** Each kind of ask gets only the tools it needs, so the first prompt is a quarter to a third of its old size and the small model picks the right tool more often. Tools come back when a follow-up needs them (AI-3)
+- **New kinds: Calendar, Reminder and Maths.** "Move my 3 pm meeting", "remind me every Monday" and "what is 18% of 2,450" are understood as such. Maths uses a built-in calculator, with no OK card and no web search
+- **Better sorting with no model.** The word rules now sort 35 of 35 routing asks and 46 of 46 everyday asks right (34 and 26 before), and a writing ask is never sent to web search (RT-1, RT-2, RT-3)
+- **A longer memory for the conversation.** 16,384 tokens by default, kept compressed so it uses about what 8,192 used before, with a second slot so side work never overwrites the task's place (AI-4)
+- **A budget that counts everything.** The tool list and tool results count toward the limit, and a prompt that is too long is cut, not mistaken for a model that can't use tools (AI-1, AI-2)
+- **First-start speed check.** Svareon tries the ways it can speed up the model on this computer and keeps the fastest (Settings > AI and models > On-device AI shows the result, with Run again)
+- **No loops on the same call.** When the model repeats the same tool call that found nothing, Svareon stops it instead of going round again, and the mail test that failed on v0.8.1 now reads mail through the mail add-on like the desk does (AI-6)
+- **`aios-scorecard`**: the real-model scorecard in one command, and Svareon's commands work by their short names in the terminal
+
+**Fixed**
+
+- **The desk is light when idle**: it gets only what changed from the service, so idle CPU use dropped a lot (DK-1). The desk waits for your account before it can be used and can't be closed with Alt+F4 (DK-2)
+- **On 8 GB, memory runs out more gently**: compressed swap in memory, a warning first, and apps are stopped before the AI engine (MEM-1)
+- **The AI engine stops with the service**, so a crash never leaves a second engine running (EN-2); its log is rotated and the system journal has a size cap (LOG-1)
+- **Safer writes**: AI file writes and edits are whole or not at all (FS-3), and a calendar export never replaces a file (CAL-1)
+- **The install says plainly when the boot loader failed** on an older PC (IS-1)
+- **The route bar lights Check answer** when the answer is checked (RB-3), and the card no longer says "I will search the web" for asks that don't search
+- **Text contrast** reaches 4.5:1 in every theme (UI-1). The "Needs you" colour on Default is now dark gold
+- **ARM64 start-up screen**: the start entry now uses the firmware screen while the display driver loads (BS-4, please check on a Mac)
+- **Benchmark fixes**: the guard suite runs on an installed system (GT-1), idle memory is never negative (BN-1), and the boot screen check says it needs `sudo` (BN-2)
+- **Safety hardening** in memory notes, the AI's command box, the task card's text and Stop. Stop now works by a signal first, so it never waits for the service
+
+**Look**
+
+- **New Home**: Home and Deck in one screen, the Core in the middle, slim rails left and right, a model button with Reload and Change model, and a quiet Stop icon that turns red "AI acting · Stop" while the AI acts
+- **The HUD theme is gone**; themes are Default, Helm and Aurora (HUD users move to Default)
+- **Task windows can be moved** by the title bar or Super+drag, Super+Home brings back a window that is off screen, and window frames follow the theme
+
+Some things moved on the new Home: the full Deck (cards, Arrange, wallpaper, Writer) opens from "Open the full Deck" in the Deck tray, the model's live numbers are in the model button's tooltip and menu, and the cloud quick switch is in Settings > AI and models.
+
+The display-card pictures are in [docs/screenshots/v0.8.2](docs/screenshots/v0.8.2). [Test results](docs/TEST-RESULTS.md).
+
+## Known limits in v0.8.2
+
+- The smarter-AI scores with the real model, the speed check, the memory use at 16,384 tokens and the ARM64 start-up screen need a Mac: see [MAC-CHECKS-v0.8.2](docs/MAC-CHECKS-v0.8.2.md).
+- There is no in-place upgrade from v0.8.1: install to a new VM and copy `~/.local/share/aios`, `~/.config/aios` and `~/Documents` across.
+- The Skills panel's **Reload** button doesn't read the skill folders again (an older bug, SK-1); log out and in to read new skills.
 
 ## What's new in v0.8.1
 
